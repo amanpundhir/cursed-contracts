@@ -9,9 +9,9 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
 - [ ] 1. Scaffold Next.js + TypeScript project
   - Run `npx create-next-app` with TypeScript and App Router; set `"strict": true` in `tsconfig.json`
   - Create the full folder layout from `structure.md`: `src/app/`, `src/analysis/`, `src/samples/` (five slug sub-folders), `src/assets/`, `src/lib/`, `tests/unit/`, `tests/property/`, `tests/e2e/`, `scripts/`, `screenshots/`
-  - Write `.gitignore` that excludes `.env.local` and never excludes `.kiro/`
+  - The repo already contains `.kiro/`, `docs/`, `BUILD-LOG.md`, `LICENSE`, `.gitattributes` and `.gitignore`. Never overwrite or delete them. Run `create-next-app` in a temporary folder outside the repo and copy the app files in, or set up Next.js manually.
   - Write `.env.example` with placeholder values for `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, and `AWS_REGION` (the last one marked `# only needed for Bedrock (optional)`)
-  - Create stub files for `ASSETS-LICENSES.md` and `BUILD-LOG.md` at the project root
+  - Merge Next.js entries into the EXISTING `.gitignore`, keeping `.env*`, `!.env.example` and `/screenshots/`. Append to the existing `BUILD-LOG.md`, never recreate it. Create a stub `ASSETS-LICENSES.md`.
   - Runnable check: `npm run build` exits 0
   - _Requirements: 1.1, 1.7, 1.8, 1.9_
 
@@ -60,6 +60,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Write `src/samples/graveyard-shift/contract.txt` (freelance staffing) with Mummy and Vampire clauses per Req 2.6
   - Write `src/samples/sunny-side/contract.txt` (co-working NDA) with no Curse- or Killer-severity findings per Req 2.7
   - Write `src/samples/{slug}/answer-key.json` for each slug listing every planted clause with its exact quoted text, `monsterType`, and `severity`; mark the SpectreSocial firstborn clause with `monsterType: "easter-egg"` per Req 2.9
+  - Write `tests/unit/answer-key-integrity.test.ts` (no AI): every answer-key quote appears word for word in its `contract.txt`, and Sunny Side's answer key has no Curse or Killer entries. Runnable check: `npx vitest run`
   - Manual check: read each contract and confirm every planted clause is present and matches its `answer-key.json` entry
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
 
@@ -89,7 +90,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 6.1, 6.3, 6.4, 6.5, 6.6, 6.8, 6.10, 6.11_
 
-- [ ]* 9. Write property test: Validator accept-iff-all-conditions (Property 1)
+- [ ] 9. Write property test: Validator accept-iff-all-conditions (Property 1)
   - **Property 1: Accept-iff-all-conditions**
   - **Validates: Requirements 9.2**
   - Create `tests/property/validate-accept.test.ts`
@@ -112,7 +113,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 6.7, 6.9_
 
-- [ ]* 11. Write property test: Validator positions round-trip (Property 2)
+- [ ] 11. Write property test: Validator positions round-trip (Property 2)
   - **Property 2: Accepted-finding positions round-trip**
   - **Validates: Requirements 9.3**
   - Create `tests/property/validate-positions.test.ts`
@@ -131,7 +132,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 6.12_
 
-- [ ]* 13. Write property test: Validator never throws (Property 3)
+- [ ] 13. Write property test: Validator never throws (Property 3)
   - **Property 3: Validator never throws**
   - **Validates: Requirements 9.5**
   - Create `tests/property/validate-no-throw.test.ts`
@@ -139,7 +140,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Assert that `validate(rawFindings, text)` does not throw and returns an object with an `accepted` array and a `rejected` array
   - Runnable check: `npx vitest run`
 
-- [ ]* 14. Write property test: Validator whitespace invariance (Property 4)
+- [ ] 14. Write property test: Validator whitespace invariance (Property 4)
   - **Property 4: Whitespace-variant documents produce identical outcomes**
   - **Validates: Requirements 9.6**
   - Create `tests/property/validate-whitespace.test.ts`
@@ -250,6 +251,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Test: `GET /api/analyze` returns 405
   - Test: `POST /api/analyze` with a body whose `text` field exceeds 150 KB returns 413
   - Test: `POST /api/analyze` with a short valid `text` field and a mocked adapter (via environment variable pointing to a test fixture) returns 200 with `result` and `meta.rejectedCount`
+  - Any 'mock' LLM provider used for tests is only allowed when `NODE_ENV` is `'test'`; in any other environment it throws `LlmConfigError`.
   - Runnable check: with the dev server running, `npx playwright test`
   - _Requirements: 7.1, 7.2, 7.5_
 
@@ -260,6 +262,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Log progress and any per-slug errors to `stderr` without crashing the whole run
   - Add `"prebuild-samples": "tsx scripts/prebuild-samples.ts"` to `package.json` scripts
   - Manual check: run `npm run prebuild-samples` with a valid `.env.local`; confirm all five `analysis.json` files are written and are valid JSON parseable as `AnalysisResult`
+  - If the answer-key test fails, improve the prompt and re-run. Never hand-edit `analysis.json`.
   - _Requirements: 8.1, 8.2, 8.3_
 
 - [ ] 23. Write the answer-key coverage test
