@@ -1,0 +1,38 @@
+# ---- Dependencies ----
+node_modules/
+
+# ---- Environment / secrets ----
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+# .env.example is NOT ignored — it must be committed
+
+# ---- Next.js build output ----
+.next/
+out/
+
+# ---- Vercel ----
+.vercel/
+
+# ---- Test / coverage output ----
+coverage/
+playwright-report/
+test-results/
+
+# ---- Playwright screenshots (visual diary — large, regenerated on demand) ----
+screenshots/
+
+# ---- OS and editor noise ----
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/settings.json
+
+# ---- TypeScript build info ----
+*.tsbuildinfo
+
+# NOTE: .kiro/ is NOT ignored.
+# Steering docs, specs, and hooks must be committed — they are part of the submission.
