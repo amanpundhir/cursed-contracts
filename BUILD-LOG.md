@@ -50,3 +50,36 @@ Steering docs (edits to `.kiro/steering/`), `str_replace` for targeted edits, `f
 Nothing broke, but the SpectreSocial easter egg required introducing a new `"easter-egg"` type value in the `LevelDescription` schema — it is a valid type alongside the five monster types, but it is never rendered as a monster room. Worth flagging when the `contract-analysis` spec is written, so the schema includes it from the start.
 
 ---
+
+## 2026-11-25 — .gitignore and docs/screenshots
+
+**What I asked for:**
+Collapse the individual `.env` lines in `.gitignore` into `.env*` / `!.env.example`, keep `screenshots/` ignored, and create `docs/screenshots/` (committed) with a README explaining its purpose.
+
+**What was done:**
+- Replaced four separate `.env` lines in `.gitignore` with `.env*` followed by `!.env.example`. This catches any future env file variants (`.env.staging`, `.env.ci`, etc.) without needing to list them manually.
+- Created `docs/screenshots/README.md` explaining the folder is for hand-picked write-up images, and that the auto-generated Playwright diary stays in the gitignored `/screenshots/`.
+
+**Kiro features used:**
+`str_replace` for the targeted `.gitignore` edit, `fs_write` to create the new file.
+
+**Anything surprising:**
+Nothing unexpected. The `!.env.example` negation pattern is a common Git idiom; the previous explicit list was fragile against new env file names.
+
+---
+
+## 2026-11-25 — Bug fix: /screenshots/ gitignore pattern
+
+**What I asked for:**
+Fix a bug where `screenshots/` in `.gitignore` also matched `docs/screenshots/`, causing `docs/screenshots/README.md` to be silently ignored.
+
+**What you did (bug you made and caught):**
+In the previous step I wrote `screenshots/` — a pattern without a leading slash. In Git, a pattern without a leading slash matches that directory name anywhere in the tree, so it was swallowing `docs/screenshots/` along with the root-level `/screenshots/` Playwright diary. Changed the pattern to `/screenshots/`, which anchors it to the repository root and leaves `docs/screenshots/` unaffected. Verified with `git check-ignore -v docs/screenshots/README.md` (printed nothing — file is not ignored) and `git status` (README now appears as untracked).
+
+**Kiro features used:**
+`str_replace` for the one-line fix, `execute_pwsh` to run the verification commands.
+
+**Anything surprising:**
+Classic Git footgun. A trailing slash means "only match directories"; a leading slash means "only match at the root". The two look similar but do very different things, and mixing them up is easy.
+
+---

@@ -2,12 +2,8 @@
 node_modules/
 
 # ---- Environment / secrets ----
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-# .env.example is NOT ignored — it must be committed
+.env*
+!.env.example
 
 # ---- Next.js build output ----
 .next/
@@ -22,7 +18,7 @@ playwright-report/
 test-results/
 
 # ---- Playwright screenshots (visual diary — large, regenerated on demand) ----
-screenshots/
+/screenshots/
 
 # ---- OS and editor noise ----
 .DS_Store
