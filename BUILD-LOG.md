@@ -123,3 +123,10 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - The first `npm install` failed on a peer-dependency clash over `@types/node`. Bumping that one package fixed it.
 - Vitest prints a harmless warning that `vitest.config.ts` uses ESM syntax in a CommonJS package. Renaming it to `vitest.config.mts` or adding `"type": "module"` to package.json would silence it, but the task named `.ts` and the second option could affect Next.js, so I left it.
 ---
+
+## 2026-11-30 — contract-analysis Task 3: Install and configure Playwright
+
+- **What I asked for:** Install Playwright (Chromium only), add a config pointing at `http://localhost:3000`, and write a smoke test that checks `/` returns HTTP 200.
+- **What you did:** Added `@playwright/test` as a dev dependency and ran `npx playwright install chromium`. Created `playwright.config.ts` with `testDir: ./tests/e2e`, a `testMatch` for `*.test.ts`, a single Desktop Chrome project, and a `webServer` block that starts `npm run dev` itself (or reuses a running one). Wrote `tests/e2e/smoke.test.ts` and added a `test:e2e` script. `npx playwright test`, `npx vitest run` and `npm run build` all exit 0. `.gitignore` already covered `test-results/` and `playwright-report/`, so I left it alone.
+- **Kiro features used:** Spec task execution (contract-analysis spec), steering docs (workflow, tech, structure), AGENTS.md.
+- **Anything surprising:** Playwright's `webServer` option means the dev server does not need to be started by hand. Playwright's default test pattern is `*.spec.ts`, so `testMatch` was needed to pick up `smoke.test.ts`. `playwright install` removed some older unused Chromium builds from the shared cache in `AppData\Local\ms-playwright`.

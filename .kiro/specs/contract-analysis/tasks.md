@@ -22,7 +22,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run` exits 0
   - _Requirements: 1.2, 1.3, 1.5_
 
-- [ ] 3. Install and configure Playwright
+- [x] 3. Install and configure Playwright
   - Install `@playwright/test` as a dev dependency and run `npx playwright install`
   - Create `playwright.config.ts` pointing `baseURL` at `http://localhost:3000`
   - Write `tests/e2e/smoke.test.ts` that GETs `/` and asserts the response status is 200
