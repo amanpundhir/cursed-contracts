@@ -244,3 +244,40 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - **What you did:** Read the Next 16 route-handler and segment-config docs first. `route.ts` exports `maxDuration = 60`, `POST`, and `GET/PUT/PATCH/DELETE/HEAD` (405 JSON plus `Allow: POST, OPTIONS`) and `OPTIONS` (204, no CORS headers, same-origin only). POST order: rate limit per IP (10 per 60 s) before the body is read, then Content-Length pre-check (413 above 2×cap+1 KB), safe JSON parse (422), empty text (422), UTF-8 byte cap (413), then `analyze(text)` returning `{ result, meta: { rejectedCount } }`. Errors map by class (with an `error.name` fallback): LlmApiError 502, LlmTimeoutError 504, ExtractionError too-long 413 / others 422, LlmConfigError 500 with a generic message, anything else 500. Only the error class name is logged. The limiter is in `src/lib/rateLimit.ts` (route files may only export handlers and config) with expired-entry pruning. Added `tests/unit/api-route.test.ts` and `tests/unit/rate-limit.test.ts`. Full vitest suite (260 tests) and `npm run build` pass. A production-server smoke test returned 405 for GET and 422 for POST `{}`; the server was then stopped.
 - **Kiro features used:** Spec (contract-analysis tasks/design), steering docs (tech, product), AGENTS.md (checked Next 16 docs), spec task subagent.
 - **Anything surprising:** The Next 16 docs say `dynamic`, `revalidate` and `fetchCache` are removed under `cacheComponents`, but `maxDuration` is still supported, so the task text works as written. The older source-grep test in `extract.test.ts` failed on my explanatory comment mentioning the extractor path, so I reworded it.
+
+
+## 2026-11-30 � Contract analysis, Task 21: mock LLM provider + API e2e tests
+
+**What I asked for:** Add a test-only "mock" LLM provider (allowed only when NODE_ENV is "test") and Playwright e2e tests for POST /api/analyze that never call a real AI.
+
+**What you did:**
+- Added a `"mock"` branch to `src/analysis/llm-adapter.ts`. It refuses with `LlmConfigError` unless NODE_ENV is exactly "test" (checked before any file is read). In test mode it reads the JSON file named by `LLM_MOCK_FIXTURE` (dynamic `node:fs/promises` import) and returns it. A missing variable gives `LlmConfigError`. An unreadable file or bad JSON gives a generic `LlmApiError`. The timeout race is shared with the Google path.
+- Added `tests/e2e/fixtures/analyze-mock.json` (one valid Zombie finding plus one invalid one) and `tests/e2e/fixtures/contract-text.ts`.
+- `playwright.config.ts` now starts its own dev server on port 3100 with NODE_ENV=test and the mock env, and never reuses an existing server.
+- Added `tests/e2e/api-analyze.test.ts` (405, 413, 422 and a 200 with one accepted and one rejected finding; 4 POSTs, under the rate limit) and 11 unit tests. Vitest (271 tests), Playwright (5 tests) and `npm run build` all pass.
+
+**Kiro features used:** spec task execution (contract-analysis tasks.md), steering rules (tech, product, AGENTS.md), reading the bundled Next.js 16 source.
+
+**Anything surprising:** Next.js (Turbopack) replaces `process.env.NODE_ENV` at compile time with "development" in `next dev`, even when the process was started with NODE_ENV=test. It also folds an alias like `const env = process.env; env.NODE_ENV`. The mock was therefore refused in e2e until the adapter read the variable with a key built at run time. Starting `next dev` with NODE_ENV=test prints no "non-standard NODE_ENV" warning ("test" is a standard value), but Next rewrote tsconfig.json (formatting plus a `.next/dev/dev/types` include). I reverted that change.
+
+
+## 2026-11-30 � Task 24: bare development test page
+
+**What I asked for:** Replace the starter home page with a minimal, unstyled smoke-test page (paste or upload text, "Analyze", see the raw JSON) that shows the privacy message, plus Playwright tests for it.
+**What you did:**
+- Rewrote `src/app/page.tsx` as a `"use client"` page. A file input (`.pdf,.txt`) extracts text in the browser with `extractFromFile` and puts it in the textarea. The Analyze button runs the text through `extractText({ type: "paste" })` first (empty and over-150 KB text never reach the API), then POSTs `{ text }` to `/api/analyze`. It shows a loading line, a `role="alert"` error area (client and server messages, with a generic fallback) and the result JSON in `<pre data-testid="analysis-result">`.
+- Updated the `layout.tsx` title and description from the create-next-app defaults.
+- Added `tests/e2e/test-page.test.ts` (7 tests): page loads, privacy text, mocked analysis result, empty text, over-cap text, .txt upload, unsupported file, and a hand-built PDF read by the real pdf.js worker in Chromium. This file sends 1 POST; with api-analyze's 4, the run sends 5 POSTs, under the 10 per minute limit. A screenshot is saved to `screenshots/analysis-test-page-result.png`.
+- Vitest (271), Playwright (12) and `npm run build` pass. I reverted the automatic tsconfig.json rewrite.
+**Kiro features used:** spec task execution (contract-analysis task 24), steering rules (tech, product, structure, workflow), the bundled Next.js 16 docs (`use client`, cacheComponents, lazy loading).
+**Anything surprising:** Next.js adds its own `role="alert"` route announcer to every page, so test locators for the alert have to be scoped to `main`. The PDF e2e test worked first time, so pdf.js and its worker load correctly in a real browser. Next/Playwright rewrote tsconfig.json again.
+
+## 2026-11-30 — Task 22 (script setup only): prebuild-samples script
+
+**What I asked for:** Create the script that pre-analyses the five sample contracts and writes `analysis.json` for each (Req 8.1–8.3), without running it against the real LLM yet.
+
+**What Kiro did:** Installed `tsx` (devDependency) and added the `prebuild-samples` npm script. Wrote `scripts/prebuild-samples.ts` (CLI: `--dry-run`, `--only <slug>`; loads `.env.local` only in real mode; sequential runs; per-slug error handling; summary to stderr; exit 1 on any failure) and `scripts/prebuild-lib.ts` (pure helpers: arg parsing, atomic temp-file-then-rename writes, summary). Real mode calls the same `analyze()` as the API route. Added `tests/unit/prebuild-samples.test.ts` (arg parsing, atomic write, one analyze call per slug, failure keeps old file). Dry run confirmed the `@/` alias and imports resolve; vitest (277 tests) and `npm run build` pass.
+
+**Kiro features used:** Spec task execution (contract-analysis spec), steering docs (tech, structure, product), workflow rules.
+
+**Anything surprising:** `scripts/` is covered by tsconfig's `**/*.ts`, so `next build` type-checks it; I used relative imports there. The script has NOT yet been run against the real LLM. Task 22 stays open until the user runs it and the output is verified.

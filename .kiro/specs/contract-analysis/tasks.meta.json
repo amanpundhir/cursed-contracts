@@ -327,6 +327,37 @@
         "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
         "timestamp": 1796045069550
       }
+    ],
+    "21. Write end-to-end tests for the API route": [
+      {
+        "executionId": "cbaa9743-a087-4899-9708-d0cae3606ec1",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796048873942
+      },
+      {
+        "executionId": "cbaa9743-a087-4899-9708-d0cae3606ec1",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796049301557
+      }
+    ],
+    "24. Write the bare development test page": [
+      {
+        "executionId": "cbaa9743-a087-4899-9708-d0cae3606ec1",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796049301858
+      },
+      {
+        "executionId": "cbaa9743-a087-4899-9708-d0cae3606ec1",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796049507969
+      }
+    ],
+    "22. Write the prebuild script `scripts/prebuild-samples.ts`": [
+      {
+        "executionId": "cbaa9743-a087-4899-9708-d0cae3606ec1",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796049508976
+      }
     ]
   }
 }

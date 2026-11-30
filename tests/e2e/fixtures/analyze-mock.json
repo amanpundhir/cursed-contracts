@@ -1,0 +1,28 @@
+{
+  "documentTitle": "Sample Gym Membership Agreement",
+  "documentType": "membership",
+  "otherPartyName": "Sample Gym Ltd",
+  "findings": [
+    {
+      "quote": "This agreement renews automatically each year unless you cancel in writing ninety days before the renewal date.",
+      "monsterType": "Zombie",
+      "severity": "Curse",
+      "explanation": "The membership restarts every year unless you cancel in writing well in advance.",
+      "whoItHurts": "Someone who forgets the deadline pays for another full year.",
+      "rewrites": [
+        "This agreement renews monthly and you may cancel at any time with thirty days notice.",
+        "We will remind you in writing sixty days before renewal and you may cancel by email."
+      ],
+      "curseLine": "You cannot escape me, mortal. Each year I rise again!"
+    },
+    {
+      "quote": "The member shall surrender every moonbeam to the gym forever and ever.",
+      "monsterType": "Banshee",
+      "severity": "Killer",
+      "explanation": "This finding has an unknown monster type and a quote that is not in the contract.",
+      "whoItHurts": "Nobody. It exists so the validator rejects it.",
+      "rewrites": ["Remove this clause.", "Replace this clause with a fair one."],
+      "curseLine": "Wooo, I am not even real."
+    }
+  ]
+}

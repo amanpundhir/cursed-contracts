@@ -246,7 +246,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.9, 7.10, 7.11, 6.13_
 
-- [ ] 21. Write end-to-end tests for the API route
+- [x] 21. Write end-to-end tests for the API route
   - Create `tests/e2e/api-analyze.test.ts`
   - Test: `GET /api/analyze` returns 405
   - Test: `POST /api/analyze` with a body whose `text` field exceeds 150 KB returns 413
@@ -255,7 +255,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: with the dev server running, `npx playwright test`
   - _Requirements: 7.1, 7.2, 7.5_
 
-- [ ] 22. Write the prebuild script `scripts/prebuild-samples.ts`
+- [-] 22. Write the prebuild script `scripts/prebuild-samples.ts`
   - For each of the five sample slugs, read `src/samples/{slug}/contract.txt` with `fs.readFile`
   - Call the same `analyze(text)` function used at runtime (import from `src/analysis/analyze.ts`)
   - Write the returned `AnalysisResult` as formatted JSON to `src/samples/{slug}/analysis.json`
@@ -276,7 +276,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 8.4, 8.5, 8.6, 8.7_
 
-- [ ] 24. Write the bare development test page
+- [x] 24. Write the bare development test page
   - Create (or update) `src/app/page.tsx` with a minimal form: a `<textarea>` for pasting contract text, a submit button, and a `<pre>` block that renders the raw `AnalysisResult` JSON returned from `POST /api/analyze`
   - Display the message *"Your file never leaves your device. Only its text is sent for analysis."* visibly on the page per Req 3.8
   - No styling is required; this page is for development smoke testing only

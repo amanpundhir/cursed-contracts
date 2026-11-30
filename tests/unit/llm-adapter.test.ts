@@ -1,6 +1,9 @@
 // Unit tests for src/analysis/llm-adapter.ts. The SDK is mocked: no network calls, no real keys.
 // Requirements 4.1, 4.2, 4.5, 4.6, 4.8, 4.9, 4.10.
 
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { generateContent, ctor } = vi.hoisted(() => ({
@@ -186,5 +189,77 @@ describe("timeout", () => {
     generateContent.mockResolvedValue({ text: "{}" });
     await callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA, { timeoutMs });
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("mock provider (test-only)", () => {
+  let dir: string;
+  let fixture: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "llm-mock-"));
+    fixture = join(dir, "fixture.json");
+    await writeFile(fixture, JSON.stringify({ documentTitle: "Mock", findings: [] }));
+    vi.stubEnv("NODE_ENV", "test");
+    setEnv("mock", undefined, undefined);
+    vi.stubEnv("LLM_PROVIDER", "mock");
+    vi.stubEnv("LLM_MOCK_FIXTURE", fixture);
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("returns the parsed fixture in NODE_ENV=test without touching the SDK", async () => {
+    const result = await callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA);
+    expect(result).toEqual({ documentTitle: "Mock", findings: [] });
+    expect(ctor).not.toHaveBeenCalled();
+    expect(generateContent).not.toHaveBeenCalled();
+  });
+
+  it("does not require LLM_MODEL or LLM_API_KEY", async () => {
+    delete process.env.LLM_MODEL;
+    delete process.env.LLM_API_KEY;
+    await expect(callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA)).resolves.toBeDefined();
+  });
+
+  it.each([["development"], ["production"], [""], [undefined]])(
+    "throws LlmConfigError when NODE_ENV is %j, even if the fixture exists",
+    async (nodeEnv) => {
+      if (nodeEnv === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+      else vi.stubEnv("NODE_ENV", nodeEnv);
+      const err = await callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(LlmConfigError);
+      expect((err as Error).message).not.toContain(fixture);
+      expect(generateContent).not.toHaveBeenCalled();
+    }
+  );
+
+  it("refuses before reading the file (nonexistent path still gives LlmConfigError)", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("LLM_MOCK_FIXTURE", join(dir, "does-not-exist.json"));
+    const err = await callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(LlmConfigError);
+    expect(err).not.toBeInstanceOf(LlmApiError);
+  });
+
+  it.each([[undefined], ["   "]])("throws LlmConfigError when LLM_MOCK_FIXTURE is %j", async (v) => {
+    if (v === undefined) delete process.env.LLM_MOCK_FIXTURE;
+    else vi.stubEnv("LLM_MOCK_FIXTURE", v);
+    await expect(callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA)).rejects.toBeInstanceOf(LlmConfigError);
+  });
+
+  it("throws LlmApiError for an unreadable file, without leaking the path or key", async () => {
+    vi.stubEnv("LLM_API_KEY", KEY);
+    vi.stubEnv("LLM_MOCK_FIXTURE", join(dir, "missing.json"));
+    const err = await callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(LlmApiError);
+    expect((err as Error).message).not.toContain("missing.json");
+    expect((err as Error).message).not.toContain(KEY);
+  });
+
+  it("throws LlmApiError for invalid JSON", async () => {
+    await writeFile(fixture, "not json {");
+    await expect(callLlm(PROMPT, LLM_RESPONSE_JSON_SCHEMA)).rejects.toBeInstanceOf(LlmApiError);
   });
 });

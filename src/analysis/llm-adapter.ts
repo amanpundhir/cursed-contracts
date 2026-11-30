@@ -1,6 +1,7 @@
 // The ONLY module that talks to an LLM SDK. Everything else calls callLlm().
 // Provider, model and key come from environment variables, read at call time:
-//   LLM_PROVIDER ("google" | "bedrock"), LLM_MODEL, LLM_API_KEY.
+//   LLM_PROVIDER ("google" | "bedrock" | "mock"), LLM_MODEL, LLM_API_KEY.
+// "mock" (fixture from LLM_MOCK_FIXTURE) works ONLY when NODE_ENV is "test".
 // No model name is hard-coded here. The API key is never logged or put in an error message.
 // Server-side only (reads process.env and holds the secret key).
 
@@ -17,20 +18,38 @@ export interface CallLlmOptions {
   timeoutMs?: number;
 }
 
-interface GoogleConfig {
-  model: string;
-  apiKey: string;
-}
+type LlmConfig =
+  | { kind: "google"; model: string; apiKey: string }
+  | { kind: "mock"; fixturePath: string };
 
 function isBlank(value: string | undefined): boolean {
   return value === undefined || value.trim() === "";
 }
 
 /**
- * Reads and checks the environment. Throws LlmConfigError before any network call.
- * Provider value is trimmed, then compared exactly (case-sensitive) to "google" / "bedrock".
+ * NODE_ENV as the running process sees it.
+ *
+ * Deliberately NOT written as `process.env.NODE_ENV`, nor via an alias like
+ * `const env = process.env; env.NODE_ENV`. Next.js (Turbopack) replaces those at build
+ * time with "development" (next dev) or "production" (next build), which would hide the
+ * real value Playwright sets and make "test" unreachable in the e2e server. Building the
+ * key at run time forces a true lookup. The mock provider therefore works only when the
+ * server process itself was started with NODE_ENV=test.
  */
-function readConfig(): GoogleConfig {
+function runtimeNodeEnv(): string | undefined {
+  const key = ["NODE", "ENV"].join("_");
+  return process.env[key];
+}
+
+/**
+ * Reads and checks the environment. Throws LlmConfigError before any network call.
+ * Provider value is trimmed, then compared exactly (case-sensitive) to "google" / "bedrock" / "mock".
+ *
+ * "mock" is a test-only provider. It is accepted ONLY when NODE_ENV is exactly "test";
+ * in every other mode (development, production, unset, anything else) it is refused here,
+ * before any file is read. Error messages never include env values.
+ */
+function readConfig(): LlmConfig {
   const rawProvider = process.env.LLM_PROVIDER;
   if (isBlank(rawProvider)) {
     throw new LlmConfigError(
@@ -39,6 +58,18 @@ function readConfig(): GoogleConfig {
   }
   const provider = (rawProvider as string).trim();
 
+  if (provider === "mock") {
+    if (runtimeNodeEnv() !== "test") {
+      throw new LlmConfigError(
+        'The "mock" LLM provider is only allowed when NODE_ENV is "test".'
+      );
+    }
+    const fixturePath = process.env.LLM_MOCK_FIXTURE;
+    if (isBlank(fixturePath)) {
+      throw new LlmConfigError("LLM_MOCK_FIXTURE is not set.");
+    }
+    return { kind: "mock", fixturePath: (fixturePath as string).trim() };
+  }
   if (provider === "bedrock") {
     throw new LlmConfigError("Bedrock not yet implemented");
   }
@@ -56,9 +87,8 @@ function readConfig(): GoogleConfig {
   if (isBlank(apiKey)) {
     throw new LlmConfigError("LLM_API_KEY is not set.");
   }
-  return { model: (model as string).trim(), apiKey: (apiKey as string).trim() };
+  return { kind: "google", model: (model as string).trim(), apiKey: (apiKey as string).trim() };
 }
-
 /** Turns anything the SDK throws into a safe, human-readable LlmApiError. */
 function toApiError(err: unknown): LlmApiError {
   if (typeof err === "object" && err !== null) {
@@ -85,7 +115,7 @@ export async function callLlm(
   schema: LlmJsonSchema,
   options?: CallLlmOptions
 ): Promise<unknown> {
-  const { model, apiKey } = readConfig();
+  const config = readConfig();
 
   const timeoutMs = options?.timeoutMs;
   const useTimeout =
@@ -94,11 +124,38 @@ export async function callLlm(
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Races `work` against the timeout (if any). A hung call that ignores abort still times out. */
+  const raceTimeout = async <T>(work: Promise<T>): Promise<T> => {
+    if (!useTimeout) return work;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new LlmTimeoutError());
+        controller.abort();
+      }, timeoutMs);
+    });
+    // If the timer wins, `work` may reject later (abort); don't leave that unhandled.
+    work.catch(() => undefined);
+    return Promise.race([work, timeout]);
+  };
+
+  if (config.kind === "mock") {
+    // Test-only: return a JSON fixture from disk. Nothing contract-specific lives in this file.
+    try {
+      const raw = await raceTimeout(readFixture(config.fixturePath));
+      return JSON.parse(raw) as unknown;
+    } catch (err) {
+      if (err instanceof LlmTimeoutError) throw err;
+      throw new LlmApiError("The mock fixture could not be read or is not valid JSON.");
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  }
+
   let text: string | undefined;
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({ apiKey: config.apiKey });
     const sdkCall = ai.models.generateContent({
-      model,
+      model: config.model,
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -107,21 +164,7 @@ export async function callLlm(
       },
     });
 
-    let response: { text?: string } | undefined;
-    if (useTimeout) {
-      // Race, so a hung call that ignores the abort signal still times out.
-      const timeout = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          reject(new LlmTimeoutError());
-          controller.abort();
-        }, timeoutMs);
-      });
-      // If the timer wins, the SDK promise will later reject (abort); don't leave that unhandled.
-      sdkCall.catch(() => undefined);
-      response = await Promise.race([sdkCall, timeout]);
-    } else {
-      response = await sdkCall;
-    }
+    const response: { text?: string } | undefined = await raceTimeout(sdkCall);
     text = response?.text;
   } catch (err) {
     if (err instanceof LlmTimeoutError || err instanceof LlmConfigError) throw err;
@@ -138,4 +181,11 @@ export async function callLlm(
   } catch {
     throw new LlmApiError("The AI service returned a response that was not valid JSON.");
   }
+}
+
+/** Test-only helper. Dynamic imports keep fs/path out of the module's top level. */
+async function readFixture(fixturePath: string): Promise<string> {
+  const { readFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+  return readFile(path.resolve(process.cwd(), fixturePath), "utf8");
 }
