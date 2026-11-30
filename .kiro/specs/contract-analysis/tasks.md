@@ -53,7 +53,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 7.6, 7.7, 7.8_
 
-- [ ] 6. Write the five sample contracts and answer keys
+- [x] 6. Write the five sample contracts and answer keys
   - Write `src/samples/hollow-pines/contract.txt` (2–4 pages, residential lease, fictional) with planted Vampire, Zombie, and Werewolf clauses per Req 2.3
   - Write `src/samples/bloodbank-fitness/contract.txt` (gym membership) with Zombie, Vampire, and Mummy clauses per Req 2.4
   - Write `src/samples/spectresocial/contract.txt` (social-media ToS) with Phantom, Werewolf, and Mummy clauses plus exactly one `"easter-egg"` firstborn clause per Req 2.5

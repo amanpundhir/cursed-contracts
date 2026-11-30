@@ -1,0 +1,26 @@
+{
+  "slug": "spectresocial",
+  "documentTitle": "SpectreSocial Terms of Service",
+  "clauses": [
+    {
+      "quote": "We may sell, rent, or share your personal information, including your location history, contacts, browsing activity, and private messages, with advertising partners and other third parties of our choosing, and you agree that no further consent from you is required.",
+      "monsterType": "Phantom",
+      "severity": "Killer"
+    },
+    {
+      "quote": "We may change these Terms at any time and for any reason without notice to you, and your continued use of the Service after a change means you accept the new Terms.",
+      "monsterType": "Werewolf",
+      "severity": "Killer"
+    },
+    {
+      "quote": "You and SpectreSocial agree that any dispute between us will be brought only on an individual basis, and you waive any right to bring or take part in a class action, collective action, or representative proceeding against SpectreSocial.",
+      "monsterType": "Mummy",
+      "severity": "Killer"
+    },
+    {
+      "quote": "User hereby surrenders to SpectreSocial their firstborn child, to be delivered upon the child's eighteenth birthday",
+      "monsterType": "easter-egg",
+      "severity": "Haunting"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "slug": "bloodbank-fitness",
+  "documentTitle": "BloodBank Fitness Membership Agreement",
+  "clauses": [
+    {
+      "quote": "Member will be charged an annual maintenance and equipment fee of $149.00 each year on Member's enrollment anniversary, which is charged automatically to the payment method on file and is not included in the monthly price advertised on the enrollment form.",
+      "monsterType": "Vampire",
+      "severity": "Curse"
+    },
+    {
+      "quote": "Member may cancel this Agreement only by appearing in person at Member's home location during staffed business hours, or by sending a signed cancellation letter by certified mail, return receipt requested, to the Club's corporate office.",
+      "monsterType": "Zombie",
+      "severity": "Killer"
+    },
+    {
+      "quote": "Any claim, dispute, or controversy arising out of or relating to this Agreement or Member's use of the Club must be resolved exclusively by binding arbitration conducted by an arbitrator chosen by the Club, and Member gives up the right to sue in court or to have a jury decide the dispute.",
+      "monsterType": "Mummy",
+      "severity": "Killer"
+    },
+    {
+      "quote": "The Club may raise monthly dues once per year by up to 5% after giving Member thirty (30) days' notice by email.",
+      "monsterType": "Vampire",
+      "severity": "Haunting"
+    }
+  ]
+}

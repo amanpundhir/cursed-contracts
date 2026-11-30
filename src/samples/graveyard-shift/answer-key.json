@@ -1,0 +1,26 @@
+{
+  "slug": "graveyard-shift",
+  "documentTitle": "Graveyard Shift Staffing Independent Contractor Agreement",
+  "clauses": [
+    {
+      "quote": "Contractor assigns to Company all right, title, and interest in every idea, design, writing, invention, and other work that Contractor creates during the term of this Agreement, whether or not related to the Services and including work made on Contractor's own time, with Contractor's own equipment, and for other clients.",
+      "monsterType": "Mummy",
+      "severity": "Killer"
+    },
+    {
+      "quote": "During the term of this Agreement and for two (2) years after it ends, Contractor shall not provide design, writing, or similar services to any person or business that competes with Company or any Company client, anywhere in the world.",
+      "monsterType": "Mummy",
+      "severity": "Killer"
+    },
+    {
+      "quote": "Company will pay each invoice within ninety (90) days after the date Company receives the invoice, and no interest or late fee accrues on any amount paid after that date.",
+      "monsterType": "Vampire",
+      "severity": "Curse"
+    },
+    {
+      "quote": "Contractor will make revisions to the deliverables as requested by Company or its client until the client is satisfied, and Contractor shall not charge any additional fee for any number of revisions, however many rounds are requested.",
+      "monsterType": "Vampire",
+      "severity": "Curse"
+    }
+  ]
+}

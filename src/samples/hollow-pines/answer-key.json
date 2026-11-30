@@ -1,0 +1,31 @@
+{
+  "slug": "hollow-pines",
+  "documentTitle": "Hollow Pines Residential Lease Agreement",
+  "clauses": [
+    {
+      "quote": "Landlord may also deduct a non-itemized \"move-out processing and restoration charge\" of up to $600.00 from the deposit in every case, whether or not any damage or cleaning was needed, and Landlord is not required to provide receipts for this charge.",
+      "monsterType": "Vampire",
+      "severity": "Curse"
+    },
+    {
+      "quote": "Late fees will themselves be treated as rent, so that an unpaid late fee will also accrue a further late fee of 10% per month, compounding until paid in full.",
+      "monsterType": "Vampire",
+      "severity": "Curse"
+    },
+    {
+      "quote": "This Lease will renew automatically for successive terms of twelve (12) months each, at a rent set by Landlord, unless Tenant gives Landlord written notice that Tenant does not wish to renew.",
+      "monsterType": "Zombie",
+      "severity": "Curse"
+    },
+    {
+      "quote": "Tenant's notice of non-renewal must be delivered by certified mail to Landlord's registered office at least one hundred twenty (120) days before the end of the then-current term, and notice given later than that will not be effective.",
+      "monsterType": "Zombie",
+      "severity": "Curse"
+    },
+    {
+      "quote": "Landlord may change, add to, or remove any house rule at any time, for any reason, without notice to Tenant, and the changed rules are binding on Tenant immediately.",
+      "monsterType": "Werewolf",
+      "severity": "Killer"
+    }
+  ]
+}
