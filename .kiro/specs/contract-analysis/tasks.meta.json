@@ -86,6 +86,44 @@
         "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
         "timestamp": 1796041216588
       }
+    ],
+    "7. Write `normalise` and `normToOrig` utilities in `src/analysis/validate.ts`": [
+      {
+        "executionId": "168ba718-c48c-48ae-920b-a2fcab5b5782",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796041471305
+      },
+      {
+        "executionId": "168ba718-c48c-48ae-920b-a2fcab5b5782",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796041708832
+      }
+    ],
+    "7.1 Write `tests/unit/validate-normalise.test.ts`": [
+      {
+        "executionId": "168ba718-c48c-48ae-920b-a2fcab5b5782",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796041709417
+      }
+    ],
+    "8. Write per-finding rules (Rules 1–5) and the `validate` function in `src/analysis/validate.ts`": [
+      {
+        "executionId": "168ba718-c48c-48ae-920b-a2fcab5b5782",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796041712742
+      },
+      {
+        "executionId": "168ba718-c48c-48ae-920b-a2fcab5b5782",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796041818932
+      }
+    ],
+    "8.1 Write `tests/unit/validate-rules.test.ts`": [
+      {
+        "executionId": "168ba718-c48c-48ae-920b-a2fcab5b5782",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796041819535
+      }
     ]
   }
 }

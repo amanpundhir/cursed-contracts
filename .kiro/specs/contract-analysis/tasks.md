@@ -64,25 +64,25 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Manual check: read each contract and confirm every planted clause is present and matches its `answer-key.json` entry
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9_
 
-- [ ] 7. Write `normalise` and `normToOrig` utilities in `src/analysis/validate.ts`
+- [x] 7. Write `normalise` and `normToOrig` utilities in `src/analysis/validate.ts`
   - Implement `normalise(s: string): string` — collapses all whitespace runs to a single space and trims
   - Implement the `buildNormToOrig(original: string): number[]` function that returns the index-mapping array described in the design's Step 4 algorithm
   - Export both functions for direct testing; the `validate` export will be added in the next task
-  - [ ]* 7.1 Write `tests/unit/validate-normalise.test.ts`
+  - [x]* 7.1 Write `tests/unit/validate-normalise.test.ts`
     - Test `normalise` with multi-space, tab, newline, mixed whitespace, and leading/trailing whitespace inputs
     - Test `buildNormToOrig` on a simple three-word example; assert that for each index `i` in the normalised string, `original[normToOrig[i]]` is the correct character
     - _Requirements: 6.2_
   - Runnable check: `npx vitest run`
   - _Requirements: 6.2_
 
-- [ ] 8. Write per-finding rules (Rules 1–5) and the `validate` function in `src/analysis/validate.ts`
+- [x] 8. Write per-finding rules (Rules 1–5) and the `validate` function in `src/analysis/validate.ts`
   - Implement Rule 1 (missing-fields): check all required fields exist, are non-empty, non-whitespace-only strings; `rewrites` is an array of 2–3 non-empty entries
   - Implement Rule 2 (quote-too-short): normalised quote must be ≥ 20 characters and ≥ 4 words
   - Implement Rule 3 (quote-not-found): find normalised quote in normalised document; treat single-occurrence case here (multi-occurrence handled in Task 10)
   - Implement Rule 4 (unknown-type): validate `monsterType` against the allowed set
   - Implement Rule 5 (unknown-severity): validate `severity` against the allowed set
   - Export `validate(rawFindings: unknown[], extractedText: string): { accepted: Finding[]; rejected: RejectionEntry[] }`
-  - [ ]* 8.1 Write `tests/unit/validate-rules.test.ts`
+  - [x]* 8.1 Write `tests/unit/validate-rules.test.ts`
     - One concrete test per rule: a finding that fails exactly that rule and produces the correct rejection reason
     - One test for a fully valid finding that is accepted
     - Assert that a finding failing Rule 1 is rejected before Rules 2–5 are checked (order matters)
