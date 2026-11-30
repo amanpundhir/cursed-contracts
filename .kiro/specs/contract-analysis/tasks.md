@@ -113,7 +113,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 6.7, 6.9_
 
-- [ ] 11. Write property test: Validator positions round-trip (Property 2)
+- [x] 11. Write property test: Validator positions round-trip (Property 2)
   - **Property 2: Accepted-finding positions round-trip**
   - **Validates: Requirements 9.3**
   - Create `tests/property/validate-positions.test.ts`
@@ -121,10 +121,10 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - For every accepted finding produced by `validate`, assert `normalise(text.slice(f.startIndex, f.endIndex)) === normalise(f.quote)`
   - Runnable check: `npx vitest run`
 
-- [ ] 12. Add post-loop sort and 25-finding cap to `src/analysis/validate.ts`
+- [x] 12. Add post-loop sort and 25-finding cap to `src/analysis/validate.ts`
   - After the per-finding loop, sort accepted findings by severity: Killer first, Curse second, Haunting third
   - If the accepted list has more than 25 entries, truncate to the first 25 (the most severe)
-  - [ ]* 12.1 Write `tests/unit/validate-cap.test.ts`
+  - [x]* 12.1 Write `tests/unit/validate-cap.test.ts`
     - Build 30 valid findings — 10 Killer, 10 Curse, 10 Haunting — and pass them to `validate`; assert the returned list has exactly 25 entries
     - Assert that all 25 kept findings have severity Killer or Curse (the Haunting ones are truncated away)
     - Assert the sort order within each severity group is stable (insertion order preserved within a tier)
@@ -132,7 +132,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 6.12_
 
-- [ ] 13. Write property test: Validator never throws (Property 3)
+- [x] 13. Write property test: Validator never throws (Property 3)
   - **Property 3: Validator never throws**
   - **Validates: Requirements 9.5**
   - Create `tests/property/validate-no-throw.test.ts`
@@ -140,7 +140,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Assert that `validate(rawFindings, text)` does not throw and returns an object with an `accepted` array and a `rejected` array
   - Runnable check: `npx vitest run`
 
-- [ ] 14. Write property test: Validator whitespace invariance (Property 4)
+- [x] 14. Write property test: Validator whitespace invariance (Property 4)
   - **Property 4: Whitespace-variant documents produce identical outcomes**
   - **Validates: Requirements 9.6**
   - Create `tests/property/validate-whitespace.test.ts`

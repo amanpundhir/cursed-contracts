@@ -59,6 +59,9 @@ export function buildNormToOrig(original: string): number[] {
 
 // ── Per-finding rules ─────────────────────────────────────────────
 
+/** Most findings `validate` returns; keeps the game and Reckoning readable. */
+export const MAX_FINDINGS = 25;
+
 const MIN_QUOTE_CHARS = 20;
 const MIN_QUOTE_WORDS = 4;
 
@@ -243,5 +246,12 @@ export function validate(
       rejected.push({ quote: quoteForLog, reason: "missing-fields", rawFinding: raw });
     }
   }
-  return { accepted, rejected };
+  // Sort by severity (bucket-by-severity concatenation, so order within each
+  // tier is explicitly the insertion order), then cap at MAX_FINDINGS.
+  // Findings dropped by the cap are NOT added to `rejected`: RejectionReason
+  // has no value for it, and they were valid findings.
+  const buckets: Record<Severity, Finding[]> = { Killer: [], Curse: [], Haunting: [] };
+  for (const f of accepted) buckets[f.severity].push(f);
+  const sorted = [...buckets.Killer, ...buckets.Curse, ...buckets.Haunting];
+  return { accepted: sorted.slice(0, MAX_FINDINGS), rejected };
 }

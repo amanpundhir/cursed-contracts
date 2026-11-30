@@ -155,6 +155,61 @@
         "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
         "timestamp": 1796042202344
       }
+    ],
+    "11. Write property test: Validator positions round-trip (Property 2)": [
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796042940343
+      },
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043003988
+      }
+    ],
+    "12. Add post-loop sort and 25-finding cap to `src/analysis/validate.ts`": [
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043004535
+      },
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043090675
+      }
+    ],
+    "12.1 Write `tests/unit/validate-cap.test.ts`": [
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043090596
+      }
+    ],
+    "13. Write property test: Validator never throws (Property 3)": [
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043091323
+      },
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043162294
+      }
+    ],
+    "14. Write property test: Validator whitespace invariance (Property 4)": [
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043162986
+      },
+      {
+        "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043270560
+      }
     ]
   }
 }
