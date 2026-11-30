@@ -29,24 +29,24 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: with the dev server running, `npx playwright test` exits 0
   - _Requirements: 1.4, 1.6_
 
-- [ ] 4. Write `src/lib/types.ts`
+- [x] 4. Write `src/lib/types.ts`
   - Define `MonsterType` union (`"Vampire" | "Zombie" | "Phantom" | "Mummy" | "Werewolf" | "easter-egg"`)
   - Define `Severity` union (`"Haunting" | "Curse" | "Killer"`)
   - Define `DocumentType` union (`"lease" | "membership" | "terms-of-service" | "employment" | "other"`)
   - Define `RejectionReason` union (`"quote-not-found" | "unknown-type" | "unknown-severity" | "quote-too-short" | "missing-fields"`)
   - Define `Finding` interface with all fields from the design, including `rewrites` typed as `[string, string] | [string, string, string]`
   - Define `RejectionEntry` interface and `AnalysisResult` interface
-  - [ ]* 4.1 Write `tests/unit/types.test.ts`
+  - [x]* 4.1 Write `tests/unit/types.test.ts`
     - Import every exported type; construct a valid `AnalysisResult` literal and assert it passes TypeScript using `satisfies`
     - Assert that `findings.length` satisfies the `<= 25` invariant at runtime with a simple check
     - _Requirements: 5.7_
   - Runnable check: `npx vitest run`
   - _Requirements: 5.7, 6.1_
 
-- [ ] 5. Write `src/analysis/errors.ts`
+- [x] 5. Write `src/analysis/errors.ts`
   - Define `ExtractionError` with `code: "unsupported-type" | "scanned-pdf" | "empty-document" | "too-long"` and a `message` string
   - Define `LlmConfigError`, `LlmApiError`, `LlmTimeoutError`; each sets `.name` to its class name in the constructor
-  - [ ]* 5.1 Write `tests/unit/errors.test.ts`
+  - [x]* 5.1 Write `tests/unit/errors.test.ts`
     - Construct each of the four error classes; assert `.name`, `.message`, and (for `ExtractionError`) `.code` are correct
     - Assert each is an instance of `Error`
     - _Requirements: 7.6, 7.7, 7.8_

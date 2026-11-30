@@ -1,0 +1,83 @@
+// Shared types for contract analysis, the game and The Reckoning.
+// This file must NOT import from src/analysis/ (the one-connection rule).
+// NOTE: LevelDescription is NOT defined here. It belongs to a later spec.
+
+// ── Enumerations (single source of truth) ─────────────────────────
+// Each tuple is the runtime list; each union type is derived from it.
+
+export const MONSTER_TYPES = [
+  "Vampire",
+  "Zombie",
+  "Phantom",
+  "Mummy",
+  "Werewolf",
+  "easter-egg",
+] as const;
+export type MonsterType = (typeof MONSTER_TYPES)[number];
+
+export const SEVERITIES = ["Haunting", "Curse", "Killer"] as const;
+export type Severity = (typeof SEVERITIES)[number];
+
+export const DOCUMENT_TYPES = [
+  "lease",
+  "membership",
+  "terms-of-service",
+  "employment",
+  "other",
+] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+
+export const REJECTION_REASONS = [
+  "quote-not-found",
+  "unknown-type",
+  "unknown-severity",
+  "quote-too-short",
+  "missing-fields",
+] as const;
+export type RejectionReason = (typeof REJECTION_REASONS)[number];
+
+// ── Core domain types ─────────────────────────────────────────────
+
+/**
+ * One validated, accepted finding from contract analysis.
+ * startIndex and endIndex are character positions in the ORIGINAL
+ * (non-normalised) extracted text. text.slice(startIndex, endIndex)
+ * equals the quote after whitespace normalisation.
+ */
+export interface Finding {
+  quote: string;
+  startIndex: number;
+  endIndex: number;
+  monsterType: MonsterType;
+  severity: Severity;
+  explanation: string;
+  whoItHurts: string;
+  /** Exactly 2 or 3 fairer rewrite options. */
+  rewrites: [string, string] | [string, string, string];
+  curseLine: string;
+}
+
+/**
+ * A finding that was dropped by the Validator, with the reason.
+ */
+export interface RejectionEntry {
+  /** The raw quote string from the LLM output, or "" if quote was absent. */
+  quote: string;
+  reason: RejectionReason;
+  /** The original unvalidated object, for debugging/logging. */
+  rawFinding: unknown;
+}
+
+/**
+ * The sole output of the contract-analysis pipeline.
+ * This is the only structure that connects analysis ↔ game ↔ Reckoning.
+ *
+ * findings.length <= 25 (truncated by the Validator after sorting by severity).
+ */
+export interface AnalysisResult {
+  documentTitle: string;
+  documentType: DocumentType;
+  otherPartyName: string;
+  findings: Finding[];
+  rejectionLog: RejectionEntry[];
+}
