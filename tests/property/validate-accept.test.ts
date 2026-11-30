@@ -117,6 +117,41 @@ const caseArb = docWordsArb.chain((words) => {
     rewrites: fc.array(validTextArb, { minLength: 2, maxLength: 3 }),
   });
 
+  // Guaranteed-acceptable quote: a contiguous run of >= 4 words and >= 20
+  // chars. Start is bounded so 12 words always exist (every word has >= 3
+  // letters, so 12 words is >= 47 chars), then we extend until long enough.
+  const solidQuoteArb = fc
+    .tuple(
+      fc.nat({ max: words.length - 12 }),
+      fc.integer({ min: 4, max: 12 }),
+      fc.array(whitespaceArb, { minLength: 12, maxLength: 12 }),
+      fc.boolean(),
+    )
+    .map(([start, len, seps, rewhitespace]) => {
+      let n = len;
+      while (n < 12 && words.slice(start, start + n).join(" ").length < 20) n++;
+      const run = words.slice(start, start + n);
+      if (!rewhitespace) return run.join(" ");
+      return run.map((w, i) => (i === 0 ? w : seps[i - 1] + w)).join("");
+    });
+
+  const solidFindingArb = fc.record({
+    quote: solidQuoteArb,
+    monsterType: fc.constantFrom(...MONSTER_TYPES),
+    severity: fc.constantFrom(...SEVERITIES),
+    explanation: validTextArb,
+    whoItHurts: validTextArb,
+    curseLine: validTextArb,
+    rewrites: fc.array(validTextArb, { minLength: 2, maxLength: 3 }),
+  });
+
+  // Otherwise-valid findings with a deliberately bad quote, so the
+  // quote-not-found and quote-too-short reasons are reliably reached.
+  const notFoundFindingArb = solidFindingArb.map((f) => ({ ...f, quote: f.quote + " zzqxj" }));
+  const shortFindingArb = solidFindingArb.chain((f) =>
+    fc.constantFrom("ab cd", "one two three", "abcdefghijklmnopqrstuvwxyz").map((quote) => ({ ...f, quote })),
+  );
+
   const noisyFindingArb = fc
     .record({
       quote: quoteArb,
@@ -135,7 +170,7 @@ const caseArb = docWordsArb.chain((words) => {
   // Everything valid except type and/or severity, so the unknown-type and
   // unknown-severity branches are reached often (not hidden by earlier rules).
   const badEnumString = fc.constantFrom("dragon", "VAMPIRE", "vampire", "killer", "Killer ");
-  const badEnumFindingArb = cleanFindingArb.chain((f) =>
+  const badEnumFindingArb = solidFindingArb.chain((f) =>
     fc
       .tuple(fc.boolean(), badEnumString, badEnumString)
       .map(([which, t, s]) => ({
@@ -146,7 +181,10 @@ const caseArb = docWordsArb.chain((words) => {
   );
 
   const findingArb: fc.Arbitrary<Record<string, unknown>> = fc.oneof(
-    { arbitrary: cleanFindingArb, weight: 3 },
+    { arbitrary: solidFindingArb, weight: 4 },
+    { arbitrary: cleanFindingArb, weight: 2 },
+    { arbitrary: notFoundFindingArb, weight: 1 },
+    { arbitrary: shortFindingArb, weight: 1 },
     { arbitrary: noisyFindingArb, weight: 3 },
     { arbitrary: badEnumFindingArb, weight: 2 },
   );

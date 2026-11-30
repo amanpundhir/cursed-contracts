@@ -135,6 +135,16 @@
         "executionId": "04892f63-57ab-4186-b563-b0a8f70a99c3",
         "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
         "timestamp": 1796042101303
+      },
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043451137
+      },
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043607984
       }
     ],
     "10. Extend Rule 3 with duplicate handling and position recomputation in `src/analysis/validate.ts`": [
@@ -209,6 +219,56 @@
         "executionId": "5dffe170-5a4d-4e69-b319-57784fca5db6",
         "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
         "timestamp": 1796043270560
+      }
+    ],
+    "15. Write `src/analysis/prompt.ts`": [
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043608503
+      },
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043725645
+      }
+    ],
+    "15.1 Write `tests/unit/prompt.test.ts`": [
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043725550
+      }
+    ],
+    "16. Write prompt-injection regression test": [
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043727075
+      },
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043783509
+      }
+    ],
+    "17. Write `src/analysis/llm-adapter.ts` — Google provider": [
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043784190
+      },
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043907211
+      }
+    ],
+    "17.1 Write `tests/unit/llm-adapter.test.ts`": [
+      {
+        "executionId": "ad73c82d-3b1a-4dc7-bd3a-470bec9ba02f",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796043907776
       }
     ]
   }
