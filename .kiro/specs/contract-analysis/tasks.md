@@ -6,7 +6,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
 
 ## Tasks
 
-- [ ] 1. Scaffold Next.js + TypeScript project
+- [x] 1. Scaffold Next.js + TypeScript project
   - Run `npx create-next-app` with TypeScript and App Router; set `"strict": true` in `tsconfig.json`
   - Create the full folder layout from `structure.md`: `src/app/`, `src/analysis/`, `src/samples/` (five slug sub-folders), `src/assets/`, `src/lib/`, `tests/unit/`, `tests/property/`, `tests/e2e/`, `scripts/`, `screenshots/`
   - The repo already contains `.kiro/`, `docs/`, `BUILD-LOG.md`, `LICENSE`, `.gitattributes` and `.gitignore`. Never overwrite or delete them. Run `create-next-app` in a temporary folder outside the repo and copy the app files in, or set up Next.js manually.

@@ -83,3 +83,26 @@ In the previous step I wrote `screenshots/` — a pattern without a leading slas
 Classic Git footgun. A trailing slash means "only match directories"; a leading slash means "only match at the root". The two look similar but do very different things, and mixing them up is easy.
 
 ---
+
+## 2026-11-25 — contract-analysis Task 1: scaffold Next.js + TypeScript
+
+**What I asked for:**
+Set up the Next.js + TypeScript (strict) project and the full folder layout from `structure.md`, without touching `.kiro/`, `docs/`, `BUILD-LOG.md`, `LICENSE`, `.gitattributes` or `.gitignore`. `npm run build` must exit 0.
+
+**What was done:**
+- Ran `create-next-app@latest` (Next.js 16.4.6, React 19, Tailwind 4, ESLint, App Router, `src/` dir, `@/*` alias) in a temporary folder outside the repo, then copied in only the app files: `package.json`, `package-lock.json`, `tsconfig.json` (`"strict": true` already set), `next.config.ts`, `eslint.config.mjs`, `next-env.d.ts`, `AGENTS.md`, `public/` and `src/app/`. The template's README, `.gitignore` and `.git` were not copied. The temp folder was deleted afterwards.
+- Renamed the package from `app` to `cursed-contracts`.
+- Created `src/analysis/`, `src/samples/{hollow-pines,bloodbank-fitness,spectresocial,graveyard-shift,sunny-side}/`, `src/assets/{models,textures,sounds,fonts}/`, `src/lib/`, `tests/{unit,property,e2e}/`, `scripts/` (each with a `.gitkeep` so Git tracks it) and `/screenshots/` (gitignored, no `.gitkeep`).
+- Merged the template's ignore rules (Yarn PnP, `/build`, `*.pem`, debug logs, `next-env.d.ts`) into the existing `.gitignore`. All existing rules are kept.
+- Wrote `.env.example` (`LLM_PROVIDER=google`, empty `LLM_MODEL`, `LLM_API_KEY`, `AWS_REGION` marked Bedrock-only) and a stub `ASSETS-LICENSES.md` listing the starter icons.
+- Verified: `npm ci` then `npm run build`, exit 0. `git status` shows no deleted files.
+
+**Kiro features used:**
+Spec task execution (contract-analysis spec, Task 1), steering docs (workflow, tech, structure), background process control to watch the slow `create-next-app` install.
+
+**Anything surprising:**
+- The first `npx create-next-app` run hung with no output. npx was silently waiting on its own "Ok to proceed?" install prompt. Passing `npx --yes` fixed it.
+- Windows PowerShell 5.1 adds a byte-order mark when writing UTF-8, which crept into `package.json` while renaming the package. It was caught and stripped before the build.
+- This Next.js 16 template ships an `AGENTS.md` that warns AI agents its APIs differ from older versions. `next dev` re-creates that file, so it is committed. Tailwind now runs through a Turbopack loader in `next.config.ts` instead of a PostCSS config file, and the config enables `cacheComponents` and `partialPrefetching` by default.
+
+---
