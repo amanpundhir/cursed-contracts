@@ -92,7 +92,70 @@ type RuleOutcome =
   | { ok: true; finding: Finding }
   | { ok: false; reason: RejectionReason };
 
-function checkFinding(raw: unknown, normText: string, normToOrig: number[]): RuleOutcome {
+/**
+ * Find where a normalised quote sits in the ORIGINAL text.
+ *
+ * Collects every occurrence of `normQuote` in `normText` (overlaps included).
+ * If `hintStartIndex` is an integer, picks the occurrence whose original-text
+ * start is closest to it (ties go to the earlier one); otherwise the first.
+ * Then maps back to original offsets and checks the round trip
+ * `normalise(text.slice(start, end)) === normQuote`.
+ *
+ * Returns null on any failure (no occurrence, inconsistent map, failed round
+ * trip). Never throws. Exported for tests only.
+ */
+export function resolveQuotePosition(
+  extractedText: string,
+  normText: string,
+  normToOrig: number[],
+  normQuote: string,
+  hintStartIndex: unknown,
+): { startIndex: number; endIndex: number } | null {
+  try {
+    if (normQuote.length === 0 || normToOrig.length !== normText.length) return null;
+
+    const starts: number[] = [];
+    let from = 0;
+    for (;;) {
+      const c = normText.indexOf(normQuote, from);
+      if (c === -1) break;
+      starts.push(c);
+      from = c + 1; // +1 so overlapping occurrences are found too
+    }
+    if (starts.length === 0) return null;
+
+    let best = starts[0];
+    if (typeof hintStartIndex === "number" && Number.isInteger(hintStartIndex)) {
+      let bestDist = Math.abs(normToOrig[best] - hintStartIndex);
+      for (const c of starts) {
+        const d = Math.abs(normToOrig[c] - hintStartIndex);
+        if (d < bestDist) {
+          best = c;
+          bestDist = d;
+        }
+      }
+    }
+
+    const startIndex = normToOrig[best];
+    const lastOrig = normToOrig[best + normQuote.length - 1];
+    if (typeof startIndex !== "number" || typeof lastOrig !== "number") return null;
+    const endIndex = lastOrig + 1;
+    if (startIndex < 0 || endIndex <= startIndex || endIndex > extractedText.length) {
+      return null;
+    }
+    if (normalise(extractedText.slice(startIndex, endIndex)) !== normQuote) return null;
+    return { startIndex, endIndex };
+  } catch {
+    return null;
+  }
+}
+
+function checkFinding(
+  raw: unknown,
+  text: string,
+  normText: string,
+  normToOrig: number[],
+): RuleOutcome {
   // Rule 1: missing-fields (also covers null / non-objects / arrays)
   if (!isPlainObject(raw) || !hasRequiredFields(raw)) {
     return { ok: false, reason: "missing-fields" };
@@ -112,15 +175,17 @@ function checkFinding(raw: unknown, normText: string, normToOrig: number[]): Rul
   }
 
   // Rule 3: quote-not-found (whitespace-insensitive, word for word)
-  // TODO(Task 10): handle duplicate occurrences (pick the one nearest the
-  // LLM-supplied startIndex) and add the round-trip position check.
-  // For now: first occurrence only.
-  const pos = normText.indexOf(normQuote);
-  if (pos === -1) {
+  const resolved = resolveQuotePosition(
+    text,
+    normText,
+    normToOrig,
+    normQuote,
+    raw.startIndex,
+  );
+  if (resolved === null) {
     return { ok: false, reason: "quote-not-found" };
   }
-  const startIndex = normToOrig[pos];
-  const endIndex = normToOrig[pos + normQuote.length - 1] + 1;
+  const { startIndex, endIndex } = resolved;
 
   // Rule 4: unknown-type
   if (!(MONSTER_TYPES as readonly string[]).includes(monsterType)) {
@@ -167,7 +232,7 @@ export function validate(
     let quoteForLog = "";
     try {
       if (isPlainObject(raw) && typeof raw.quote === "string") quoteForLog = raw.quote;
-      const outcome = checkFinding(raw, normText, normToOrig);
+      const outcome = checkFinding(raw, text, normText, normToOrig);
       if (outcome.ok) {
         accepted.push(outcome.finding);
       } else {

@@ -90,7 +90,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 6.1, 6.3, 6.4, 6.5, 6.6, 6.8, 6.10, 6.11_
 
-- [ ] 9. Write property test: Validator accept-iff-all-conditions (Property 1)
+- [x] 9. Write property test: Validator accept-iff-all-conditions (Property 1)
   - **Property 1: Accept-iff-all-conditions**
   - **Validates: Requirements 9.2**
   - Create `tests/property/validate-accept.test.ts`
@@ -100,11 +100,11 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Assert `validate([finding], text).accepted.length === 1` iff all five conditions hold simultaneously, `0` otherwise
   - Runnable check: `npx vitest run`
 
-- [ ] 10. Extend Rule 3 with duplicate handling and position recomputation in `src/analysis/validate.ts`
+- [x] 10. Extend Rule 3 with duplicate handling and position recomputation in `src/analysis/validate.ts`
   - Extend Rule 3 to handle multiple occurrences: if `startIndex` from the raw finding is a valid integer, pick the occurrence where `|normToOrig[c] - startIndex|` is smallest; if absent/not integer, use the first occurrence
   - Implement Steps 4–7 from the design's position-mapping algorithm: build `normToOrig`, pick best occurrence, compute `startIndex`/`endIndex` in original text, verify with the round-trip check; reject with `"quote-not-found"` if the round-trip check fails
   - Write `startIndex` and `endIndex` to accepted `Finding`, overwriting any LLM-supplied values
-  - [ ]* 10.1 Write `tests/unit/validate-positions.test.ts`
+  - [x]* 10.1 Write `tests/unit/validate-positions.test.ts`
     - Test a quote that appears exactly twice in the document; assert the occurrence closest to the provided `startIndex` hint is chosen
     - Test the same duplicate document with no `startIndex` hint; assert the first occurrence is chosen
     - Test that `normalise(text.slice(f.startIndex, f.endIndex)) === normalise(f.quote)` holds for the returned finding
