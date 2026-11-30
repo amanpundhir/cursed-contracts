@@ -192,7 +192,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 4.1, 4.2, 4.5, 4.6, 4.8, 4.9, 4.10_
 
-- [ ] 18. Write `src/analysis/extract.ts` (browser-only)
+- [x] 18. Write `src/analysis/extract.ts` (browser-only)
   - Install `pdfjs-dist` as a runtime dependency; configure Next.js to bundle it for the client only (never import in any server-side module)
   - Implement `extractText(input: ExtractionInput): Promise<string>` for all three input types:
     - `{ type: "pdf"; file: File }` — use `pdfjs-dist` running in-browser; throw `ExtractionError("scanned-pdf", ...)` if extracted text is empty or near-empty
@@ -201,7 +201,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Throw `ExtractionError("empty-document", ...)` if the final string is empty after extraction
   - Throw `ExtractionError("too-long", ...)` if the final string exceeds ~150 KB
   - Discard the file reference after extraction; return only the string
-  - [ ]* 18.1 Write `tests/unit/extract.test.ts` (jsdom environment)
+  - [x]* 18.1 Write `tests/unit/extract.test.ts` (jsdom environment)
     - Mock `pdfjs-dist` to return an empty page list; assert `ExtractionError` with code `"scanned-pdf"` is thrown
     - Test size-cap enforcement: construct a string just over 150 KB; assert `ExtractionError` with code `"too-long"` is thrown
     - Test the paste path: assert the input string is returned unchanged (below the size cap)
@@ -210,14 +210,14 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 1.10_
 
-- [ ] 19. Write `src/analysis/analyze.ts`
+- [x] 19. Write `src/analysis/analyze.ts`
   - Implement `analyze(text: string): Promise<AnalysisResult>`
   - Call `buildPrompt(text)` → `callLlm(prompt, jsonSchemaDescriptor, { timeoutMs: 30_000 })` → `RawLlmResponseSchema.safeParse(rawOutput)`
   - If `safeParse` fails, throw `LlmApiError` with a descriptive message
   - Pass `parseResult.data.findings` (typed as `unknown[]`) to `validate(findings, text)`
   - Assemble and return `AnalysisResult`: copy `documentTitle`, `documentType`, `otherPartyName` from the parsed LLM output; set `findings` to the accepted list; set `rejectionLog` to the rejected list
   - Propagate `LlmApiError`, `LlmTimeoutError`, and `LlmConfigError` without catching them
-  - [ ]* 19.1 Write `tests/unit/analyze.test.ts`
+  - [x]* 19.1 Write `tests/unit/analyze.test.ts`
     - Mock `callLlm` with `vi.mock`
     - Test the happy path: mock returns a valid LLM object; assert the returned `AnalysisResult` has the expected shape and that `findings` only contains the accepted entries
     - Test zod failure: mock returns a non-object; assert `LlmApiError` is thrown
@@ -226,7 +226,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npx vitest run`
   - _Requirements: 5.1, 5.2, 5.5, 5.6, 5.7_
 
-- [ ] 20. Write `src/app/api/analyze/route.ts`
+- [x] 20. Write `src/app/api/analyze/route.ts`
   - Export `export const maxDuration = 60` as the route segment config
   - Accept `POST` with `application/json { text: string }`; reject all other methods with 405
   - Enforce size cap on the received `text` field; return 413 with the size-cap message if exceeded
@@ -234,7 +234,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Call `analyze(text)` and return 200 with `{ result: AnalysisResult, meta: { rejectedCount: number } }`
   - Map errors to HTTP statuses: `LlmApiError` → 502, `LlmTimeoutError` → 504, `ExtractionError("too-long")` → 413, other `ExtractionError` → 422, `LlmConfigError` → 500; unknown errors → 500
   - Never log or send `LLM_PROVIDER`, `LLM_MODEL`, or `LLM_API_KEY` to the client
-  - [ ]* 20.1 Write `tests/unit/api-route.test.ts`
+  - [x]* 20.1 Write `tests/unit/api-route.test.ts`
     - Mock `analyze` with `vi.mock`
     - Test 405 on a GET request
     - Test 413 when `text` is a string longer than 150 KB

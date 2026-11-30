@@ -270,6 +270,63 @@
         "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
         "timestamp": 1796043907776
       }
+    ],
+    "18. Write `src/analysis/extract.ts` (browser-only)": [
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796044565325
+      },
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796044808654
+      }
+    ],
+    "18.1 Write `tests/unit/extract.test.ts` (jsdom environment)": [
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796044809918
+      }
+    ],
+    "19. Write `src/analysis/analyze.ts`": [
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796044810312
+      },
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796044899599
+      }
+    ],
+    "19.1 Write `tests/unit/analyze.test.ts`": [
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796044899542
+      }
+    ],
+    "20. Write `src/app/api/analyze/route.ts`": [
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796044900934
+      },
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796045069641
+      }
+    ],
+    "20.1 Write `tests/unit/api-route.test.ts`": [
+      {
+        "executionId": "fc948b8a-ecc1-4c97-9268-be52778abc98",
+        "chatSessionId": "sess_c52d7e6d-1e91-4105-ab36-e65bbda6be4e",
+        "timestamp": 1796045069550
+      }
     ]
   }
 }
