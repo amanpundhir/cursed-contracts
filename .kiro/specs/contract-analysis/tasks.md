@@ -15,7 +15,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - Runnable check: `npm run build` exits 0
   - _Requirements: 1.1, 1.7, 1.8, 1.9_
 
-- [ ] 2. Install and configure Vitest + fast-check
+- [x] 2. Install and configure Vitest + fast-check
   - Install `vitest`, `fast-check`, `@vitest/coverage-v8`, `@vitejs/plugin-react` as dev dependencies
   - Create `vitest.config.ts` pointing the test include at `tests/unit/**` and `tests/property/**`
   - Write `tests/unit/smoke.test.ts` with one assertion: `expect(true).toBe(true)`

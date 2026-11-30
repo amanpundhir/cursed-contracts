@@ -106,3 +106,20 @@ Spec task execution (contract-analysis spec, Task 1), steering docs (workflow, t
 - This Next.js 16 template ships an `AGENTS.md` that warns AI agents its APIs differ from older versions. `next dev` re-creates that file, so it is committed. Tailwind now runs through a Turbopack loader in `next.config.ts` instead of a PostCSS config file, and the config enables `cacheComponents` and `partialPrefetching` by default.
 
 ---
+
+## 2026-11-30 — contract-analysis Task 2: install and configure Vitest + fast-check
+**What I asked for:**
+Install Vitest, fast-check, the V8 coverage plugin and the React plugin as dev dependencies, add a `vitest.config.ts` for `tests/unit/**` and `tests/property/**`, and a smoke test so `npx vitest run` exits 0.
+**What was done:**
+- Installed `vitest`, `fast-check`, `@vitest/coverage-v8` and `@vitejs/plugin-react` as devDependencies only.
+- Raised `@types/node` from `^20` to `^22` because Vitest 5 lists Node 22+ types as a peer dependency, and npm refused to install otherwise.
+- Created `vitest.config.ts`: includes `tests/unit/**/*.test.ts(x)` and `tests/property/**/*.test.ts`, excludes `tests/e2e/**` (Playwright), default environment `node`, and an `@` alias to `./src` built with Node's `fileURLToPath` (no extra packages).
+- Added `tests/unit/smoke.test.ts` with `expect(true).toBe(true)`.
+- Added an npm script `"test": "vitest run"`.
+- Verified: `npx vitest run` exit 0 (1 test passed); `npm run build` exit 0 (the root `tsconfig.json` already type-checks `vitest.config.ts` and the tests with no changes).
+**Kiro features used:**
+Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, tech, structure).
+**Anything surprising:**
+- The first `npm install` failed on a peer-dependency clash over `@types/node`. Bumping that one package fixed it.
+- Vitest prints a harmless warning that `vitest.config.ts` uses ESM syntax in a CommonJS package. Renaming it to `vitest.config.mts` or adding `"type": "module"` to package.json would silence it, but the task named `.ts` and the second option could affect Next.js, so I left it.
+---
