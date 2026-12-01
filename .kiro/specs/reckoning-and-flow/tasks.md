@@ -351,8 +351,8 @@ After each working step, stop and commit with the suggested conventional-commit 
 - [x] 16. Checkpoint: Reckoning helpers complete
   - Run `npx vitest run` and `npx tsc --noEmit`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 17. The Reckoning page and components
-  - [ ] 17.1 Implement the Reckoning shell, `ReckoningView` and `Verdict`
+- [x] 17. The Reckoning page and components
+  - [x] 17.1 Implement the Reckoning shell, `ReckoningView` and `Verdict`
     - `src/app/reckoning/page.tsx` (Server shell: `PageHeading` "The Reckoning") and `src/reckoning/ReckoningView.tsx` (Client; owns `openCards`, `filter` and `madameDraft` state; `null` → `ThemedLoading`; not active → `RecoveryScreen`)
     - `src/reckoning/Verdict.tsx`: large curse score, verdict, `playthroughSummary`, sunrise "☀️ No curses found" with Haunting minor notes, and `RECKONING_DISCLAIMER` as a full-size paragraph directly under the verdict
     - "Try another contract" → `clearSession()`, `resetAnalysisRequests()`, `router.push("/")`
@@ -360,7 +360,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0
     - Commit: `feat(reckoning): add reckoning page with verdict panel`
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 14.1, 14.2, 14.3, 14.4, 14.5, 12.2, 12.4, 28.5_
-  - [ ] 17.2 Extend `tests/e2e/flow-sample.test.ts` with the Verdict
+  - [x] 17.2 Extend `tests/e2e/flow-sample.test.ts` with the Verdict
     - Lure path ends on The Reckoning showing the curse score, the verdict and the Reckoning_Disclaimer visible at 1024×768 without scrolling
     - Game path shows the playthrough summary; the lure path shows none
     - Sunny Side reaches a Reckoning that shows "No curses found"
@@ -369,7 +369,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npx playwright test tests/e2e/flow-sample.test.ts`
     - Commit: `test(e2e): cover the verdict panel and recovery screen`
     - _Requirements: 13.4, 14.1, 14.2, 14.3, 14.4, 14.5, 32.3, 32.4, 32.5, 32.8_
-  - [ ] 17.3 Implement `src/reckoning/GlowingDocument.tsx`
+  - [x] 17.3 Implement `src/reckoning/GlowingDocument.tsx`
     - `<article class="cc-document">` with `white-space: pre-wrap`; plain text nodes for unhighlighted Segments; `<mark role="button" tabIndex={0}>` with `cc-hl--{severity}` and `--monster` colour for highlighted ones, activated by Enter, Space or click; accessible name from `segmentLabel`
     - Margin badges (`aria-hidden`, sidenote float layout) before the first Segment of each Placed_Finding; `👻` Perched_Ghost on non-banished Real_Findings; easter egg uses orchid and 😉 with no ghost
     - "Reading mode" `<button aria-pressed>` that calls `updatePreferences({ highContrastReading })`
@@ -378,7 +378,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0; `npx playwright test tests/e2e/flow-sample.test.ts` still passes
     - Commit: `feat(reckoning): add glowing document with severity glow and reading mode`
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.8, 15.9, 17.1, 17.2, 17.3, 17.4, 17.5, 19.4, 7.4, 27.5_
-  - [ ] 17.4 Implement `src/reckoning/CurseList.tsx` and `src/reckoning/ClauseCard.tsx`
+  - [x] 17.4 Implement `src/reckoning/CurseList.tsx` and `src/reckoning/ClauseCard.tsx`
     - Filter `role="radiogroup"` "Filter by monster" from `filterOptions`; cards in `filterIndexes` order with `id="clause-card-{index}"`
     - Card header: icon and name (or 😉 "Easter egg"), severity label, quote in `<blockquote>`, disclosure button with `aria-expanded` and `aria-controls`; body: "The Curse", "Who it hurts", "Breaking it"; Unplaced_Findings show "We couldn't find this clause's exact place in the text."
     - Real_Finding: `<fieldset>` radio group of rewrites plus "Keep it as written", pre-selected from `banishedChoices`; rewrite → `recordBanish`, keep → `clearChoice`
@@ -388,14 +388,14 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0
     - Commit: `feat(reckoning): add curse list with filter and clause cards`
     - _Requirements: 15.7, 15.9, 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8, 18.9, 18.10, 19.1, 19.2, 19.3, 27.1_
-  - [ ] 17.5 Implement `src/reckoning/ExorcismKit.tsx`
+  - [x] 17.5 Implement `src/reckoning/ExorcismKit.tsx`
     - Sections "Your rewrites", "Negotiation email" and "Before you sign", each a `<textarea readOnly>` with a "Copy" button; empty kit shows the hint and hides the rewrites and email; checklist always shows
     - Copy with `navigator.clipboard.writeText`; "Copied" in a shared `role="status"`; on failure select the textarea and say "Press Ctrl+C to copy the selected text."
     - Wire into `ReckoningView` after `CurseList`; re-renders on every store change
     - Runnable check: `npm run build` exits 0
     - Commit: `feat(reckoning): add exorcism kit with copy buttons`
     - _Requirements: 20.1, 20.2, 20.3, 20.7, 20.8, 20.9, 19.5_
-  - [ ] 17.6 Extend `tests/e2e/flow-sample.test.ts` with the document, curse list and kit
+  - [x] 17.6 Extend `tests/e2e/flow-sample.test.ts` with the document, curse list and kit
     - Hollow Pines: the Curse_List shows one card per Finding; activating a highlight with the keyboard opens and focuses its card
     - Picking a rewrite adds it to "Your rewrites" and the email and removes one Perched_Ghost; "Keep it as written" removes it again
     - Copy shows "Copied" (grant `clipboard-read` and `clipboard-write` permissions in the test context)
@@ -405,7 +405,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Commit: `test(e2e): cover glowing document, clause cards and exorcism kit`
     - _Requirements: 7.4, 15.4, 15.6, 15.7, 17.1, 17.5, 18.1, 18.9, 18.10, 20.1, 20.2, 20.8, 32.9, 32.12_
 
-- [ ] 18. Checkpoint: Reckoning without Madame Clause
+- [x] 18. Checkpoint: Reckoning without Madame Clause
   - Run `npx vitest run`, `npx playwright test`, `npm run lint` and `npm run build`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 19. Madame Clause server side

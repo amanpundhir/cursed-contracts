@@ -642,6 +642,92 @@
         "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
         "timestamp": 1796121879725
       }
+    ],
+    "17.1 Implement the Reckoning shell, `ReckoningView` and `Verdict`": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796122226160
+      },
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796122530482
+      }
+    ],
+    "17.2 Extend `tests/e2e/flow-sample.test.ts` with the Verdict": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796122536183
+      },
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796123191003
+      }
+    ],
+    "17.3 Implement `src/reckoning/GlowingDocument.tsx`": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796122536810
+      },
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796123191507
+      }
+    ],
+    "17.4 Implement `src/reckoning/CurseList.tsx` and `src/reckoning/ClauseCard.tsx`": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796123196862
+      },
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796123778083
+      }
+    ],
+    "17.5 Implement `src/reckoning/ExorcismKit.tsx`": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796123778517
+      },
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796124202218
+      }
+    ],
+    "17.6 Extend `tests/e2e/flow-sample.test.ts` with the document, curse list and kit": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796124202426
+      },
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796124708854
+      }
+    ],
+    "17. The Reckoning page and components": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796124708936
+      }
+    ],
+    "18. Checkpoint: Reckoning without Madame Clause": [
+      {
+        "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796124709381
+      }
     ]
   }
 }
