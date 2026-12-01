@@ -37,7 +37,7 @@ Top-level fields: documentTitle, documentType, otherPartyName, findings.
 - otherPartyName is the company or person on the other side of the contract.
 
 Each finding has these fields:
-- quote: copy the clause word for word from the document. No paraphrase, no ellipsis, no changes. It must be a single clause or sentence of at least 20 characters and at least 4 words.
+- quote: copy the clause word for word from the document. No paraphrase, no ellipsis, no changes. It must be a single clause or sentence of at least 20 characters and at least 4 words. Preserve exact punctuation and quotation marks verbatim — never convert double quotes (\") to single quotes (') or change smart/curly quotes.
 - monsterType: must be exactly one of: ${quoted(MONSTER_TYPES)}.
 - severity: must be exactly one of: ${quoted(SEVERITIES)}.
 - explanation: plain English, what the clause means.
@@ -46,12 +46,14 @@ Each finding has these fields:
 - curseLine: a short line (one or two sentences) spoken by the ghost, dramatic and theatrical, in the monster's voice. Keep it PG-13: no gore, playful and never cruel, and never mocking the signer.
 - startIndex and endIndex: optional rough character position hints in the document. Omit them if unsure.
 
-Monster types:
-- Vampire: drains your money (hidden fees, penalties, late fees, price increases, deposit traps).
-- Zombie: won't die (auto-renewal, hard cancellation, long notice periods, lock-in).
+When a trap spans adjacent sentences (e.g. an automatic renewal sentence followed by its notice-period sentence), extract each distinct problematic sentence as its own finding (or include both sentences in one quote) so neither clause is left unflagged.
+
+Monster types (pick the single best fit using these rules):
+- Vampire: drains your money. Includes price, fee or dues increases, unpaid or unlimited free work or revisions, slow payment terms (e.g. 60 or 90 days to pay), hidden or compounding fees, stacking late fees, surprise annual or administrative fees, and deposit traps (e.g. non-itemised deductions). Any clause that increases prices/fees/dues or demands unpaid work/revisions is Vampire (NOT Werewolf or Zombie).
+- Zombie: contracts, subscriptions or leases that refuse to end. Includes automatic renewal, hard cancellation methods (in person or certified mail only), long notice periods, and lock-in.
 - Phantom: watches you (data sharing or selling, tracking, monitoring, broad consent).
 - Mummy: binds and gags you (forced arbitration, class-action waiver, liability caps, indemnity, non-competes, IP grabs).
-- Werewolf: changes form (terms that may change at any time, vague wording, "at our sole discretion").
+- Werewolf: changes form. Includes unilateral changes to non-price rules, policies or terms (e.g. "we may change these terms or house rules at any time", changes without notice) and vague "sole discretion" wording. NOT price, dues or fee increases (those are Vampire).
 - easter-egg: use ONLY for an absurd joke clause, such as surrendering a firstborn child. It is harmless and lighthearted.
 
 Severity:
@@ -124,7 +126,8 @@ export const LLM_RESPONSE_JSON_SCHEMA: LlmJsonSchema = {
         properties: {
           quote: {
             type: "string",
-            description: "Clause copied word for word from the document.",
+            description:
+              "Clause copied word for word from the document. Preserve exact punctuation and quotation marks verbatim — never convert double quotes (\") to single quotes (') or change smart/curly quotes.",
           },
           startIndex: { type: "integer", description: "Optional rough hint." },
           endIndex: { type: "integer", description: "Optional rough hint." },

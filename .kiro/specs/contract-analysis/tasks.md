@@ -265,7 +265,7 @@ Build the contract-analysis data backbone in 25 incremental steps (one optional)
   - If the answer-key test fails, improve the prompt and re-run. Never hand-edit `analysis.json`.
   - _Requirements: 8.1, 8.2, 8.3_
 
-- [-] 23. Write the answer-key coverage test
+- [x] 23. Write the answer-key coverage test
   - Create `tests/unit/answer-key.test.ts`
   - For each of the five sample slugs, load `analysis.json` (the pre-built `AnalysisResult`) and `answer-key.json`
   - Compute the character span of each answer-key clause in `contract.txt` by searching for the exact quoted text
