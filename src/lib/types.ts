@@ -1,6 +1,7 @@
 // Shared types for contract analysis, the game and The Reckoning.
 // This file must NOT import from src/analysis/ (the one-connection rule).
-// NOTE: LevelDescription is NOT defined here. It belongs to a later spec.
+// LevelDescription (with RoomPlan, Verdict and LevelPath) is defined in this file,
+// so src/game/ and src/reckoning/ can import it without touching src/analysis/.
 
 // ── Enumerations (single source of truth) ─────────────────────────
 // Each tuple is the runtime list; each union type is derived from it.
@@ -80,4 +81,44 @@ export interface AnalysisResult {
   otherPartyName: string;
   findings: Finding[];
   rejectionLog: RejectionEntry[];
+}
+
+// ── Level types (the one-connection structure) ────────────────────
+
+export type Verdict =
+  | "Safe to sign"
+  | "Negotiate first"
+  | "Don't sign as written";
+
+export type LevelPath = "haunted-house" | "sunrise";
+
+/** A monster type that can have a room (everything except "easter-egg"). */
+export type RoomMonsterType = Exclude<MonsterType, "easter-egg">;
+
+/** One room in Fine Print Manor: a boss ghost plus clauses on the walls. */
+export interface RoomPlan {
+  monsterType: RoomMonsterType;
+  bossFinding: Finding;
+  wallFindings: Finding[];
+}
+
+/**
+ * The only data structure the game and The Reckoning read.
+ * Produced by the level generator from an AnalysisResult.
+ */
+export interface LevelDescription {
+  documentTitle: string;
+  documentType: DocumentType;
+  otherPartyName: string;
+  path: LevelPath;
+  /** Integer 0..100. */
+  curseScore: number;
+  verdict: Verdict;
+  /** 0..4 rooms, best rank first. */
+  rooms: RoomPlan[];
+  hallwayFindings: Finding[];
+  /** Real findings first (Killer, Curse, Haunting), then easter eggs (Killer, Curse, Haunting). */
+  allFindings: Finding[];
+  /** Integer, at most 180. */
+  estimatedDurationSec: number;
 }

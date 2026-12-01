@@ -1,0 +1,96 @@
+{
+  "pbtResults": {
+    "2.4 Write property tests for score and verdict in `tests/property/level-score.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796110983146
+    }
+  },
+  "executionHistory": {
+    "1.1 Add the shared level types": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110652227
+      },
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110752183
+      }
+    ],
+    "1.2 Write `tests/unit/level/types.test.ts`": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110755731
+      },
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110793273
+      }
+    ],
+    "1. Shared level types": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110793378
+      }
+    ],
+    "2.1 Implement `src/level/score.ts`": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110793730
+      },
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110834876
+      }
+    ],
+    "2.2 Write `tests/unit/level/score.test.ts`": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110840334
+      },
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110885541
+      }
+    ],
+    "2.3 Create the shared fast-check generators in `tests/property/arbitraries/level.ts`": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110886064
+      },
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110932684
+      }
+    ],
+    "2.4 Write property tests for score and verdict in `tests/property/level-score.test.ts`": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796110933522
+      },
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111014744
+      }
+    ],
+    "2. Curse score and verdict": [
+      {
+        "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111014876
+      }
+    ]
+  }
+}

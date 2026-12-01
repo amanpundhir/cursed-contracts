@@ -127,7 +127,7 @@ The easter egg finding has its own type value `"easter-egg"` in the `LevelDescri
 
 ## The one-connection rule
 
-The **`LevelDescription`** type (defined in `src/analysis/types.ts`) is the **only data structure** that connects:
+The **`LevelDescription`** type (defined in `src/lib/types.ts`) is the **only data structure** that connects:
 
 1. the contract analysis (`src/analysis/`)
 2. the 3D game (`src/game/`)

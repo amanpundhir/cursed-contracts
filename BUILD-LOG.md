@@ -315,3 +315,20 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - A property test (Property 1) was flaky until the generators guaranteed clean quotes.
 - Turbopack inlined `NODE_ENV` at build time, so the mock-provider guard now reads it at runtime.
 - `tasks.md` Task 12.1 still has an arithmetic error. It asks for 30 findings (10 Killer, 10 Curse, 10 Haunting) and then expects 25 kept, all Killer or Curse. That can hold only for 20 findings, so the real result is 10 Killer, 10 Curse and 5 Haunting. The wording is not fixed yet.
+
+## 2026-12-01 - Level generator spec: types, score, verdict and property tests (tasks 1.1, 1.2, 2.1-2.4)
+**What I asked for:** Start the level-generator spec: shared `LevelDescription` types, the curse score and verdict, and shared fast-check generators with property tests for the score. Stop before the generator itself (task 3.1).
+**What you did:**
+- Wrote the level-generator spec (requirements, design, tasks) with the spec workflow.
+- 1.1: added `Verdict`, `LevelPath`, `RoomMonsterType`, `RoomPlan` and `LevelDescription` to `src/lib/types.ts`.
+- 1.2: added `tests/unit/level/types.test.ts` (type-level checks plus a test that `types.ts` never imports from `analysis/`).
+- 2.1 and 2.2: added `src/level/score.ts` (weights Killer 25, Curse 10, Haunting 3 capped at 20 in total, verdict threshold 70) and its unit tests.
+- 2.3: added `tests/property/arbitraries/level.ts` (`arbFinding`, `arbFindings`, `arbAnalysis`, `arbRichAnalysis`). `arbLevelDescription` waits for task 3.1.
+- 2.4: added `tests/property/level-score.test.ts` with 5 properties at 100 runs each: score ignores order (Property 9), score and verdict ignore easter eggs (Property 9), verdict rule (Property 10), score is an integer 0..100, and Haunting-only lists score below 70.
+- Final check for the batch: `npx tsc --noEmit` exit 0; `npx vitest run` exit 0 with 24 files and 313 tests passing.
+**Kiro features used:** Spec workflow (requirements, design, tasks), steering docs (structure, product, tech, workflow), property-based tests with fast-check, and the orchestrator and sub-agent task flow, where the orchestrator hands out one task at a time and a sub-agent implements and tests it.
+**Anything surprising:**
+- Design change: `allFindings` now lists real findings first and easter eggs last, instead of one list sorted by severity. A joke clause with severity Killer would otherwise appear ahead of real threats.
+- The SpectreSocial easter egg has severity Killer. The score, verdict and path all ignore easter-egg findings, so it cannot create a room or push the verdict up.
+- `structure.md` pointed to `src/analysis/types.ts` for `LevelDescription`, and that file does not exist. The types live in `src/lib/types.ts`. Line 53 of `structure.md` still mentions the old location, so it needs a fix.
+- The generators import only types, so `arbLevelDescription` was deferred. Importing `generate.ts` before it exists would break the build.
