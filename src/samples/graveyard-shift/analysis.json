@@ -1,0 +1,78 @@
+{
+  "documentTitle": "Independent Contractor Agreement",
+  "documentType": "employment",
+  "otherPartyName": "Graveyard Shift Staffing Group",
+  "findings": [
+    {
+      "quote": "Contractor assigns to Company all right, title, and interest in every idea, design, writing, invention, and other work that Contractor creates during the term of this Agreement, whether or not related to the Services and including work made on Contractor's own time, with Contractor's own equipment, and for other clients.",
+      "startIndex": 2045,
+      "endIndex": 2367,
+      "monsterType": "Mummy",
+      "severity": "Killer",
+      "explanation": "This clause takes ownership of all creative work you produce during the contract period, even if it is done on your own time, with your own tools, for entirely different clients.",
+      "whoItHurts": "If you write a personal novel or design a logo for another client on the weekend, this company could legally claim they own it.",
+      "rewrites": [
+        "Company shall only own deliverables specifically created for and paid for under a Work Order.",
+        "Contractor retains all rights to work created outside the scope of this Agreement and on their own time."
+      ],
+      "curseLine": "Your midnight musings and weekend sketches belong to the crypt now!"
+    },
+    {
+      "quote": "During the term of this Agreement and for two (2) years after it ends, Contractor shall not provide design, writing, or similar services to any person or business that competes with Company or any Company client, anywhere in the world.",
+      "startIndex": 2970,
+      "endIndex": 3205,
+      "monsterType": "Mummy",
+      "severity": "Killer",
+      "explanation": "This is a massive non-compete clause that bans you from doing design or writing work for any competitor or client of the company anywhere on earth for two full years after you stop working with them.",
+      "whoItHurts": "If you take on a freelance writing gig for a company in another country that happened to use this staffing agency once, you could be sued for breach of contract.",
+      "rewrites": [
+        "Contractor shall not provide competing services to direct clients introduced by Company for a period of six months after termination.",
+        "Non-compete restrictions shall be limited to specific clients actively serviced during the previous twelve months."
+      ],
+      "curseLine": "Bound by chains of endless shadow, you shall never ply your trade across the realm!"
+    },
+    {
+      "quote": "Company will pay each invoice within ninety (90) days after the date Company receives the invoice, and no interest or late fee accrues on any amount paid after that date.",
+      "startIndex": 1149,
+      "endIndex": 1319,
+      "monsterType": "Vampire",
+      "severity": "Curse",
+      "explanation": "You have to wait up to three full months to get paid for your work, and you cannot charge any late fees even if they pay even later.",
+      "whoItHurts": "You might struggle to pay your rent or grocery bills while waiting three months for your hard-earned money to arrive.",
+      "rewrites": [
+        "Company will pay each invoice within thirty (30) days of receipt.",
+        "Invoices unpaid after thirty days shall accrue a late fee of 1.5 percent per month."
+      ],
+      "curseLine": "Your coins shall slumber in the vault for ninety long moons before tasting the light!"
+    },
+    {
+      "quote": "Contractor will make revisions to the deliverables as requested by Company or its client until the client is satisfied, and Contractor shall not charge any additional fee for any number of revisions, however many rounds are requested.",
+      "startIndex": 1528,
+      "endIndex": 1762,
+      "monsterType": "Zombie",
+      "severity": "Curse",
+      "explanation": "This forces you to do endless, unlimited revisions for free until the client is happy, meaning a project could drag on indefinitely without extra pay.",
+      "whoItHurts": "A picky client could request dozens of changes over months, essentially reducing your hourly or project rate to pennies.",
+      "rewrites": [
+        "Contractor includes up to two (2) rounds of revisions in the project fee, with additional rounds billed at an hourly rate.",
+        "Revisions requested after thirty days from delivery shall be billed as a new project."
+      ],
+      "curseLine": "The endless edits rise from the grave once more, demanding your blood for zero extra coin!"
+    },
+    {
+      "quote": "Contractor may keep a copy of the deliverables for a personal portfolio only if Company gives written permission in each case.",
+      "startIndex": 2373,
+      "endIndex": 2499,
+      "monsterType": "Phantom",
+      "severity": "Haunting",
+      "explanation": "You are not legally allowed to show off the work you created in your portfolio to get future jobs unless they grant explicit written permission each time.",
+      "whoItHurts": "You finish a brilliant design project but cannot display it on your website to attract new clients, stalling your career growth.",
+      "rewrites": [
+        "Contractor may display deliverables in a personal portfolio and promotional materials after public release.",
+        "Company grants blanket permission for Contractor to showcase completed public deliverables in professional portfolios."
+      ],
+      "curseLine": "Hide your masterpieces in the dark, for mortal eyes shall not gaze upon your trophies!"
+    }
+  ],
+  "rejectionLog": []
+}

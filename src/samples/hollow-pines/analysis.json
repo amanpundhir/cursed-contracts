@@ -1,0 +1,78 @@
+{
+  "documentTitle": "Hollow Pines Residential Lease Agreement",
+  "documentType": "lease",
+  "otherPartyName": "Hollow Pines Property Holdings, LLC",
+  "findings": [
+    {
+      "quote": "Landlord may also deduct a non-itemized \"move-out processing and restoration charge\" of up to $600.00 from the deposit in every case, whether or not any damage or cleaning was needed, and Landlord is not required to provide receipts for this charge.",
+      "startIndex": 1106,
+      "endIndex": 1355,
+      "monsterType": "Vampire",
+      "severity": "Killer",
+      "explanation": "The landlord takes up to $600 from your security deposit automatically when you move out, even if you leave the apartment spotless and undamaged.",
+      "whoItHurts": "You leave the place sparkling clean, but $600 of your hard-earned deposit vanishes into thin air without explanation.",
+      "rewrites": [
+        "Landlord may deduct actual, documented cleaning or repair costs from the deposit, supported by itemized receipts.",
+        "Security deposits shall be returned in full minus reasonable costs for actual damage beyond ordinary wear and tear."
+      ],
+      "curseLine": "I vant to suck your security deposit... even if nothing is broken!"
+    },
+    {
+      "quote": "Landlord may change, add to, or remove any house rule at any time, for any reason, without notice to Tenant, and the changed rules are binding on Tenant immediately.",
+      "startIndex": 3415,
+      "endIndex": 3580,
+      "monsterType": "Werewolf",
+      "severity": "Killer",
+      "explanation": "The rules of your building can shift shape instantly behind your back without any warning from the landlord.",
+      "whoItHurts": "You wake up to find a brand new rule banning pets or charging extra parking fees, and you are immediately in violation.",
+      "rewrites": [
+        "Landlord may update house rules with written notice of at least thirty (30) days prior to their effective date.",
+        "Any changes to house rules must be reasonable and provided to the tenant in writing before taking effect."
+      ],
+      "curseLine": "A full moon brings a brand new rule, and you didn't even get a warning!"
+    },
+    {
+      "quote": "Tenant's notice of non-renewal must be delivered by certified mail to Landlord's registered office at least one hundred twenty (120) days before the end of the then-current term, and notice given later than that will not be effective.",
+      "startIndex": 3912,
+      "endIndex": 4146,
+      "monsterType": "Zombie",
+      "severity": "Curse",
+      "explanation": "You must notify the landlord four months in advance if you want to leave, or the lease automatically locks you in for another year.",
+      "whoItHurts": "You want to move for a new job in three months, but because you missed the massive 120-day window, you are trapped in the lease.",
+      "rewrites": [
+        "Tenant may provide notice of non-renewal at least sixty (60) days before the end of the term.",
+        "Either party may terminate the lease at the end of the term by giving sixty (60) days written notice."
+      ],
+      "curseLine": "This lease just keeps coming back from the dead for another twelve months!"
+    },
+    {
+      "quote": "Any payment received will be applied first to late fees and legal charges, and only afterward to current rent.",
+      "startIndex": 1898,
+      "endIndex": 2008,
+      "monsterType": "Vampire",
+      "severity": "Curse",
+      "explanation": "When you pay rent, the money is swallowed up by fees first, leaving your actual rent unpaid and triggering more late charges.",
+      "whoItHurts": "You pay your rent slightly late along with a fee, but because the payment hit the fee first, your rent is technically still unpaid.",
+      "rewrites": [
+        "Payments received from Tenant shall be applied first to current monthly rent, and then to any outstanding fees.",
+        "Tenant payments will be applied directly to current rent before any late charges or penalties."
+      ],
+      "curseLine": "Your money flows to my fees first, leaving your rent hungry!"
+    },
+    {
+      "quote": "Late fees will themselves be treated as rent, so that an unpaid late fee will also accrue a further late fee of 10% per month, compounding until paid in full.",
+      "startIndex": 1734,
+      "endIndex": 1892,
+      "monsterType": "Vampire",
+      "severity": "Curse",
+      "explanation": "Unpaid late fees are legally redefined as rent so they can grow massive compounding interest penalties every single month.",
+      "whoItHurts": "A small $75 late fee snowballs into hundreds of dollars of debt because it compounds like unpaid rent.",
+      "rewrites": [
+        "Late fees shall be a one-time charge and shall not compound or accrue additional interest.",
+        "Unpaid late fees shall not be classified as rent and will remain a separate, non-compounding charge."
+      ],
+      "curseLine": "Fees breed more fees in the dark, growing larger with every passing moon!"
+    }
+  ],
+  "rejectionLog": []
+}
