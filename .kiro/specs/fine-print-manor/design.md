@@ -79,9 +79,19 @@ The key rule the diagram shows: **both the HUD and the Scene send the same `Game
 
 ### The playthrough state, held in React
 
-The current `Playthrough_State` lives in a single React `useReducer` hook inside `GameClient`. The reducer function itself is the pure `playthroughReducer` imported from `src/game/`. React holds the *value*; the pure function computes *transitions*. This is the standard React pattern and keeps all the logic testable.
+The current `Playthrough_State` lives in a single React `useReducer` hook inside `GameRoot` (in its inner `GameRun` component, see D7 below). `GameClient` only checks the session and loads `GameRoot` with `next/dynamic(..., { ssr: false })`. The reducer function itself is the pure `playthroughReducer` from `src/game/state/reducer.ts`. React holds the *value*; the pure function computes *transitions*. This is the standard React pattern and keeps all the logic testable.
 
-A single `dispatch(action)` function is passed down to both the Scene and the HUD. Timers (the 15 s Arrival auto-advance, the 15 s Exit, camera glide locks) also call `dispatch`, so time-based transitions go through the same reducer.
+`GameRoot` wraps the reducer's `dispatch` in one dispatcher, `act`, and passes that same `act` to both the Scene and the HUD. `act` adds the timing rules the reducer deliberately does not know about:
+
+- **banish / let-it-be** are accepted only while the encounter phase is `"choosing"` in the current room, and only when the reducer would accept them (for example a valid "Rewrite n"). `act` then starts the outro (`"dissolving"` or `"attaching"`), and the action reaches the reducer only when the outro ends. Picks while rising or during the outro are ignored.
+- **enter-room** and **skip-room** are dropped while the camera glides (Requirement 9.6), so two glides never overlap. **skip-room** is also dropped during an outro (the choice is already made).
+- **leave-early** and **end** always go straight through, never a trap. Leaving during an outro drops the pending choice, so nothing is written for that room.
+
+Timers (the 15 s Arrival auto-advance, the 15 s Exit, the 1 s Play_Clock tick, and the encounter's rise and outro timers) are pausable: they stop while the page or tab is hidden and resume where they left off. The Arrival, Exit and tick timers call `dispatch`, so time-based transitions go through the same reducer.
+
+**Session writes** are driven by the reducer's *output*, not the dispatched action. An effect watches `state.choices`; when a room's entry first appears (the reducer accepted a banish or let-it-be), it calls `sessionWriteFor(level, roomIndex, choice)` from `src/game/state/sessionWrites.ts` and turns the result into `recordBanish`, `recordLetItBe` or one console warning. A set of already-written rooms makes each room write at most once per run, even under StrictMode's double effects. This effect sits above the ending effect, so a choice is always saved before `markGamePlayed()`.
+
+**Reduced motion** is read live by `useReducedMotion()` (`src/game/useReducedMotion.ts`), a `useSyncExternalStore` hook over `matchMedia("(prefers-reduced-motion: reduce)")`. It is `false` on the server and where `matchMedia` is missing. The session Preferences have no reduced-motion field, so the media query is the only source.
 
 ### Server shell → client wrapper → dynamic scene
 
@@ -90,21 +100,25 @@ sequenceDiagram
   participant Build as next build / SSR
   participant Shell as game/page.tsx (Server)
   participant Client as GameClient ('use client')
-  participant Scene as Scene (dynamic, ssr:false)
+  participant Root as GameRoot (dynamic, ssr:false)
+  participant Scene as Scene (React.lazy chunk)
 
   Build->>Shell: prerender
   Shell-->>Build: heading + ThemedLoading, NO canvas, NO three import
   Note over Client: runs only in the browser
   Client->>Client: useSessionState() === null? show ThemedLoading
   Client->>Client: not active session? show RecoveryScreen
-  Client->>Client: WebGL available?
+  Client->>Root: dynamic import("@/game/GameRoot")
+  Root->>Root: HUD on screen; WebGL probe after mount
   alt WebGL ok
-    Client->>Scene: dynamic import("@/game/Scene")
-    Scene-->>Client: canvas draws current beat
-  else no WebGL / import fails
-    Client->>Client: Text_Only_House (HUD only)
+    Root->>Scene: lazy import("./Scene")
+    Scene-->>Root: canvas draws current beat
+  else no WebGL / chunk fails / context lost
+    Root->>Root: Text_Only_House (HUD only)
   end
 ```
+
+`GameRoot.tsx` itself imports no Three.js; `Scene.tsx` is the only Three.js entry point and arrives in its own chunk. If that chunk fails, the HUD is already on screen and runs the text-only house.
 
 Why a Server Component shell plus a client wrapper (verified against the Next.js 16 docs bundled in `node_modules/next/dist/docs`):
 
@@ -123,26 +137,32 @@ The design handles this with three guards, all in `useEffect`/`useLayoutEffect` 
 2. **Audio suspended/closed.** The sound engine's `AudioContext` is `suspend()`ed (and its master gain zeroed) on hide, and `close()`d on unmount. All oscillators/intervals/`requestAnimationFrame` handles are cleared in the same cleanup.
 3. **`document.visibilityState`.** A `visibilitychange` listener covers the tab-hidden case (which is also what the `Play_Clock` uses to not count hidden time, Requirement 18 / glossary `Play_Clock`).
 
-**Fresh playthrough on every visit (Decision D7, Requirement 24.3).** Because `<Activity>` can preserve old React state, when the player returns to `/game` the wrapper resets the reducer to the first beat. We key this off a mount/re-show signal: a `useLayoutEffect` that runs on show re-initialises `Playthrough_State` from the current Level. Choices already in the session are untouched until the player makes a new choice for the same ghost (Requirement 24.4), because the reducer only writes to the session on an actual banish/let-it-be action.
+**Fresh playthrough on every visit (Decision D7, Requirement 24.3).** Because `<Activity>` can preserve old React state, `GameRoot` is a thin remount boundary around an inner `GameRun` component that holds the reducer, timers, encounter, guards and fallback state. `GameRoot` keeps a `visit` counter and renders `<GameRun key={visit} />`:
+
+- A `useLayoutEffect` cleanup bumps `visit` when `<Activity>` hides the page. The inner run remounts with a fresh `initialState(level)` while the page is still hidden, so the next visit starts at the first beat with no flash of the old run.
+- A different Level (a new contract picked while `/game` was hidden) also bumps `visit`, using React's "reset state when a prop changes" pattern (a guarded `setState` during render).
+
+Choices already in the session are untouched until the player makes a new choice for the same ghost (Requirement 24.4): a remounted run starts with empty `state.choices`, so the session-write effect has nothing to write.
 
 ### Dual input: one dispatcher, two faces
 
 ```mermaid
 flowchart LR
-  click["3D click handler (onPointerDown)"] --> dispatch
-  key["HUD <button> onClick (Tab/Enter/Space)"] --> dispatch
-  timer["timers (Arrival 15s, Exit 15s, glide end)"] --> dispatch
+  click["3D click handler (onPointerDown)"] --> act
+  key["HUD <button> onClick (Tab/Enter/Space)"] --> act
+  act["act(action) in GameRoot: phase and glide gates, outro first"] --> dispatch
+  timer["timers (Arrival 15s, Exit 15s, tick, outro end)"] --> dispatch
   dispatch["dispatch(action: Game_Action)"] --> reducer["playthroughReducer(state, action)"]
   reducer --> state["new Playthrough_State"]
   state --> scene["Scene re-renders"]
   state --> hud["HUD re-renders"]
 ```
 
-Every player-reachable action in the Scene has a matching native `<button>` in the HUD (Requirement 20.1). Both call `dispatch` with the identical `Game_Action`. This is why a keyboard-only player and the text-only house get exactly the same flow and the same session writes.
+Every player-reachable action in the Scene has a matching native `<button>` in the HUD (Requirement 20.1). Both call the same `act` with the identical `Game_Action`. This is why a keyboard-only player and the text-only house get exactly the same flow and the same session writes.
 
 ### Text-only house (Requirement 25)
 
-Before mounting the `<Canvas>`, `GameClient` probes WebGL by trying to get a context from a throwaway `<canvas>`. If that fails (or the dynamic Scene import fails, or the live context is lost), `GameClient` renders the HUD alone with the notice from Requirement 25.3. The HUD already drives the whole game through the reducer, so the text-only house needs no extra logic: it is the normal HUD with no Scene mounted.
+Before mounting the `<Canvas>`, `GameRoot` probes WebGL once per page load (after mount, never during render) by trying to get a context from a throwaway `<canvas>`. If that fails (or the lazy Scene chunk fails, or the live context is lost), `GameRoot` renders the HUD alone with the notice from Requirement 25.3. The HUD already drives the whole game through the reducer, so the text-only house needs no extra logic: it is the normal HUD with no Scene mounted.
 
 ### Why these packages (against tech.md's "no new libraries" rule)
 
@@ -185,15 +205,19 @@ These entries will be needed in `structure.md` (the game folder already has a pl
 
 ```
 src/app/game/page.tsx                 # Server Component shell (heading + ThemedLoading, no canvas)
-src/app/_components/GameClient.tsx     # "use client" bridge: session check, WebGL probe, dynamic Scene, HUD
+src/app/_components/GameClient.tsx     # "use client" bridge: session check, next/dynamic(() => import("@/game/GameRoot"), { ssr: false })
 
 src/game/
-  Scene.tsx                            # root R3F <Canvas>; dynamically imported, ssr:false
-  GameRoot.tsx                         # holds useReducer(playthroughReducer); renders Scene + HUD; owns timers & cleanups
+  Scene.tsx                            # root R3F <Canvas>; React.lazy chunk loaded by GameRoot (the only Three.js entry)
+  GameRoot.tsx                         # D7 remount boundary + GameRun: useReducer, the `act` dispatcher, encounter phase, timers, session writes
+  useReducedMotion.ts                  # live prefers-reduced-motion via matchMedia (no Three.js)
   state/
     actions.ts                         # Game_Action union (pure)
     reducer.ts                         # playthroughReducer (pure)
     playthrough.ts                     # Playthrough_State types + initial state builders (pure)
+    encounter.ts                       # EncounterPhase, rise/outro durations, encounterMenu, EncounterView (pure)
+    sessionWrites.ts                   # sessionWriteFor(level, roomIndex, choice) (pure)
+    frameKey.ts                        # sceneFrameKey(state) for the Scene_Ready_Signal (pure)
   logic/
     findFinding.ts                     # findFindingIndex(allFindings, finding) (pure)
     scriptedTime.ts                    # scriptedTime(level), TIME_CAP, per-part budgets (pure)
@@ -202,28 +226,32 @@ src/game/
     rewrite.ts                         # rewriteNumberToIndex(n) => n - 1 (pure)
     layoutClause.ts                    # layoutClauseLines(quote, opts) -> wrapped lines + truncation (pure)
     exitLine.ts                        # buildExitLine(followingCount) (pure)
+    flicker.ts                         # flickerSchedule({ reducedScares }) for the ghost rise (pure)
   hud/
     Hud.tsx                            # subtitles (aria-live), choice buttons, skip controls, quality toggle, "Read the walls"
     ReadTheWalls.tsx                   # full-quote list for the current place
     QualityToggle.tsx                  # High/Low (not persisted)
   camera/
-    GuidedCamera.tsx                   # fixed viewpoints, glide tween, mouse-look clamp
-    viewpoints.ts                      # viewpoint table per beat/room (pure data)
+    GuidedCamera.tsx                   # applies glide plans and mouse look in useFrame
+    viewpoints.ts                      # viewpoints per beat/room, spaces, entry paths, planGlide (pure)
+    mouseLook.ts                       # ±20° / ±10° clamp, pointer idle, eased follow (pure)
   hallway/
     Hallway.tsx                        # doors per room + hallway wall clauses + following ghosts
     Door.tsx                           # one glowing door (colour + severity glow)
   rooms/
-    RoomShell.tsx                      # shared layout + the RoomCostume slot contract
-    costume.ts                         # RoomCostume interface + registry type (pure types)
+    RoomShell.tsx                      # shared layout; mounts the costume's Props and Lighting
+    costume.ts                         # RoomCostume, RoomCostumeContext, RoomLayout (pure types)
+    costumes.ts                        # COSTUMES registry, costumeFor, ROOM_LAYOUT, buildCostumeContext
+    wallPlaces.ts                      # roomWallPlaces (6 places) + assignWallPlaces (overflow note) (pure)
     VampireRoom.tsx                    # dining hall, red candlelight
     ZombieRoom.tsx                     # cellar, creaking door
     PhantomRoom.tsx                    # portrait gallery, following eyes
     MummyRoom.tsx                      # sealed crypt, bandages, dust
     WerewolfRoom.tsx                   # moonlit library, rearranging decorative words
   ghost/
-    Ghost.tsx                          # translucent emissive mesh + idle motion + symbolic feature
-    Encounter.tsx                      # rise -> curse line -> parchment -> choice
-    features.ts                        # per-type symbolic feature meshes (fangs, limbs, eyes, bandages, wolf)
+    Ghost.tsx                          # translucent emissive body + idle motion; mounts the costume's GhostFeature in its group
+    Encounter.tsx                      # ghost light + flicker, the Ghost, and the 3D choice plaques
+    shape.ts                           # GHOST_SHAPE: the ghost's local frame (hem, head, eyes, mouth, shoulders) (pure data)
   sunrise/
     SunriseEnding.tsx                  # bedroom dim -> curtains -> coffee(optional) -> computer -> [YES]
   effects/
@@ -346,43 +374,144 @@ The reducer is the only place that decides transitions. `GameRoot` interprets `b
 This interface is what lets the four non-Vampire costumes be built in parallel against a frozen shell. A costume **only fills slots**; it never positions the ghost, the parchment or the wall-clause planes (the shell owns those), so costumes cannot conflict (Requirement 12.1–12.3).
 
 ```ts
-// src/game/rooms/costume.ts
+// src/game/rooms/costume.ts  (pure types, no Three.js; frozen for the costume tasks)
+export type Quality = "High" | "Low";
+export type DroneId = Lowercase<RoomMonsterType> | "hallway";
+export type Vec3 = readonly [number, number, number];
+
+/** The shell's room geometry. Origin at the floor centre, +y up, entrance at z = +depth/2, player looks towards -z. */
+export interface RoomLayout {
+  width: number; depth: number; height: number;
+  ghostSpot: Vec3;            // floor point where the Boss_Ghost rises
+  ghostClearRadius: number;   // x/z radius around ghostSpot that props leave empty
+  parchmentSpot: Vec3;        // centre of the boss parchment plane
+  wallTextMinY: number;       // wall-clause band, bottom
+  wallTextMaxY: number;       // wall-clause band, top
+  wallTextDepth: number;      // depth in front of side/back walls that props leave empty
+}
+
 export interface RoomCostumeContext {
   colour: HexColour;          // DARK_THEME.monsters[monsterType]
+  severity: Severity;         // the boss finding's severity
+  glow: number;               // severityGlow(severity)
+  pulsing: boolean;           // Killer AND reduced motion off
   reducedScares: boolean;
   reducedMotion: boolean;
-  quality: "High" | "Low";
+  quality: Quality;
+  layout: RoomLayout;         // always ROOM_LAYOUT
 }
 
 export interface RoomCostume {
   monsterType: RoomMonsterType;
   /** Decorative prop meshes placed inside the shell (table, portraits, bandages…). */
-  Props: React.FC<RoomCostumeContext>;
+  Props: FC<RoomCostumeContext>;
   /** Room lighting recipe (candlelight, cellar glow, moonlight…), colour-tinted. */
-  Lighting: React.FC<RoomCostumeContext>;
-  /** The ghost's symbolic feature mesh (fangs, dragging limbs, eyes, bandages, wolf silhouette). */
-  GhostFeature: React.FC<RoomCostumeContext>;
+  Lighting: FC<RoomCostumeContext>;
+  /** The ghost's symbolic feature (fangs, dragging limbs, eyes, bandages, wolf). Mounted by the Ghost, not the shell. */
+  GhostFeature: FC<RoomCostumeContext>;
   /** Ambient sound recipe id handed to the Sound_Engine when the room mounts. */
   ambientDrone: DroneId;
 }
 ```
 
 ```ts
-// src/game/rooms/RoomShell.tsx
-export interface RoomShellProps {
-  room: RoomPlan;                 // bossFinding + wallFindings
-  costume: RoomCostume;
-  state: PlaythroughState;
-  dispatch: (a: GameAction) => void;
-  prefs: Preferences;
-  reducedMotion: boolean;
-  quality: "High" | "Low";
-}
-// Owns: entrance, floor, walls, ceiling, the ghost-rise spot, the parchment plane,
-// and >= 6 wall-clause plane positions. Mounts exactly one costume (Req 12.2, 12.10).
+// src/game/rooms/costumes.ts
+export const COSTUMES: Record<RoomMonsterType, RoomCostume>;  // a missing or extra type is a compile error
+export function costumeFor(monsterType: RoomMonsterType): RoomCostume;
+export const ROOM_LAYOUT: RoomLayout = {
+  width: 8, depth: 10, height: 4,
+  ghostSpot: [0, 0, -3],
+  ghostClearRadius: 1.2,
+  parchmentSpot: [1.6, 1.5, -2.0],   // beside the ghost (to its right), not in front of it
+  wallTextMinY: 0.9, wallTextMaxY: 2.7, wallTextDepth: 0.5,
+};
+export function buildCostumeContext(input: {
+  monsterType: RoomMonsterType; severity: Severity;
+  reducedScares: boolean; reducedMotion: boolean; quality: Quality;
+}): RoomCostumeContext;  // pure; fills colour, glow, pulsing and layout
 ```
 
-`VampireRoom.tsx` etc. each `export const vampireCostume: RoomCostume = {...}`. A small registry maps `RoomMonsterType -> RoomCostume`. The `WerewolfRoom` rearranges **only decorative** words in its `Props`; all wall clauses and the boss clause render through the shell's `ClausePlane` exactly as quoted (Requirement 12.9).
+The parchment sits at `[1.6, 1.5, -2.0]`, to the right of the ghost. Centred at x 0 it hid the ghost's body and face from the room viewpoint. At x 1.6 the 1.5 m sheet spans x 0.85–2.35, clear of the ghost, and its bottom edge stays above the choice plaques.
+
+```ts
+// src/game/rooms/RoomShell.tsx
+export interface RoomShellProps {
+  room: RoomPlan;             // monsterType, bossFinding, wallFindings
+  costume: RoomCostume;       // costumeFor(room.monsterType)
+  ctx: RoomCostumeContext;    // buildCostumeContext(...); comfort settings arrive here, read live
+  showParchment: boolean;     // true once the ghost has risen (Requirement 14.3)
+  children?: ReactNode;       // the ghost / encounter, placed in a group at ctx.layout.ghostSpot
+}
+// Owns: entrance (doorway + frame), floor, walls, ceiling, the ghost-rise dais,
+// the boss parchment and the wall-clause planes. Mounts the costume's Lighting
+// and Props as siblings in room space (Req 12.2, 12.10). Never moves the ghost
+// beyond placing the children group at ghostSpot.
+```
+
+Comfort settings are not separate shell props: they reach the shell, the costume slots and the Encounter through `ctx`, so a change in the HUD or the session applies on the next render without restarting the run (Requirement 22.6).
+
+**Wall places** come from `src/game/rooms/wallPlaces.ts` (pure, unit-tested in node):
+
+- `roomWallPlaces(layout)` returns `ROOM_WALL_PLACE_COUNT` = 6 places: three on each side wall, facing into the room, centred in the wall-text band and set 3 cm in front of the wall. Order is left wall near → far, then right wall near → far.
+- `assignWallPlaces(wallFindings, places)` puts clauses on places in order. When there are more clauses than places, every place shows a clause and the **last** place (the right-hand place nearest the ghost, in plain view) also carries `overflowNote(k)`, "+k more in Read the walls" (Requirement 15.5). Unused places get nothing.
+
+**The ghost feature lives on the ghost.** The shell does **not** mount `GhostFeature`. The `Ghost` component mounts it inside its own group, in the ghost's local frame described by `GHOST_SHAPE` (`src/game/ghost/shape.ts`: origin at the hem, +y up, the face towards +z; it gives the head, eye, mouth and shoulder positions). So the feature rises, floats, dissolves and grins with the body. Feature materials must be `transparent`, because the Ghost fades every material under its group each frame (it remembers a feature material's own opacity the first time it sees it).
+
+**Costume placement rules** (checked per costume by unit tests such as `tests/unit/game/vampireRoom.test.ts`):
+
+- Props stay inside the room, keep `ghostClearRadius` (plus a margin) around `ghostSpot` empty, and keep the parchment and the choice plaques clear.
+- Anything within `wallTextDepth` of a side wall stays below the wall-text band, so every clause stays readable.
+- Props keep the camera's glide corridor clear: `|x| ≤ 0.6`, `y 1.5–2.0`, `z 0.2–4.7` (see Camera below).
+
+`VampireRoom.tsx` etc. each `export const vampireCostume: RoomCostume = {...}`, and `costumes.ts` is the only registry. The `WerewolfRoom` rearranges **only decorative** words in its `Props`; all wall clauses and the boss clause render through the shell's `ClausePlane` exactly as quoted (Requirement 12.9).
+
+### The ghost encounter
+
+The encounter phase is owned by `GameRoot`, described by pure code in `src/game/state/encounter.ts`, and drawn by `Encounter.tsx` and `Ghost.tsx`.
+
+```ts
+// src/game/state/encounter.ts  (pure)
+export type EncounterPhase = "rising" | "choosing" | "dissolving" | "attaching";
+export interface ComfortTiming { reducedScares: boolean; reducedMotion: boolean; }
+export function riseDurationSec(c: ComfortTiming): number;     // 3 s; reduced scares 1.5 s fade; reduced motion only 0.5 s
+export function outroDurationSec(kind: "banish" | "let-it-be", c: ComfortTiming): number; // 2 s; reduced motion 0.5 s
+export function outroPhaseFor(kind): "dissolving" | "attaching";
+export function encounterPhaseDurationSec(phase, c): number;   // "choosing" reports 0 (no time limit)
+export interface EncounterView { roomIndex: number; phase: EncounterPhase; phaseDurationSec: number; }
+export function encounterMenu(rewriteCount: number, rewritesOpen: boolean): EncounterMenuItem[];
+// closed: "Banish it" (opens rewrites), "Let it be"; open: "Rewrite 1".."Rewrite n" (n ≤ 3), "Back"
+```
+
+Flow: entering a room starts `"rising"`; after `riseDurationSec` it becomes `"choosing"`. A banish or let-it-be picked through `act` while choosing starts `"dissolving"` or `"attaching"` for `outroDurationSec`; only then does the reducer get the action, and it moves the run on to the Hallway (or Exit), which ends the encounter. `GameRoot` passes an `EncounterView` (or `null` outside a room) to both the HUD and the Scene. The HUD buttons and the 3D plaques are both built from `encounterMenu`, so they always offer the same choices and send the same actions (Requirement 6.2).
+
+```ts
+// src/game/ghost/Encounter.tsx
+export interface EncounterProps {
+  boss: Finding;
+  ctx: RoomCostumeContext;
+  Feature: FC<RoomCostumeContext>;   // costume.GhostFeature
+  phase: EncounterPhase;
+  phaseDurationSec: number;
+  dispatch: Dispatch<GameAction>;    // the same `act` the HUD uses
+}
+// Rendered by the Scene inside the RoomShell's ghost slot (origin = ghostSpot).
+// A local point light runs flickerSchedule while rising (no flicker under reduced
+// scares) and fades with the outro. While "choosing", clickable plaques (CanvasTexture)
+// sit in front of the ghost; the Banish → rewrites sub-menu state resets when the phase changes.
+
+// src/game/ghost/Ghost.tsx
+export interface GhostProps {
+  ctx: RoomCostumeContext;
+  Feature: FC<RoomCostumeContext>;   // rendered with ctx inside the ghost's group
+  phase: EncounterPhase;
+  phaseDurationSec: number;
+}
+// Translucent lathe body with a tattered hem, dark-hole eyes and mouth, emissive in
+// ctx.colour at ctx.glow (pulsing for a Killer unless reduced motion). Rises through
+// the floor (a gentle fade under reduced scares), bobs and sways (off under reduced
+// motion), dissolves into light on banish, grins and floats towards the camera on
+// let-it-be. Animation runs in useFrame on refs; comfort flags are read every frame.
+```
 
 ### The HUD
 
@@ -398,7 +527,11 @@ Because the HUD lists every clickable object's name as text (Requirement 20.6) a
 
 ### Camera, flashlight, fog, effects
 
-- `GuidedCamera` moves only along fixed paths between fixed viewpoints (Requirement 9.1, 9.2), glides in ≤ 3 s (Requirement 9.3), clamps mouse-look to ±20° yaw / ±10° pitch and recenters when the pointer is idle/outside (Requirement 9.4, 9.5), and ignores room-change actions mid-glide so two glides never overlap (Requirement 9.6). Under `Reduced_Motion` a glide becomes a ≤ 0.5 s cut/fade and mouse-look is off (Requirement 22.3, 22.4).
+- **Viewpoints** (`src/game/camera/viewpoints.ts`, pure). `viewpointFor(state)` returns one fixed viewpoint per Beat: Arrival, Hallway, Room, Exit, and the three sunrise beats. Each viewpoint has a `position`, a `target`, an optional `fov` (default 60°) and a **space** (`"entrance"`, `"hallway"`, `"room"` or `"bedroom"`). Each place is drawn in its own local frame, one at a time, so two viewpoints are only connected when they share a space. A viewpoint may also have an **entry**: the start of its fixed path when the camera arrives from another space.
+- **One close room viewpoint.** Every room slot shares `ROOM_VIEWPOINT` (rooms are drawn one at a time at the room origin). The camera enters at the doorway (entry `(0, 1.7, 4.6)`, the wide view) and glides in to `(0.3, 1.75, 0.35)`, about 3 m from the ghost's mouth, while the ghost rises. It does not move again in the room, so the plaques never slide under the pointer while the player chooses. The straight glide line stays at y 1.70–1.75 and `|x| ≤ 0.3`; costumes keep the corridor `|x| ≤ 0.6`, `y 1.5–2.0`, `z 0.2–4.7` free of props.
+- **`planGlide(origin, next, reducedMotion)`** (pure) decides each move. No origin (first frame) or reduced motion: a cut (Requirement 22.3). Same space: a straight glide from the current pose. New space: a cut to `next.entry` as the new place appears (so the cut is never seen as a jump and the camera never passes through a wall), then a glide along the path; a cut when there is no entry. Glide length follows distance at 1.6 m/s, at least 0.8 s and at most 3 s (Requirement 9.3), with ease-in-out.
+- **`GuidedCamera`** applies the plan in `useFrame`. A new frame key (new Beat or Room) starts a new plan; a key change mid-glide plans from the current pose, so two glides never run at once. It reports `onGlideChange(true/false)` (a cut reports nothing); `GameRoot` uses this to drop `enter-room` and `skip-room` while gliding (Requirement 9.6). There is no keyboard walking, physics or collision (Requirements 9.1, 9.2).
+- **Mouse look** (`src/game/camera/mouseLook.ts`, pure). The pointer in canvas coordinates (-1 … 1) turns the view by `x × 20°` yaw and `y × 10°` pitch, clamped so it never exceeds ±20° / ±10° (NaN counts as the centre) (Requirement 9.4). The pointer is forgotten at each new viewpoint and when it leaves the canvas, and it counts as idle after **8 s** without moving (`POINTER_IDLE_MS`); in all those cases the view eases back to the viewpoint's own direction (Requirement 9.5). The long idle time is deliberate: a player holding the mouse still to read the parchment should not have the view swing away mid-sentence. `followLook` eases towards the target without overshooting. Under `Reduced_Motion` mouse look is off (Requirement 22.4).
 - `Flashlight` is a spotlight aimed at the point under the cursor, centered when idle/outside (Requirement 10.2).
 - `Fog` applies distance fog in every haunted-house beat (Requirement 10.1).
 - `Effects` builds an `EffectComposer` with Bloom + Vignette + Noise **only when quality is High**; Low mounts no composer, caps device pixel ratio at 1 and disables shadows (Requirements 10.4, 11.2). Quality changes apply within 1 s without restarting the run (Requirement 11.3).
@@ -415,14 +548,16 @@ Writes go only through `useSessionActions()`:
 
 - banish → `recordBanish(findingIndex, rewriteNumber - 1)` (Requirement 5.1).
 - let it be → `recordLetItBe(findingIndex)` (Requirement 5.2).
-- run ends by any route → `markGamePlayed()` once, then `router.push("/reckoning")` (Requirement 5.5, 5.6).
+- run ends by any route → `markGamePlayed()` once in `GameRoot`, then `onFinished()`; `GameClient` does the `router.push("/reckoning")` (Requirement 5.5, 5.6).
 
-`findingIndex` always comes from `findFindingIndex(level.allFindings, room.bossFinding)`. If it returns `-1`, the encounter still completes, no session call is made, and one contract-free console warning is written (Requirement 4.7).
+The banish and let-it-be writes are made by `GameRoot`'s write-once effect on `state.choices` (see "The playthrough state, held in React"), using `sessionWriteFor`. The reducer already stores the zero-based `rewriteIndex`, so "Rewrite n" becomes `recordBanish(i, n - 1)`. `findingIndex` always comes from `findFindingIndex(level.allFindings, room.bossFinding)`. If it returns `-1`, the encounter still completes, no session call is made, and one contract-free console warning is written (Requirement 4.7).
 
 ### End-to-end test support
 
 - A test-only way to skip the Arrival wait: the "Skip intro" button already does this deterministically, so e2e drives it rather than waiting 15 s.
-- `Scene_Ready_Signal`: `GameRoot` sets `data-scene-ready="true"` on its container after the Scene draws the first frame of each beat (reset to `"false"` on each beat change), so Playwright waits before screenshots (Requirement 30.2).
+- `Scene_Ready_Signal`: `GameRoot` sets `data-scene-ready="true"` on its container once the Scene reports the first frame for the current frame key (`sceneFrameKey(state)` in `src/game/state/frameKey.ts`, which changes exactly when the beat or room changes), so it reads `"false"` again the moment either changes and Playwright waits before screenshots (Requirement 30.2). In the text-only house it is always `"true"`. It does not wait for the camera glide.
+- `data-text-only="true"` when the HUD runs alone (no WebGL, failed Scene chunk or lost context).
+- `data-camera-gliding="true"` while a camera glide is in progress (never in the text-only house), so tests can wait for the camera to arrive before a screenshot or a room change.
 - Tests drive the game mainly through the HUD (deterministic) plus at least one canvas click (Requirement 30.7 keyboard run; a pointer click in one room).
 
 ## Data Models
@@ -441,7 +576,9 @@ The game introduces **no new persisted data** and **no change to the session sch
 
 - `PlaythroughState`, `Beat`, `RoomStatus`, `BossChoice` (shown above).
 - `GameAction` union (shown above).
-- `RoomCostume`, `RoomCostumeContext`, `DroneId`.
+- `RoomCostume`, `RoomCostumeContext`, `RoomLayout`, `Quality`, `DroneId`.
+- `EncounterPhase`, `EncounterView`, `EncounterMenuItem` from `state/encounter.ts`; `SessionWrite` from `state/sessionWrites.ts`.
+- `Viewpoint`, `CameraSpace`, `GlidePlan` from `camera/viewpoints.ts`; `MouseLookAngles`, `PointerSample` from `camera/mouseLook.ts`.
 - `ClauseLayout` from `layoutClause.ts`.
 
 ### The Finding_Key and the session round trip (Requirement 4)
@@ -560,9 +697,9 @@ The game is designed so that no error reaches the player as a broken screen. Eac
 |---|---|---|---|
 | Session not read yet (`useSessionState()` is `null`) | `GameClient` | Show `ThemedLoading`; do not load Scene code. | 1.2 |
 | Not an `Active_Session` (no level / no contract text) | `GameClient` | Show `RecoveryScreen`; do not load Scene code. | 1.3 |
-| WebGL context cannot be created | `GameClient` (probe before mount) | Run the `Text_Only_House` (HUD only) with the notice. | 25.1, 25.3 |
+| WebGL context cannot be created | `GameRoot` (probe after mount, before the Scene) | Run the `Text_Only_House` (HUD only) with the notice. | 25.1, 25.3 |
 | WebGL context lost mid-run | `Scene` (`webglcontextlost`) | Switch to `Text_Only_House`, keep the current `PlaythroughState`. | 25.2 |
-| Dynamic Scene import fails to download | `GameClient` (dynamic `loading`/error) | Show the `Text_Only_House`. | 25.4 |
+| Lazy Scene chunk fails to download | `GameRoot` (error boundary around the lazy Scene) | Show the `Text_Only_House`. | 25.4 |
 | Finding matcher returns `-1` for a boss | `GameRoot` after an encounter | Complete the encounter, make no session call for it, log one console warning containing no contract text. | 4.7 |
 | Web Audio unavailable or blocked | `SoundEngine` | Play silently with all subtitles; start audio on the next user gesture; never block the playthrough. | 23.5, 23.6 |
 | Page hidden by `<Activity>` / tab hidden | `GameRoot` cleanup + `visibilitychange` | Stop frames and release the WebGL context; suspend/zero audio within the required times; Play_Clock stops counting hidden time. | 24.1, 24.2 |
@@ -587,12 +724,12 @@ The game uses a **dual testing approach**: fast property-based and unit tests fo
   `// Feature: fine-print-manor, Property {number}: {property text}`
   referencing the matching property above.
 - **Generators:** reuse `tests/property/arbitraries/level.ts`. Add a new `tests/property/arbitraries/game.ts` with `arbGameActionSequence` (sequences drawn from the `GameAction` union) and a helper to reach a random reachable state, built on the existing level generators (which already include 0–4 rooms, 2/3 rewrites, wall clauses, easter eggs, and duplicate-quote findings, satisfying Requirement 29.1).
-- **Planned property test files:**
-  - `tests/property/game-find-finding.test.ts` → Properties 1, 2, 3.
-  - `tests/property/game-reducer.test.ts` → Properties 4, 5, 6, 7, 8, 9.
-  - `tests/property/game-text.test.ts` → Properties 10, 11, 15.
-  - `tests/property/game-scripted-time.test.ts` → Properties 13, 14.
-  - `tests/property/game-rewrite.test.ts` → Property 12.
+- **Property test files** (one property per file, under `tests/property/game/`, as in tasks.md):
+  - `find-finding-smallest.test.ts` → Property 1; `find-finding-roundtrip.test.ts` → Property 2; `find-finding-boss.test.ts` → Property 3.
+  - `reducer-noop.test.ts` → Property 4; `reducer-choices.test.ts` → Property 5; `reducer-room-status.test.ts` → Property 6; `reducer-exit.test.ts` → Property 7; `reducer-never-stuck.test.ts` → Property 8; `reducer-sunrise.test.ts` → Property 9.
+  - `opening-line.test.ts` → Property 10; `exit-line.test.ts` → Property 11; `layout-clause.test.ts` → Property 15.
+  - `scripted-time-cap.test.ts` → Property 13; `scripted-time-estimate.test.ts` → Property 14.
+  - `rewrite.test.ts` → Property 12.
 
 ### Unit tests (Vitest) — `tests/unit/game/`
 

@@ -1,0 +1,115 @@
+// Shared helpers for the Fine Print Manor e2e tests (fine-print-manor task 7.10).
+//
+// This is a plain module, not a test file (the config only collects
+// *.test.ts), so any e2e file may import it.
+//
+// Cache Components keep hidden pages in the document (<Activity mode="hidden">),
+// so locators use getByRole (which skips hidden elements) or .filter({ visible: true }).
+import { expect, type Page, type Request } from "@playwright/test";
+
+/** The five bundled samples and the name on their Landing card. */
+const SAMPLE_CARD_NAMES = {
+  "hollow-pines": "Hollow Pines Apartments",
+  "bloodbank-fitness": "Bloodbank Fitness",
+  spectresocial: "SpectreSocial",
+  "graveyard-shift": "Graveyard Shift Staffing",
+  "sunny-side": "Sunny Side Studio",
+} as const;
+
+export type SampleSlug = keyof typeof SAMPLE_CARD_NAMES;
+
+/** The key the session store uses in sessionStorage (written out, not imported from src/lib). */
+export const SESSION_STORAGE_KEY = "cursed-contracts:session";
+
+/**
+ * Landing → sample card → Summoning → Choice → "Enter the house… if you dare"
+ * → /game. Same selectors as flow-sample.test.ts. Samples never call the AI.
+ */
+export async function startSample(page: Page, slug: SampleSlug): Promise<void> {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  // The comfort controls become enabled once React has hydrated.
+  await expect(page.getByRole("button", { name: "Reduced scares" })).toBeEnabled();
+  await page
+    .getByRole("region", { name: "Pick a cursed contract" })
+    .getByRole("button", { name: SAMPLE_CARD_NAMES[slug] })
+    .click();
+  await expect(page).toHaveURL("/choice", { timeout: 15_000 });
+  await page
+    .getByRole("link", { name: "Enter the house… if you dare" })
+    .filter({ visible: true })
+    .click();
+  await expect(page).toHaveURL("/game", { timeout: 15_000 });
+}
+
+export interface SceneReadyOptions {
+  /**
+   * Also require the real 3D scene: data-text-only="false" and a visible
+   * <canvas>. Fails (never falls back) when WebGL is unavailable.
+   */
+  requireWebGL?: boolean;
+  timeout?: number;
+}
+
+/** The visible game root (the element carrying the Scene_Ready_Signal). */
+export function gameRoot(page: Page) {
+  return page.getByTestId("game-root").filter({ visible: true });
+}
+
+/**
+ * Waits until the guided camera has finished its glide (data-camera-gliding
+ * "false"). Room changes ("Enter the … room", "Skip room") are ignored while
+ * the camera glides (Requirement 9.6), so wait for this before clicking them.
+ * Call it after waitForSceneReady: by the first frame of a Beat its glide has
+ * already started, so this cannot pass too early.
+ */
+export async function waitForCameraAtRest(page: Page, timeout = 15_000): Promise<void> {
+  await expect(gameRoot(page)).toHaveAttribute("data-camera-gliding", "false", { timeout });
+}
+
+/** Waits until the game root reports data-scene-ready="true" for the current beat or room. */
+export async function waitForSceneReady(page: Page, options: SceneReadyOptions = {}): Promise<void> {
+  const timeout = options.timeout ?? 30_000;
+  const root = gameRoot(page);
+  await expect(root).toHaveAttribute("data-scene-ready", "true", { timeout });
+  if (options.requireWebGL) {
+    await expect(
+      root,
+      "the 3D scene is required, but the game fell back to the text-only house (is WebGL available?)",
+    ).toHaveAttribute("data-text-only", "false");
+    await expect(root.locator("canvas")).toBeVisible();
+  }
+}
+
+export interface NetworkGuard {
+  /** Every request URL seen so far. */
+  readonly requests: readonly string[];
+  /** Fails if any request went to an AI endpoint or to another origin. */
+  assertClean(): void;
+}
+
+/**
+ * Records every request the page makes. `assertClean()` fails on any request
+ * to /api/analyze or /api/madame-clause, or to any origin other than the test
+ * server's (`baseURL`). data: and blob: URLs are allowed.
+ */
+export function guardNetwork(page: Page, baseURL: string): NetworkGuard {
+  const allowedOrigin = new URL(baseURL).origin;
+  const requests: string[] = [];
+  page.on("request", (req: Request) => {
+    requests.push(req.url());
+  });
+
+  return {
+    requests,
+    assertClean() {
+      const bad = requests.filter((raw) => {
+        const url = new URL(raw);
+        if (url.protocol === "data:" || url.protocol === "blob:") return false;
+        if (url.origin !== allowedOrigin) return true;
+        return url.pathname.startsWith("/api/analyze") || url.pathname.startsWith("/api/madame-clause");
+      });
+      expect(bad, "requests to an AI endpoint or another origin").toEqual([]);
+    },
+  };
+}

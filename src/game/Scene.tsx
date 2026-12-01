@@ -7,8 +7,44 @@
 // Nothing that runs during SSR or `next build` may import this file
 // (Requirements 2.1, 2.5). It is the default export so React.lazy can load it.
 //
-// For now it draws only an empty dark space (background colour + fog). Rooms,
-// camera, flashlight and effects arrive in later tasks.
+// What it draws today:
+// - At the Arrival: the FrontDoor, the house front at night with the door
+//   swinging open (Requirement 7.1). Keyed, so leaving the Arrival unmounts it
+//   and R3F disposes its meshes.
+// - At the Hallway: the corridor with one glowing door per room, the hallway
+//   wall clauses and the Following_Ghosts (Requirements 8.1, 8.3–8.6). Keyed,
+//   so leaving the Hallway unmounts it and R3F disposes its meshes.
+// - In a Room: the RoomShell with that one room's costume and its ghost
+//   encounter (Requirements 12.2, 12.10).
+// - Everywhere else: an empty dark space (background colour).
+// - Always: the GuidedCamera, which glides (or, under reduced motion, cuts)
+//   to the fixed viewpoint of each Beat / Room and adds the clamped mouse
+//   look (Requirements 9.1–9.6, 22.3, 22.4). See camera/viewpoints.ts.
+// - Atmosphere (Requirements 10.1–10.3): distance fog per Beat (effects/Fog)
+//   and, in every haunted-house Beat, the Flashlight aimed under the pointer.
+//   GuidedCamera and the Flashlight share one pointer (`pointerRef`).
+//
+// Quality_Setting (Requirements 10.4, 11.1–11.3, Decision D4): `quality`
+// comes from GameRoot's state. qualitySettings(quality) gives the Canvas
+// `dpr` and `shadows` props, which R3F re-applies on every render of the
+// Canvas (root.configure: setDpr when the ratio differs, shadowMap.enabled
+// when `shadows` changes), and whether the EffectComposer (effects/Effects)
+// is mounted. Rooms and following ghosts get the quality in their costume
+// context. None of this keys the Canvas: a toggle never makes a new canvas,
+// so the run, the encounter and the camera pose all carry on.
+// <Selection> wraps everything so <NoBloom> meshes (parchment, plaques) can
+// register themselves with the bloom; on Low it only holds that list.
+//
+// Tone mapping is off (`flat`) on both qualities. The EffectComposer forces
+// NoToneMapping while it is mounted, and ACES inside the composer would pull
+// the parchment's Mummy ink below 4.5:1 (about 4.47:1 on the darkest stop).
+// With `flat` on Low too, High and Low show the same colours and the monster
+// colours appear as designed (ACES washed the red ghost out to salmon).
+//
+// Room lifetime (Requirement 28.3): the room subtree is keyed by room index,
+// so entering a room creates its meshes and leaving it unmounts them. R3F then
+// disposes every declarative geometry and material; ClausePlane and the
+// encounter's plaques dispose their own CanvasTextures in effect cleanups.
 //
 // Lifecycle contract (Requirements 24.2, 25.2, 30.2):
 // - `running` false  -> frameloop "never": no frames are drawn.
@@ -16,18 +52,38 @@
 //   sceneFrameKey(state) (each beat / room), and again for a fresh canvas.
 // - `onContextLost()` fires when the browser drops the live WebGL context.
 //   It never fires for the Scene's own, deliberate release on hide/unmount.
+// - `onGlideChange(gliding)` reports camera glides (true at the start, false
+//   at the end or when the canvas goes away mid-glide). The ready signal does
+//   not wait for a glide: it means "the first frame of this Beat is drawn".
 // - Hidden by Cache Components' <Activity>, or unmounted: frames stop at once
 //   and the canvas is removed, so R3F disposes the renderer and calls
 //   forceContextLoss() (see releaseCanvas below). Re-shown: a fresh canvas.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch } from "react";
-import { Canvas, addAfterEffect, useThree, type Dpr, type RootState } from "@react-three/fiber";
-import type { LevelDescription } from "@/lib/types";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
+import { Canvas, addAfterEffect, useThree, type RootState } from "@react-three/fiber";
+import { Selection } from "@react-three/postprocessing";
+import type { LevelDescription, RoomPlan } from "@/lib/types";
 import type { Preferences } from "@/lib/session";
 import { DARK_THEME } from "@/lib/theme";
+import GuidedCamera from "@/game/camera/GuidedCamera";
+import type { PointerSample } from "@/game/camera/mouseLook";
+import { ARRIVAL_VIEWPOINT, DEFAULT_FOV, viewpointFor } from "@/game/camera/viewpoints";
+import { hasFlashlight } from "@/game/effects/atmosphere";
+import Effects from "@/game/effects/Effects";
+import Flashlight from "@/game/effects/Flashlight";
+import Fog from "@/game/effects/Fog";
+import { qualitySettings } from "@/game/effects/quality";
 import type { GameAction } from "@/game/state/actions";
 import type { PlaythroughState } from "@/game/state/playthrough";
+import type { EncounterView } from "@/game/state/encounter";
 import { sceneFrameKey } from "@/game/state/frameKey";
+import Encounter from "@/game/ghost/Encounter";
+import FrontDoor from "@/game/hallway/FrontDoor";
+import Hallway from "@/game/hallway/Hallway";
+import RoomShell from "@/game/rooms/RoomShell";
+import type { Quality } from "@/game/rooms/costume";
+import { buildCostumeContext, costumeFor } from "@/game/rooms/costumes";
+import { useReducedMotion } from "@/game/useReducedMotion";
 
 export interface SceneProps {
   /** Current playthrough state (from GameRoot's reducer). */
@@ -36,35 +92,50 @@ export interface SceneProps {
   level: LevelDescription;
   /** Comfort preferences from the session (reduced scares, mute, volume). */
   prefs: Preferences;
-  /** The same dispatcher the HUD uses (Requirement 6.2). */
+  /** The same (GameRoot-wrapped) dispatcher the HUD uses (Requirement 6.2). */
   dispatch: Dispatch<GameAction>;
+  /** The current ghost encounter phase, owned by GameRoot; null outside a room. */
+  encounter?: EncounterView | null;
   /** False stops the frame loop (page hidden, tab hidden, paused). */
   running: boolean;
-  /** Device pixel ratio, or a [min, max] range. Default [1, 2]. The quality toggle lowers it. */
-  dpr?: Dpr;
+  /** Quality_Setting from the HUD toggle (GameRoot state, never saved). */
+  quality: Quality;
   /** Called once after the first frame drawn for each frame key (Scene_Ready_Signal). */
   onFirstFrame?: (frameKey: string) => void;
   /** Called when the live WebGL context is lost mid-run (switch to the text-only house). */
   onContextLost?: () => void;
+  /** Called with true when a camera glide starts and false when it ends. */
+  onGlideChange?: (gliding: boolean) => void;
 }
 
-const DEFAULT_DPR: Dpr = [1, 2];
-/** Placeholder fog distances in metres; the hallway task tunes these. */
-const FOG_NEAR = 4;
-const FOG_FAR = 30;
-
 export default function Scene(props: SceneProps) {
-  const { state, running, dpr = DEFAULT_DPR } = props;
+  const { state, level, prefs, dispatch, encounter = null, running, quality } = props;
   const frameKey = sceneFrameKey(state);
+  const reducedMotion = useReducedMotion();
+  const settings = qualitySettings(quality);
+
+  // The pointer over the canvas: written by GuidedCamera, read by the Flashlight.
+  const pointerRef = useRef<PointerSample | null>(null);
+
+  const roomIndex = state.beat === "room" ? state.currentRoomIndex : null;
+  const room = roomIndex === null ? undefined : level.rooms[roomIndex];
 
   // Bumped whenever the Scene is hidden or torn down, so the next show gets a
   // brand-new <Canvas> (and a brand-new WebGL context) instead of the released one.
   const [canvasGeneration, setCanvasGeneration] = useState(0);
 
   // Latest callbacks, so long-lived listeners never call a stale prop.
-  const callbacksRef = useRef({ onFirstFrame: props.onFirstFrame, onContextLost: props.onContextLost });
+  const callbacksRef = useRef({
+    onFirstFrame: props.onFirstFrame,
+    onContextLost: props.onContextLost,
+    onGlideChange: props.onGlideChange,
+  });
   useLayoutEffect(() => {
-    callbacksRef.current = { onFirstFrame: props.onFirstFrame, onContextLost: props.onContextLost };
+    callbacksRef.current = {
+      onFirstFrame: props.onFirstFrame,
+      onContextLost: props.onContextLost,
+      onGlideChange: props.onGlideChange,
+    };
   });
 
   const rootRef = useRef<RootState | null>(null);
@@ -81,6 +152,10 @@ export default function Scene(props: SceneProps) {
 
   const handleFirstFrame = useCallback((key: string) => {
     callbacksRef.current.onFirstFrame?.(key);
+  }, []);
+
+  const handleGlideChange = useCallback((gliding: boolean) => {
+    callbacksRef.current.onGlideChange?.(gliding);
   }, []);
 
   // Runs on unmount AND when <Activity> hides the page (React runs layout
@@ -104,15 +179,107 @@ export default function Scene(props: SceneProps) {
       data-testid="game-scene"
       aria-hidden="true"
       frameloop={running ? "always" : "never"}
-      dpr={dpr}
+      dpr={settings.dpr}
+      shadows={settings.shadows}
+      flat
       gl={{ antialias: true }}
-      camera={{ position: [0, 1.6, 4], fov: 60, near: 0.1, far: 100 }}
+      camera={{ position: [...ARRIVAL_VIEWPOINT.position], fov: DEFAULT_FOV, near: 0.1, far: 100 }}
       onCreated={handleCreated}
     >
-      <color attach="background" args={[DARK_THEME.page]} />
-      <fog attach="fog" args={[DARK_THEME.page, FOG_NEAR, FOG_FAR]} />
-      <FirstFrameSignal frameKey={frameKey} onFirstFrame={handleFirstFrame} />
+      <Selection>
+        <color attach="background" args={[DARK_THEME.page]} />
+        <Fog beat={state.beat} />
+        <GuidedCamera
+          viewpoint={viewpointFor(state)}
+          viewKey={frameKey}
+          reducedMotion={reducedMotion}
+          onGlideChange={handleGlideChange}
+          pointerRef={pointerRef}
+        />
+        {/* After GuidedCamera, so it aims from this frame's camera pose. */}
+        {hasFlashlight(state.beat) && <Flashlight pointerRef={pointerRef} reducedMotion={reducedMotion} />}
+        {state.beat === "arrival" && (
+          <FrontDoor
+            key="arrival"
+            variant="arrival"
+            open="auto"
+            reducedMotion={reducedMotion}
+            reducedScares={prefs.reducedScares}
+          />
+        )}
+        {state.beat === "hallway" && (
+          <Hallway
+            key="hallway"
+            level={level}
+            state={state}
+            reducedScares={prefs.reducedScares}
+            reducedMotion={reducedMotion}
+            quality={quality}
+            dispatch={dispatch}
+          />
+        )}
+        {roomIndex !== null && room && (
+          <RoomStage
+            key={`room-${roomIndex}`}
+            roomIndex={roomIndex}
+            room={room}
+            reducedScares={prefs.reducedScares}
+            reducedMotion={reducedMotion}
+            quality={quality}
+            encounter={encounter}
+            dispatch={dispatch}
+          />
+        )}
+        {/* High only. Mounting / unmounting builds / disposes the composer; the Canvas stays. */}
+        {settings.composer && <Effects />}
+        <FirstFrameSignal frameKey={frameKey} onFirstFrame={handleFirstFrame} />
+      </Selection>
     </Canvas>
+  );
+}
+
+interface RoomStageProps {
+  roomIndex: number;
+  room: RoomPlan;
+  reducedScares: boolean;
+  reducedMotion: boolean;
+  quality: Quality;
+  encounter: EncounterView | null;
+  dispatch: Dispatch<GameAction>;
+}
+
+/**
+ * The current room only (Requirement 12.10): the RoomShell with the one
+ * costume for room.monsterType (Requirement 12.2) and, while the encounter
+ * belongs to this room, the ghost encounter in the shell's ghost slot.
+ * Keyed by room index in the Scene, so each room gets fresh meshes.
+ */
+function RoomStage({ roomIndex, room, reducedScares, reducedMotion, quality, encounter, dispatch }: RoomStageProps) {
+  const costume = costumeFor(room.monsterType);
+  const severity = room.bossFinding.severity;
+  // Rebuilt when a comfort setting or the quality changes, so live toggles
+  // reach every slot (Requirements 11.3, 22.6) without remounting the room.
+  const ctx = useMemo(
+    () => buildCostumeContext({ monsterType: room.monsterType, severity, reducedScares, reducedMotion, quality }),
+    [room.monsterType, severity, reducedScares, reducedMotion, quality],
+  );
+
+  const active = encounter !== null && encounter.roomIndex === roomIndex ? encounter : null;
+  const showParchment = active !== null && active.phase !== "rising";
+
+  return (
+    <RoomShell room={room} costume={costume} ctx={ctx} showParchment={showParchment}>
+      {active && (
+        <Encounter
+          boss={room.bossFinding}
+          ctx={ctx}
+          Feature={costume.GhostFeature}
+          phase={active.phase}
+          phaseDurationSec={active.phaseDurationSec}
+          dispatch={dispatch}
+        />
+      )}
+    </RoomShell>
   );
 }
 

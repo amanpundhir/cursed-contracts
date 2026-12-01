@@ -236,62 +236,62 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - _Requirements: 1.3, 1.6, 2.2, 25.1, 25.3, 30.10, 30.11_
   - **Commit:** `feat(game): replace /game placeholder with client-only game shell and text-only house`
 
-- [ ] 7. Vertical slice: room shell, Vampire room and the ghost encounter
-  - [ ] 7.1 Freeze the room costume contract
+- [x] 7. Vertical slice: room shell, Vampire room and the ghost encounter
+  - [x] 7.1 Freeze the room costume contract
     - Create `src/game/rooms/costume.ts` with `RoomCostumeContext`, `RoomCostume` and `DroneId` (one id per monster type plus `"hallway"`), exactly as in the design.
     - Create `src/game/rooms/costumes.ts`: a registry mapping each `RoomMonsterType` to its costume, importing one export from each costume file.
     - Create stub costumes in `ZombieRoom.tsx`, `PhantomRoom.tsx`, `MummyRoom.tsx` and `WerewolfRoom.tsx` (a coloured light, no props, an empty ghost feature). Tasks 10.1–10.4 fill these in without touching the registry.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 12.2, 12.3_
 
-  - [ ] 7.2 Implement canvas-drawn clause text
+  - [x] 7.2 Implement canvas-drawn clause text
     - Create `src/game/text/drawClause.ts` (paints lines from `layoutClauseLines` onto a 2D canvas in two styles, "wall" and "parchment", coloured by monster with Severity_Glow strength, with the 😉 Wink_Marker for easter eggs) and `src/game/text/ClausePlane.tsx` (a plane mesh with a `THREE.CanvasTexture`, redrawn after `document.fonts.ready`, disposed on unmount).
     - Use only the fonts the page already loads. No drei `<Text>`, no `<Text3D>`, no font downloads.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 15.2, 15.3, 15.6, 15.7, 26.2, 26.4_
 
-  - [ ] 7.3 Implement RoomShell
+  - [x] 7.3 Implement RoomShell
     - Create `src/game/rooms/RoomShell.tsx`: entrance, floor, walls, ceiling, the ghost-rise spot, the parchment plane showing `bossFinding.quote`, and at least six wall places showing `wallFindings` in order. When there are more wall clauses than places, show the overflow note on the last place.
     - Mounts exactly one costume's `Props`, `Lighting` and `GhostFeature`. Costumes never position the ghost, parchment or wall planes.
     - All geometry is built in code (boxes, planes, cylinders).
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 10.5, 12.1, 12.2, 12.3, 14.3, 15.1, 15.5_
 
-  - [ ] 7.4 Implement the ghost and the encounter
+  - [x] 7.4 Implement the ghost and the encounter
     - Create `src/game/ghost/Ghost.tsx`: a translucent shape with an emissive material in the Monster_Colour, a slow float, glow from `severityGlow`, a Killer pulse at `KILLER_PULSE_HZ`, and three animation states: rise (≤ 3 s), dissolve into light (≤ 2 s) and grin-and-float-behind-camera (≤ 2 s). PG-13 only.
     - Create `src/game/ghost/Encounter.tsx`: on arrival, run the `flickerSchedule` light flicker, raise the ghost, then show clickable "Banish it" and "Let it be" objects that highlight on hover with a pointer cursor and dispatch the same actions as the HUD.
     - Reduced scares: no flicker and a gentle fade of at least 1 s. Reduced motion: no idle motion and a steady Killer glow. Both settings are read from props so changes apply without a restart.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 13.1, 13.3, 13.4, 13.5, 13.6, 14.1, 14.4, 14.6, 14.7, 20.5, 22.1, 22.2, 22.4, 22.5, 22.6_
 
-  - [ ] 7.5 Implement the complete Vampire costume
+  - [x] 7.5 Implement the complete Vampire costume
     - Fill in `src/game/rooms/VampireRoom.tsx`: a dining hall with a long table, chairs and candles, red candlelight in the Vampire Monster_Colour, fangs as the ghost feature, and `ambientDrone: "vampire"`.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 12.3, 12.4, 13.2_
 
-  - [ ] 7.6 Implement session writes for choices
+  - [x] 7.6 Implement session writes for choices
     - Create `src/game/state/sessionWrites.ts`: a pure `sessionWriteFor(level, roomIndex, choice)` that uses `findFindingIndex` and returns `{ kind: "banish", findingIndex, rewriteIndex }`, `{ kind: "let-it-be", findingIndex }` or `{ kind: "warn" }` when the index is `-1`.
     - In `GameRoot.tsx`, after the reducer accepts a banish or let-it-be, call `recordBanish(i, n - 1)` or `recordLetItBe(i)`. On `"warn"`, finish the encounter, make no session call, and log one console warning with no contract text. Skips and leaving early write nothing.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 4.6, 4.7, 5.1, 5.2, 5.3, 5.4, 5.7_
 
-  - [ ] 7.7 Write unit tests for session writes
+  - [x] 7.7 Write unit tests for session writes
     - File: `tests/unit/game/sessionWrites.test.ts`: Rewrite 1 → rewrite index 0 on the boss's index; let-it-be uses the boss's index; a boss missing from `allFindings` gives `"warn"`; the lookup works on a `JSON.parse(JSON.stringify(level))` copy of the Hollow Pines sample.
     - **Check:** `npx vitest run tests/unit/game/sessionWrites.test.ts`
     - _Requirements: 4.7, 5.1, 5.2, 29.2_
 
-  - [ ] 7.8 Add the encounter and "Read the walls" to the HUD
+  - [x] 7.8 Add the encounter and "Read the walls" to the HUD
     - In `src/game/hud/Hud.tsx`: once the ghost has risen, show `bossFinding.curseLine` as a subtitle, the quote as text equal to `bossFinding.quote`, and "Banish it" / "Let it be". "Banish it" opens "Rewrite 1", "Rewrite 2" (and "Rewrite 3" when present), each with the full rewrite text, plus "Back".
     - Create `src/game/hud/ReadTheWalls.tsx`: a list of the full quote of every wall clause in the current place, with the monster icon, severity label and the 😉 marker for easter eggs.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 14.2, 14.3, 14.4, 14.5, 14.9, 15.4, 15.6, 20.1, 20.3_
 
-  - [ ] 7.9 Mount the room in the Scene
+  - [x] 7.9 Mount the room in the Scene
     - In `src/game/Scene.tsx`: while the beat is `"room"`, mount `RoomShell` with the costume from the registry for the current room only. Create the room's meshes on entry and dispose of them on exit. Use a fixed room viewpoint for now (the guided camera arrives in task 9).
     - **Check:** `npx tsc --noEmit` and `npm run build`
     - _Requirements: 12.2, 12.10, 28.3_
 
-  - [ ] 7.10 Configure WebGL for Playwright and screenshot the Vampire room
+  - [x] 7.10 Configure WebGL for Playwright and screenshot the Vampire room
     - Note: the SwiftShader flags are added here, not in the final e2e task, because this is the first screenshot that needs a real WebGL canvas.
     - In `playwright.config.ts`, add Chromium launch args `--use-gl=angle`, `--use-angle=swiftshader` and `--enable-unsafe-swiftshader`.
     - Create `tests/e2e/helpers/game.ts`: `startSample(page, slug)` (landing → sample → choice → "Enter the house"), `waitForSceneReady(page)` (waits for `data-scene-ready="true"`), and `guardNetwork(page)` (records every request and fails on `/api/analyze`, `/api/madame-clause` or another origin).
@@ -300,41 +300,41 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - _Requirements: 26.1, 30.1, 30.2, 30.4, 30.8, 30.9, 30.11_
   - **Commit:** `feat(game): add room shell, Vampire room and ghost encounter`
 
-- [ ] 8. Checkpoint: vertical slice
+- [x] 8. Checkpoint: vertical slice
   - Ensure all tests pass (`npx vitest run`, `npm run build`, `npx playwright test`), ask the user if questions arise.
 
-- [ ] 9. Arrival, hallway, guided camera, flashlight, fog and quality
-  - [ ] 9.1 Implement the guided camera
+- [x] 9. Arrival, hallway, guided camera, flashlight, fog and quality
+  - [x] 9.1 Implement the guided camera
     - Create `src/game/camera/viewpoints.ts` (fixed viewpoints for arrival, hallway, each room slot, exit and the three sunrise beats), `src/game/camera/mouseLook.ts` (pure clamp: ±20° yaw, ±10° pitch, centred when the pointer is idle or outside) and `src/game/camera/GuidedCamera.tsx` (glides ≤ 3 s; under reduced motion a cut or fade ≤ 0.5 s and no mouse look).
     - In `GameRoot.tsx`, drop `enter-room` and `skip-room` actions while a glide is in progress, so glides never overlap. The reducer stays timing-free.
     - Mount `GuidedCamera` in `Scene.tsx`. No keyboard walking, physics or collision.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 22.3, 22.4_
 
-  - [ ]* 9.2 Write unit test for the mouse-look clamp
+  - [x]* 9.2 Write unit test for the mouse-look clamp
     - File: `tests/unit/game/mouseLook.test.ts`: pointer at the screen edges never exceeds ±20° / ±10°; idle or outside returns 0, 0.
     - **Check:** `npx vitest run tests/unit/game/mouseLook.test.ts`
     - _Requirements: 9.4, 9.5_
 
-  - [ ] 9.3 Implement the Arrival scene
+  - [x] 9.3 Implement the Arrival scene
     - Create `src/game/hallway/FrontDoor.tsx` (a front door that opens, reused by the Exit in task 13) and mount it in `Scene.tsx` for the `"arrival"` beat.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 7.1, 10.5_
 
-  - [ ] 9.4 Implement the hallway
+  - [x] 9.4 Implement the hallway
     - Create `src/game/hallway/Door.tsx` (glows in the room's Monster_Colour with its boss's Severity_Glow, closed and unlit once finished or skipped, clickable with hover highlight) and `src/game/hallway/Hallway.tsx` (one door per room, `level.hallwayFindings` on the walls through `ClausePlane` with the overflow note, each Following_Ghost floating behind the camera).
     - Mount the hallway in `Scene.tsx`. Show the hallway's "Read the walls" list in the HUD.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 8.1, 8.3, 8.4, 8.5, 8.6, 15.4, 15.5, 15.6, 20.5_
 
-  - [ ] 9.5 Add fog, flashlight, effects and the quality toggle
+  - [x] 9.5 Add fog, flashlight, effects and the quality toggle
     - Create `src/game/effects/Fog.tsx` (distance fog in every haunted-house beat), `src/game/effects/Flashlight.tsx` (spotlight aimed under the pointer, centred when idle) and `src/game/effects/Effects.tsx` (Bloom, Vignette and Noise from `@react-three/postprocessing`, mounted only on High).
     - Create `src/game/hud/QualityToggle.tsx` (High / Low, starts High, held in `GameRoot` state, not saved). Low: no composer, device pixel ratio capped at 1, shadows off. The change applies without restarting the run.
     - Keep ambient light low enough that wall text is readable only in the beam.
     - **Check:** `npx tsc --noEmit` and `npm run build`
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 11.1, 11.2, 11.3_
 
-  - [ ] 9.6 Screenshot the arrival and hallways
+  - [x] 9.6 Screenshot the arrival and hallways
     - Extend `tests/e2e/game-hollow-pines.test.ts`: save `screenshots/game-arrival-hollow-pines.png` before skipping the intro and `screenshots/game-hallway-hollow-pines.png` in the hallway.
     - Create `tests/e2e/game-spectresocial.test.ts` (header: 0 requests to each API route): the HUD lists exactly 3 enter buttons (Phantom, Mummy, Werewolf), "Read the walls" shows the easter egg clause with 😉, and `screenshots/game-hallway-spectresocial-easter-egg.png` is saved. Use `guardNetwork`.
     - **Check:** `npx playwright test tests/e2e/game-hollow-pines.test.ts tests/e2e/game-spectresocial.test.ts`, then open the three screenshots and confirm doors, fog and the wink marker are visible.

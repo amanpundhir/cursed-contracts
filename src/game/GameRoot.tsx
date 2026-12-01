@@ -2,10 +2,15 @@
 
 // GameRoot: holds one playthrough of Fine Print Manor.
 //
-// - One useReducer(playthroughReducer) and one `dispatch`, shared by the HUD
-//   and the Scene (Requirement 6.2).
+// - One useReducer(playthroughReducer) and one wrapped dispatcher (`act`),
+//   shared by the HUD and the Scene (Requirement 6.2).
+// - Owns the ghost encounter phase (rising → choosing → dissolving/attaching),
+//   see "Encounter" below. A banish or let-it-be reaches the reducer only after
+//   its outro has played.
 // - Owns the timers: Arrival and Exit auto-advance (Requirements 7.4, 17.3)
 //   and the 1-second Play_Clock tick, all paused while the tab is hidden.
+// - Saves each accepted boss choice once: recordBanish / recordLetItBe
+//   (Requirements 4.7, 5.1-5.4), see "Session writes" below.
 // - Ends the run once: markGamePlayed(), then onFinished() (Requirements 5.5,
 //   5.6). The app wrapper (GameClient) does the navigation.
 // - Lazy-loads the 3D Scene, and falls back to the Text_Only_House (HUD only)
@@ -43,11 +48,24 @@ import {
 import type { LevelDescription } from "@/lib/types";
 import { DARK_THEME } from "@/lib/theme";
 import { useSessionActions, useSessionState } from "@/lib/useSession";
+import { INITIAL_QUALITY, type Quality } from "@/game/effects/quality";
 import Hud from "@/game/hud/Hud";
 import { PART_BUDGET } from "@/game/logic/scriptedTime";
+import type { GameAction } from "@/game/state/actions";
+import {
+  encounterPhaseDurationSec,
+  isOutroPhase,
+  outroPhaseFor,
+  type ComfortTiming,
+  type EncounterAction,
+  type EncounterPhase,
+  type EncounterView,
+} from "@/game/state/encounter";
 import { sceneFrameKey } from "@/game/state/frameKey";
-import { initialState } from "@/game/state/playthrough";
+import { initialState, type PlaythroughState } from "@/game/state/playthrough";
 import { playthroughReducer } from "@/game/state/reducer";
+import { sessionWriteFor } from "@/game/state/sessionWrites";
+import { useReducedMotion } from "@/game/useReducedMotion";
 import { hasWebGL } from "@/game/webgl/probe";
 
 // The only path to Three.js. Loaded on first render of a Scene, in its own chunk.
@@ -198,11 +216,34 @@ const ARRIVAL_MS = PART_BUDGET.arrival * 1000;
 const EXIT_MS = PART_BUDGET.exit * 1000;
 const TICK_MS = 1000;
 
+/** The encounter as GameRun holds it: the public view plus the choice waiting for its outro. */
+interface EncounterRun {
+  roomIndex: number;
+  phase: EncounterPhase;
+  /** Set during "dissolving" / "attaching": the action sent to the reducer when the outro ends. */
+  pending?: EncounterAction;
+}
+
+/** The room the encounter belongs to right now, or null outside a room. */
+function encounterRoomOf(state: PlaythroughState): number | null {
+  return state.beat === "room" ? state.currentRoomIndex : null;
+}
+
 function GameRun({ level, onFinished }: GameRootProps) {
   const [state, dispatch] = useReducer(playthroughReducer, level, initialState);
   const session = useSessionState();
   const prefs = session?.preferences ?? null;
-  const { markGamePlayed } = useSessionActions();
+  const { markGamePlayed, recordBanish, recordLetItBe } = useSessionActions();
+
+  // Comfort settings that change encounter timing, read live (Requirement 22.6).
+  const reducedScares = prefs?.reducedScares ?? false;
+  const reducedMotion = useReducedMotion();
+
+  // Quality_Setting (Requirements 11.1–11.3, Decision D4): this run's memory
+  // only, never the session. It starts at High; a D7 remount (a new visit)
+  // starts at High again. Changing it re-renders the Scene with new props;
+  // the reducer state, the encounter and the camera are untouched.
+  const [quality, setQuality] = useState<Quality>(INITIAL_QUALITY);
 
   // "Shown" = this run's DOM is attached and visible. React detaches refs when
   // <Activity> hides a tree, so the ref cleanup flips this back to false.
@@ -233,6 +274,165 @@ function GameRun({ level, onFinished }: GameRootProps) {
     return () => window.clearInterval(id);
   }, [running]);
 
+  // ── Encounter (Requirements 14.1–14.7, 22.1, 22.2) ──
+  // Entering a room starts "rising"; after riseDurationSec it becomes
+  // "choosing". A banish / let-it-be picked while choosing (from the HUD or the
+  // Scene, both through `act`) starts its outro, "dissolving" or "attaching",
+  // and only when the outro ends is the action sent to the reducer. The reducer
+  // then moves on to the Hallway (or Exit) at once, which ends the encounter.
+  // Both phase timers are pausable, so a hidden tab or page freezes them.
+  const encounterRoom = encounterRoomOf(state);
+  const [storedEncounter, setStoredEncounter] = useState<EncounterRun | null>(null);
+  // A new room (or leaving the room) resets the encounter. React's "adjust
+  // state while rendering" pattern: one extra render, no effect, no flash.
+  if ((storedEncounter?.roomIndex ?? null) !== encounterRoom) {
+    setStoredEncounter(encounterRoom === null ? null : { roomIndex: encounterRoom, phase: "rising" });
+  }
+  const encounter: EncounterRun | null =
+    encounterRoom === null
+      ? null
+      : storedEncounter?.roomIndex === encounterRoom
+        ? storedEncounter
+        : { roomIndex: encounterRoom, phase: "rising" };
+
+  const comfort: ComfortTiming = { reducedScares, reducedMotion };
+  const phaseDurationSec = encounter ? encounterPhaseDurationSec(encounter.phase, comfort) : 0;
+
+  // The latest state and encounter, for `act` and the timer callbacks, which
+  // must stay stable. `act` also writes the encounter here at once, so two
+  // clicks in one frame cannot both start an outro.
+  const latestRef = useRef({ state, encounter });
+  useLayoutEffect(() => {
+    latestRef.current = { state, encounter };
+  });
+
+  // ── Camera glides (Requirement 9.6) ──
+  // The Scene's GuidedCamera reports when a glide starts and ends. While one
+  // is in progress, `act` drops "enter-room" and "skip-room", so two glides
+  // never overlap. The reducer stays timing-free. The callback writes the ref
+  // at once (a click in the same frame is already gated); the layout effect
+  // further down keeps it equal to `cameraGliding`, which is never true in the
+  // text-only house.
+  const [gliding, setGliding] = useState(false);
+  const glidingRef = useRef(false);
+  const handleGlideChange = useCallback((next: boolean) => {
+    glidingRef.current = next;
+    setGliding(next);
+  }, []);
+
+  const finishRise = useCallback(() => {
+    const current = latestRef.current.encounter;
+    if (!current || current.phase !== "rising") return;
+    const next: EncounterRun = { roomIndex: current.roomIndex, phase: "choosing" };
+    latestRef.current.encounter = next;
+    setStoredEncounter(next);
+  }, []);
+
+  const finishOutro = useCallback(() => {
+    const { state: latest, encounter: current } = latestRef.current;
+    if (!current || !isOutroPhase(current.phase) || !current.pending) return;
+    if (encounterRoomOf(latest) !== current.roomIndex) return;
+    const pending = current.pending;
+    if (playthroughReducer(latest, pending) === latest) {
+      // Defensive: the reducer would refuse it now, so offer the choice again.
+      const back: EncounterRun = { roomIndex: current.roomIndex, phase: "choosing" };
+      latestRef.current.encounter = back;
+      setStoredEncounter(back);
+      return;
+    }
+    // The reducer leaves the room, which resets the encounter on the next render.
+    dispatch(pending);
+  }, []);
+
+  const risePhaseKey =
+    encounter?.phase === "rising" ? `rise:${encounter.roomIndex}` : null;
+  const outroPhaseKey =
+    encounter && isOutroPhase(encounter.phase) ? `${encounter.phase}:${encounter.roomIndex}` : null;
+  usePausableTimeout(risePhaseKey, running, phaseDurationSec * 1000, finishRise);
+  usePausableTimeout(outroPhaseKey, running, phaseDurationSec * 1000, finishOutro);
+
+  /**
+   * The dispatcher the HUD and the Scene share. It gates the two encounter
+   * choices on the phase and plays their outro first; every other action goes
+   * straight to the reducer.
+   * - banish / let-it-be: only while "choosing" in the current room, and only
+   *   when the reducer would accept it (e.g. a valid "Rewrite n"). Ignored
+   *   while rising and during the outro.
+   * - enter-room: ignored while the camera glides (Requirement 9.6).
+   * - skip-room: ignored while the camera glides, and during the outro (the
+   *   choice is already made).
+   * - leave-early / end: always immediate, never a trap. Leaving during an
+   *   outro drops the pending choice, so nothing is written.
+   */
+  const act = useCallback((action: GameAction) => {
+    const { state: latest, encounter: current } = latestRef.current;
+    switch (action.type) {
+      case "enter-room":
+        if (glidingRef.current) return;
+        break;
+      case "banish":
+      case "let-it-be": {
+        if (!current || current.phase !== "choosing") return;
+        if (encounterRoomOf(latest) !== current.roomIndex) return;
+        if (playthroughReducer(latest, action) === latest) return;
+        const next: EncounterRun = {
+          roomIndex: current.roomIndex,
+          phase: outroPhaseFor(action.type),
+          pending: action,
+        };
+        latestRef.current.encounter = next;
+        setStoredEncounter(next);
+        return;
+      }
+      case "skip-room":
+        if (glidingRef.current) return;
+        if (current && isOutroPhase(current.phase)) return;
+        break;
+      case "leave-early":
+        if (current?.pending) {
+          // Drop the pending choice before the reducer leaves the room.
+          latestRef.current.encounter = { roomIndex: current.roomIndex, phase: current.phase };
+        }
+        break;
+      default:
+        break;
+    }
+    dispatch(action);
+  }, []);
+
+  const encounterView: EncounterView | null = encounter
+    ? { roomIndex: encounter.roomIndex, phase: encounter.phase, phaseDurationSec }
+    : null;
+
+  // ── Session writes for boss choices (Requirements 4.7, 5.1–5.4) ──
+  // Driven by the reducer's output, not by the dispatched action: a room's
+  // entry in state.choices appears only when the reducer ACCEPTED a banish or
+  // let-it-be, and the reducer never changes or removes it afterwards. So a
+  // rejected or repeated action (same state returned) writes nothing, and
+  // skips / leaving early (no choice recorded) write nothing.
+  // `writtenRoomsRef` makes each room write at most once for this run, even
+  // when StrictMode runs this effect twice. A D7 remount is a new GameRun with
+  // empty choices, so it writes nothing either. This effect sits above the
+  // ending effect so a write always lands before markGamePlayed().
+  const writtenRoomsRef = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    const written = writtenRoomsRef.current;
+    for (const [key, choice] of Object.entries(state.choices)) {
+      const roomIndex = Number(key);
+      if (written.has(roomIndex)) continue;
+      written.add(roomIndex);
+      const write = sessionWriteFor(level, roomIndex, choice);
+      if (write.kind === "banish") {
+        recordBanish(write.findingIndex, write.rewriteIndex);
+      } else if (write.kind === "let-it-be") {
+        recordLetItBe(write.findingIndex);
+      } else {
+        // No contract text in the message (Requirement 4.7).
+        console.warn("[game] boss finding not found in allFindings; choice not saved");
+      }
+    }
+  }, [state.choices, level, recordBanish, recordLetItBe]);
+
   // ── Ending (idempotent, Requirement 5.6) ──
   const finishedRef = useRef(false);
   useEffect(() => {
@@ -256,10 +456,19 @@ function GameRun({ level, onFinished }: GameRootProps) {
   const textOnly = webgl === false || sceneFailure !== null;
   const showScene = webgl === true && sceneFailure === null && prefs !== null;
 
+  // Only a mounted 3D Scene can glide; the text-only house never does.
+  const cameraGliding = gliding && showScene;
+  useLayoutEffect(() => {
+    glidingRef.current = cameraGliding;
+  }, [cameraGliding]);
+
   // ── Scene_Ready_Signal (Requirement 30.2) ──
   // "true" only once the Scene reports a first frame for the current frame key,
   // so it reads "false" again the moment the beat or room changes. The
   // text-only house has no frames to wait for, so it is always "true" there.
+  // It does not wait for the camera glide: the first frame of a room shows the
+  // doorway view (the start of the glide). `data-camera-gliding` tells tests
+  // when the camera has arrived (and room changes are accepted again).
   const frameKey = sceneFrameKey(state);
   const [readyFrameKey, setReadyFrameKey] = useState<string | null>(null);
   const handleFirstFrame = useCallback((key: string) => setReadyFrameKey(key), []);
@@ -271,6 +480,7 @@ function GameRun({ level, onFinished }: GameRootProps) {
       data-testid="game-root"
       data-scene-ready={sceneReady ? "true" : "false"}
       data-text-only={textOnly ? "true" : "false"}
+      data-camera-gliding={cameraGliding ? "true" : "false"}
       className="flex w-full flex-col gap-4"
     >
       {!textOnly && (
@@ -285,17 +495,28 @@ function GameRun({ level, onFinished }: GameRootProps) {
                   state={state}
                   level={level}
                   prefs={prefs}
-                  dispatch={dispatch}
+                  dispatch={act}
+                  encounter={encounterView}
                   running={running}
+                  quality={quality}
                   onFirstFrame={handleFirstFrame}
                   onContextLost={handleContextLost}
+                  onGlideChange={handleGlideChange}
                 />
               </Suspense>
             </SceneBoundary>
           )}
         </div>
       )}
-      <Hud state={state} level={level} dispatch={dispatch} textOnly={textOnly} />
+      <Hud
+        state={state}
+        level={level}
+        dispatch={act}
+        encounter={encounterView}
+        textOnly={textOnly}
+        quality={quality}
+        onQualityChange={setQuality}
+      />
     </div>
   );
 }

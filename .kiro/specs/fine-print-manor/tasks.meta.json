@@ -312,6 +312,207 @@
         "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
         "timestamp": 1796137080186
       }
+    ],
+    "7.1 Freeze the room costume contract": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796137767494
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138213427
+      }
+    ],
+    "7.2 Implement canvas-drawn clause text": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796137767654
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138215005
+      }
+    ],
+    "7.6 Implement session writes for choices": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796137767790
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138215562
+      }
+    ],
+    "7.3 Implement RoomShell": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138294016
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138912638
+      }
+    ],
+    "7.4 Implement the ghost and the encounter": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138294118
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138913125
+      }
+    ],
+    "7.5 Implement the complete Vampire costume": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138294259
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138913568
+      }
+    ],
+    "7.7 Write unit tests for session writes": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138294424
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138914421
+      }
+    ],
+    "7.8 Add the encounter and \"Read the walls\" to the HUD": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796138922252
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796139727425
+      }
+    ],
+    "7.9 Mount the room in the Scene": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796139728006
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796140204064
+      }
+    ],
+    "7.10 Configure WebGL for Playwright and screenshot the Vampire room": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796140204479
+      },
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796140653412
+      }
+    ],
+    "7. Vertical slice: room shell, Vampire room and the ghost encounter": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796140653659
+      }
+    ],
+    "8. Checkpoint: vertical slice": [
+      {
+        "executionId": "d9a3b4c5-887d-491e-bad0-bfe7afc26567",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796140663701
+      }
+    ],
+    "9.1 Implement the guided camera": [
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796141354591
+      },
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796142957425
+      }
+    ],
+    "9.2 Write unit test for the mouse-look clamp": [
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796142958157
+      },
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796143626490
+      }
+    ],
+    "9.3 Implement the Arrival scene": [
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796142958788
+      },
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796143627445
+      }
+    ],
+    "9.4 Implement the hallway": [
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796143627921
+      },
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796144735021
+      }
+    ],
+    "9.5 Add fog, flashlight, effects and the quality toggle": [
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796144735468
+      },
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796146507633
+      }
+    ],
+    "9.6 Screenshot the arrival and hallways": [
+      {
+        "executionId": "df9acb56-eb4e-41f5-8881-e3ca9aad8215",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796146508353
+      }
     ]
   }
 }
