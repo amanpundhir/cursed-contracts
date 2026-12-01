@@ -1,0 +1,214 @@
+{
+  "pbtResults": {
+    "3.2 Write property test for smallest-match lookup": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134659887
+    },
+    "3.3 Write property test for the JSON round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134660855
+    },
+    "3.4 Write property test that every room boss is found": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134661865
+    },
+    "2.3 Write property test for the \"Someone\" fallback": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134673636
+    },
+    "2.4 Write property test for the plural exit line": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134675139
+    },
+    "2.5 Write property test for the rewrite mapping": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134675725
+    },
+    "4.2 Write property test for the 3-minute cap": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134744691
+    },
+    "4.3 Write property test against the generator's estimate": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134746149
+    },
+    "4.5 Write property test for the clause layout": {
+      "status": "passed",
+      "lastRunTimestamp": 1796134746769
+    },
+    "5.3 Write property test for no-op actions": {
+      "status": "passed",
+      "lastRunTimestamp": 1796135268878
+    },
+    "5.4 Write property test for valid choice bookkeeping": {
+      "status": "passed",
+      "lastRunTimestamp": 1796135270377
+    },
+    "5.5 Write property test for room status causes": {
+      "status": "passed",
+      "lastRunTimestamp": 1796135271004
+    },
+    "5.6 Write property test for reaching the Exit": {
+      "status": "passed",
+      "lastRunTimestamp": 1796135272366
+    },
+    "5.7 Write property test that the player can never get stuck": {
+      "status": "passed",
+      "lastRunTimestamp": 1796135272926
+    },
+    "5.8 Write property test for sunrise ordering": {
+      "status": "passed",
+      "lastRunTimestamp": 1796135273724
+    }
+  },
+  "executionHistory": {
+    "1. Install the 3D packages": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134407853
+      }
+    ],
+    "2. Pure text helpers: opening line, exit line, rewrite number, severity glow, flicker": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134547439
+      },
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134798511
+      }
+    ],
+    "3. Finding lookup that survives the session round trip": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134548434
+      },
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134806476
+      }
+    ],
+    "4. Time budget and clause layout": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134549085
+      },
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134810976
+      }
+    ],
+    "2.1 Implement the pure text and glow helpers": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134797525
+      }
+    ],
+    "2.2 Write unit tests for the text helpers": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134798447
+      }
+    ],
+    "2.3 Write property test for the \"Someone\" fallback": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134799444
+      }
+    ],
+    "2.4 Write property test for the plural exit line": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134800466
+      }
+    ],
+    "2.5 Write property test for the rewrite mapping": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134801442
+      }
+    ],
+    "3.1 Implement `findFindingIndex`": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134802945
+      }
+    ],
+    "3.2 Write property test for smallest-match lookup": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134803945
+      }
+    ],
+    "3.3 Write property test for the JSON round trip": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134805438
+      }
+    ],
+    "3.4 Write property test that every room boss is found": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134806440
+      }
+    ],
+    "4.1 Implement the scripted-time budget": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134807441
+      }
+    ],
+    "4.2 Write property test for the 3-minute cap": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134808493
+      }
+    ],
+    "4.3 Write property test against the generator's estimate": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134809451
+      }
+    ],
+    "4.4 Implement the clause line layout": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134810938
+      }
+    ],
+    "4.5 Write property test for the clause layout": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134811719
+      }
+    ],
+    "5. The playthrough state machine": [
+      {
+        "executionId": "f3d55944-622a-4ff9-899f-939ff616fa95",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796134816235
+      }
+    ]
+  }
+}

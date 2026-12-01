@@ -15,7 +15,7 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
 
 ## Tasks
 
-- [ ] 1. Install the 3D packages
+- [x] 1. Install the 3D packages
   - Run exactly: `npm install three@~0.187.0 @react-three/fiber@^9.8.2 @react-three/drei@^10.7.9 @react-three/postprocessing@^3.2.2 postprocessing@^6.39.6` then `npm install -D @types/three@~0.187.0`
   - Do not use `--force` or `--legacy-peer-deps`. If npm reports a peer-dependency conflict, stop and report it instead of forcing it.
   - Keep `react` and `react-dom` at 19.3.0. React Three Fiber 9 only accepts React below 19.4 (design, "Known risk").
@@ -24,15 +24,15 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
   - **Commit:** `build(game): add three, react-three-fiber, drei and postprocessing`
   - _Requirements: 27.1, 27.2, 27.4_
 
-- [ ] 2. Pure text helpers: opening line, exit line, rewrite number, severity glow, flicker
-  - [ ] 2.1 Implement the pure text and glow helpers
+- [x] 2. Pure text helpers: opening line, exit line, rewrite number, severity glow, flicker
+  - [x] 2.1 Implement the pure text and glow helpers
     - Create `src/game/logic/openingLine.ts` (`buildOpeningLine(otherPartyName, documentType)`), `src/game/logic/exitLine.ts` (`buildExitLine(followingCount)`), `src/game/logic/rewrite.ts` (`rewriteNumberToIndex(n)`), `src/game/logic/severityGlow.ts` (`severityGlow(severity)`, `isPulsing(severity)`, `KILLER_PULSE_HZ` at most 1).
     - Create `src/game/logic/flicker.ts`: `flickerSchedule({ reducedScares })` returns the on/off times of the room-light flicker. It lasts at most 1 s, has at most 3 flashes in any 1 s window, and returns an empty schedule when `reducedScares` is true.
     - Import types only from `src/lib/types.ts`. No React, no Three.js, no browser APIs.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 7.2, 7.3, 13.3, 13.4, 14.1, 17.2, 22.1, 22.5, 5.1_
 
-  - [ ] 2.2 Write unit tests for the text helpers
+  - [x] 2.2 Write unit tests for the text helpers
     - `tests/unit/game/openingLine.test.ts`: one exact sentence per document type, including "a contract" for `employment` and `other`.
     - `tests/unit/game/exitLine.test.ts`: exact strings for 0 and 1 following ghosts.
     - `tests/unit/game/rewrite.test.ts`: 1 → 0, 2 → 1, 3 → 2.
@@ -41,83 +41,83 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - **Check:** `npx vitest run tests/unit/game`
     - _Requirements: 29.2, 7.2, 13.3, 13.4, 17.2, 5.1, 22.1, 22.5_
 
-  - [ ]* 2.3 Write property test for the "Someone" fallback
+  - [x]* 2.3 Write property test for the "Someone" fallback
     - File: `tests/property/game/opening-line.test.ts`
     - **Property 10: An empty or whitespace other-party name becomes "Someone"**
     - **Validates: Requirements 7.3**
     - **Check:** `npx vitest run tests/property/game/opening-line.test.ts`
 
-  - [ ]* 2.4 Write property test for the plural exit line
+  - [x]* 2.4 Write property test for the plural exit line
     - File: `tests/property/game/exit-line.test.ts`
     - **Property 11: Two or more following ghosts use the plural exit line**
     - **Validates: Requirements 17.2**
     - **Check:** `npx vitest run tests/property/game/exit-line.test.ts`
 
-  - [ ]* 2.5 Write property test for the rewrite mapping
+  - [x]* 2.5 Write property test for the rewrite mapping
     - File: `tests/property/game/rewrite.test.ts`
     - **Property 12: Rewrite button number maps to a zero-based index**
     - **Validates: Requirements 5.1, 14.5**
     - **Check:** `npx vitest run tests/property/game/rewrite.test.ts`
   - **Commit:** `feat(game): add opening line, exit line, rewrite, glow and flicker helpers`
 
-- [ ] 3. Finding lookup that survives the session round trip
-  - [ ] 3.1 Implement `findFindingIndex`
+- [x] 3. Finding lookup that survives the session round trip
+  - [x] 3.1 Implement `findFindingIndex`
     - Create `src/game/logic/findFinding.ts`: return the smallest index in `allFindings` whose `startIndex`, `endIndex` and `quote` all equal those of the given finding, else `-1`. Never compare finding objects by identity.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 4.1, 4.2, 4.3, 4.6_
 
-  - [ ] 3.2 Write property test for smallest-match lookup
+  - [x] 3.2 Write property test for smallest-match lookup
     - File: `tests/property/game/find-finding-smallest.test.ts`. Use the existing generators in `tests/property/arbitraries/level.ts`, including findings that share a quote at different positions.
     - **Property 1: Finding lookup returns the smallest matching index, or -1 when absent**
     - **Validates: Requirements 4.2, 4.3**
     - **Check:** `npx vitest run tests/property/game/find-finding-smallest.test.ts`
 
-  - [ ] 3.3 Write property test for the JSON round trip
+  - [x] 3.3 Write property test for the JSON round trip
     - File: `tests/property/game/find-finding-roundtrip.test.ts`
     - **Property 2: Finding lookup survives the session JSON round trip**
     - **Validates: Requirements 4.4**
     - **Check:** `npx vitest run tests/property/game/find-finding-roundtrip.test.ts`
 
-  - [ ] 3.4 Write property test that every room boss is found
+  - [x] 3.4 Write property test that every room boss is found
     - File: `tests/property/game/find-finding-boss.test.ts`
     - **Property 3: Every room boss is present in allFindings**
     - **Validates: Requirements 4.5, 5.1, 5.2**
     - **Check:** `npx vitest run tests/property/game/find-finding-boss.test.ts`
   - **Commit:** `feat(game): add findFindingIndex with round-trip property tests`
 
-- [ ] 4. Time budget and clause layout
-  - [ ] 4.1 Implement the scripted-time budget
+- [x] 4. Time budget and clause layout
+  - [x] 4.1 Implement the scripted-time budget
     - Create `src/game/logic/scriptedTime.ts` with `TIME_CAP_SEC = 180`, `PART_BUDGET` (arrival 15, glide 3, rise 3, resolve 2, exit 15) and `scriptedTime(level)` = arrival + exit + rooms × (glide + rise + resolve + glide back).
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 18.1_
 
-  - [ ]* 4.2 Write property test for the 3-minute cap
+  - [x]* 4.2 Write property test for the 3-minute cap
     - File: `tests/property/game/scripted-time-cap.test.ts`
     - **Property 13: Scripted time never exceeds the 3-minute cap**
     - **Validates: Requirements 18.2**
     - **Check:** `npx vitest run tests/property/game/scripted-time-cap.test.ts`
 
-  - [ ]* 4.3 Write property test against the generator's estimate
+  - [x]* 4.3 Write property test against the generator's estimate
     - File: `tests/property/game/scripted-time-estimate.test.ts`. Call `generateLevel` from `src/level/generate.ts` inside the test only; the game never imports it.
     - **Property 14: Scripted time never exceeds the generator's estimate**
     - **Validates: Requirements 18.3**
     - **Check:** `npx vitest run tests/property/game/scripted-time-estimate.test.ts`
 
-  - [ ] 4.4 Implement the clause line layout
+  - [x] 4.4 Implement the clause line layout
     - Create `src/game/logic/layoutClause.ts`: `layoutClauseLines(quote, { maxChars, maxCharsPerLine, maxLines })` does word wrap and the 240-character truncation with a trailing "…". Add `overflowNote(k)` returning "+{k} more in Read the walls" and `WALL_QUOTE_MAX_CHARS = 240`.
     - Pure: no canvas, no DOM.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 15.1, 15.3, 15.5_
 
-  - [ ]* 4.5 Write property test for the clause layout
+  - [x]* 4.5 Write property test for the clause layout
     - File: `tests/property/game/layout-clause.test.ts`
     - **Property 15: Clause layout respects its line and length limits**
     - **Validates: Requirements 15.1, 15.3, 15.5**
     - **Check:** `npx vitest run tests/property/game/layout-clause.test.ts`
   - **Commit:** `feat(game): add scripted-time budget and clause layout`
 
-- [ ] 5. The playthrough state machine
-  - [ ] 5.1 Implement the state, actions and reducer
+- [x] 5. The playthrough state machine
+  - [x] 5.1 Implement the state, actions and reducer
     - Create `src/game/state/playthrough.ts` (`Beat`, `RoomStatus`, `BossChoice`, `PlaythroughState`, `initialState(level)`), `src/game/state/actions.ts` (the `GameAction` union from the design) and `src/game/state/reducer.ts` (`playthroughReducer`).
     - The reducer is pure. It returns the **same object** when an action does not apply to the current beat. It records at most one choice per room, only for real rooms, with the banish rewrite index in range. It marks a room finished only after banish or let-it-be, skipped only after skip-room, and moves to the Exit when every room is done. With zero rooms the hallway ends at the Exit. On the sunrise path, "go to computer" needs the curtains open first, coffee is optional, and "approve" only works at the computer.
     - The `tick` action advances the Play_Clock. Add a derived helper `timeCapReached(state)` (true at ≥ 180 s). Reaching the cap never ends the run on its own (Decision D3).
@@ -126,42 +126,42 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 6.1, 6.3, 6.5, 6.6, 6.7, 6.8, 7.4, 7.5, 14.6, 14.7, 14.8, 16.2, 16.4, 18.4, 18.5_
 
-  - [ ] 5.2 Write reducer example tests
+  - [x] 5.2 Write reducer example tests
     - File: `tests/unit/game/reducer-examples.test.ts`: zero-room haunted house goes hallway → exit; skip intro and the 15 s arrival timeout both reach the hallway; the time cap never ends the run; coffee is optional on the sunrise path; a second "end" action is a no-op.
     - **Check:** `npx vitest run tests/unit/game/reducer-examples.test.ts`
     - _Requirements: 6.7, 7.4, 7.5, 5.6, 18.4, 18.5, 19.4_
 
-  - [ ]* 5.3 Write property test for no-op actions
+  - [x]* 5.3 Write property test for no-op actions
     - File: `tests/property/game/reducer-noop.test.ts`
     - **Property 4: Non-applicable actions leave the state object unchanged**
     - **Validates: Requirements 6.1**
     - **Check:** `npx vitest run tests/property/game/reducer-noop.test.ts`
 
-  - [ ] 5.4 Write property test for valid choice bookkeeping
+  - [x] 5.4 Write property test for valid choice bookkeeping
     - File: `tests/property/game/reducer-choices.test.ts`. Required: this is what keeps `recordBanish` from ever receiving a bad index.
     - **Property 5: Choice bookkeeping stays valid after any action sequence**
     - **Validates: Requirements 6.3**
     - **Check:** `npx vitest run tests/property/game/reducer-choices.test.ts`
 
-  - [ ]* 5.5 Write property test for room status causes
+  - [x]* 5.5 Write property test for room status causes
     - File: `tests/property/game/reducer-room-status.test.ts`
     - **Property 6: Room status reflects its cause**
     - **Validates: Requirements 6.5, 14.6, 14.7, 16.2**
     - **Check:** `npx vitest run tests/property/game/reducer-room-status.test.ts`
 
-  - [ ]* 5.6 Write property test for reaching the Exit
+  - [x]* 5.6 Write property test for reaching the Exit
     - File: `tests/property/game/reducer-exit.test.ts`
     - **Property 7: All rooms resolved implies the run has reached the Exit**
     - **Validates: Requirements 6.6, 14.8**
     - **Check:** `npx vitest run tests/property/game/reducer-exit.test.ts`
 
-  - [ ] 5.7 Write property test that the player can never get stuck
+  - [x] 5.7 Write property test that the player can never get stuck
     - File: `tests/property/game/reducer-never-stuck.test.ts`. Required: this guards "the game must never feel like a trap".
     - **Property 8: The player can never get stuck**
     - **Validates: Requirements 6.4**
     - **Check:** `npx vitest run tests/property/game/reducer-never-stuck.test.ts`
 
-  - [ ]* 5.8 Write property test for sunrise ordering
+  - [x]* 5.8 Write property test for sunrise ordering
     - File: `tests/property/game/reducer-sunrise.test.ts`
     - **Property 9: Sunrise ordering is enforced**
     - **Validates: Requirements 6.8, 19.6, 19.7**

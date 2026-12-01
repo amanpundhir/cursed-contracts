@@ -24,7 +24,7 @@ After any code change, run the relevant tests before saying the work is done:
 
 ```bash
 npx vitest run          # unit and property-based tests
-npx playwright test     # end-to-end tests (requires dev server running)
+npx playwright test     # end-to-end tests (starts its own dev server on port 3100 with the mock AI)
 ```
 
 **Never claim something works without running it.** If a test fails, fix it before moving on.

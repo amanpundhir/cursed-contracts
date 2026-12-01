@@ -66,7 +66,8 @@ npm run dev
 # Run unit and property-based tests (single run, no watch)
 npx vitest run
 
-# Run end-to-end tests (requires the dev server to be running)
+# Run end-to-end tests (starts its own dev server on port 3100 with the mock AI;
+# `npm run dev` does NOT need to be running)
 npx playwright test
 
 # Production build

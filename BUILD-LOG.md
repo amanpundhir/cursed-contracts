@@ -479,3 +479,33 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - The "0 / 500" counter digits and "$600.00" render in a different-looking font. Cosmetic, for later.
 - The `api-analyze.test.ts` header counts 1 GET and 3 POSTs as 4 requests, which is on the safe side (only POSTs are rate-limited).
 **Spec summary:** `reckoning-and-flow` is complete. All 22 tasks are done, and the project is ready for the 3D game spec.
+## 2026-12-01 - Fine Print Manor spec: requirements, design and tasks
+**What I asked for:** Write the `fine-print-manor` spec (requirements, design, tasks) for the 3D haunted-house game that replaces the `/game` placeholder.
+**What you did:**
+- Requirements: drafted the requirements and got decisions D1 to D8 approved.
+- Design: checked peer dependencies with `npm info` before planning the install. `@react-three/fiber` 9.8.2 needs `react >=19 <19.4` (our React 19.3.0 fits); `@react-three/drei` 10.7.9; `@react-three/postprocessing` 3.2.2; `postprocessing` 6.39.6 needs `three <0.188`, so `three` and `@types/three` are pinned to 0.187.0. No `--legacy-peer-deps` or `--force` is needed.
+- Read the bundled Next 16 docs: `dynamic(..., { ssr: false })` is only allowed inside client components, and with `cacheComponents` Next keeps visited pages alive (hidden) inside React `<Activity>` instead of unmounting them.
+- Regenerated the spec's `specId`, which was a duplicate.
+- Chose to draw clause text with a 2D canvas wrapped in a `THREE.CanvasTexture` instead of drei `<Text>`, so the game never fetches fonts or emoji glyphs from a CDN.
+- Tasks: wrote the task list, starting with installing the 3D packages.
+**Kiro features used:** Spec workflow (requirements-first); steering docs; sub-agents.
+**Anything surprising:**
+- The new spec's `.config` had the same `specId` as `reckoning-and-flow`, because it was copied from there.
+- drei `<Text>` uses troika, which downloads a default font and fallback emoji glyphs from a public CDN. That would break the "no requests to other origins" rule.
+- With `cacheComponents`, Next's `<Activity>` keeps `/game` mounted in the background after you leave it, so the 3D scene must pause and clean up when hidden.
+- `playwright.config.ts` already starts its own dev server on port 3100 with the mock AI (`reuseExistingServer: false`), which contradicted the "requires the dev server to be running" note in `tech.md` and `workflow.md`. Both notes are now fixed.
+## 2026-12-01 - Fine Print Manor Batch 1 (tasks 1–5): 3D packages + pure game logic
+**What I asked for:** Build tasks 1 to 5 of the `fine-print-manor` spec: install the 3D packages, then all the pure game logic (text helpers, finding lookup, time budget, clause layout and the playthrough state machine), each with unit and property-based tests.
+**What you did:**
+- Task 1: installed `three` 0.187.0, `@react-three/fiber` 9.8.2, `@react-three/drei` 10.7.9, `@react-three/postprocessing` 3.2.2, `postprocessing` 6.39.6 and `@types/three` 0.187.0 (dev), with no `--legacy-peer-deps` or `--force`. React stays at 19.3.0. `npm ls` shows one extra copy, `three@0.170.0`, nested under `stats-gl` (pulled in by drei); the game never uses `stats-gl`.
+- Tasks 2 to 4: pure helpers in `src/game/logic/`: `buildOpeningLine` ("Someone" for an empty name), `buildExitLine`, `rewriteNumberToIndex`, `severityGlow` / `isPulsing` / `KILLER_PULSE_HZ`, `flickerSchedule` (at most 1 s and 3 flashes, empty under reduced scares), `findFindingIndex` (smallest index whose `startIndex`, `endIndex` and `quote` all match, never object identity, so it survives the session JSON round trip), `scriptedTime` with `TIME_CAP_SEC = 180` and `PART_BUDGET`, and `layoutClauseLines` / `overflowNote` / `WALL_QUOTE_MAX_CHARS = 240`.
+- Task 5: the playthrough state machine in `src/game/state/` (`playthrough.ts`, `actions.ts`, `reducer.ts`). The reducer is pure and returns the same object when an action doesn't apply, so the game can tell "nothing happened" and skip session writes. It allows one choice per room with an in-range rewrite, sends the player to the Exit once every room is finished or skipped, accepts "Leave house early" at every haunted-house beat before the Exit, and enforces the sunrise order (curtains first, coffee optional, approve only at the computer). `tick` advances the play clock, `timeCapReached(state)` turns true at 180 s and never ends the run, and the `ended` flag makes ending idempotent. The state also keeps `playClockSec` and each boss's rewrite count (`rewriteCounts`), because the reducer only receives the state and the action.
+- New generators in `tests/property/arbitraries/game.ts`: mixed levels (both paths, 0 to 4 rooms, zero-room haunted houses), random action sequences that include invalid values, and "purposeful" runs that visit rooms, because purely random sequences almost never resolved every room.
+- Final checks: `npx tsc --noEmit` exit 0; `npx vitest run tests/unit/game tests/property/game` 22 files, 59 tests; full `npx vitest run` exit 0 with 71 files and 846 tests.
+**Kiro features used:** Spec task execution; parallel sub-agents for tasks 2 to 4; property-based tests (Properties 1 to 15) with PBT status tracking.
+**Anything surprising:**
+- The shared level generators give every finding a unique quote, so they never tested "same quote at a different position". A separate colliding-findings generator (`tests/property/game/findingArbitraries.ts`) was added for the finding-lookup properties.
+- A truncated wall quote is 241 characters long: the first 240 characters plus "…".
+- Property 7 ("all rooms resolved means the Exit") is automatically true at the Arrival of a level with zero rooms. The test allows that one state and checks it is the only exception. With zero rooms, leaving the Arrival goes straight to the Exit, because the hallway has no doors.
+- The Madame Clause Property 19 flake (seed -1165273013, path "93:475") showed up once in an earlier run and didn't recur in this batch.
+- The Playwright notes in `tech.md` and `workflow.md` were corrected: Playwright starts its own dev server on port 3100 with the mock AI.
