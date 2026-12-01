@@ -349,3 +349,15 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - `tsx` resolved the `@/` path alias in `src/level/` without extra setup, so the script imports `generateLevel` directly.
 - Once the new tests were in, `tsc` flagged one of them: the `documentType` value in `prebuild-levels.test.ts` was `"Terms of Service"` instead of `"terms-of-service"`, hidden by an `as AnalysisResult` cast. I fixed the value and removed the cast.
 - The test count went from 313 to 369.
+## 2026-12-01 - Reckoning and flow spec: requirements, design, tasks (no code yet)
+**What I asked for:** Write the full `reckoning-and-flow` spec (requirements, design, tasks) for the web app around the 3D game: session state, sample loader, Landing, Summoning, Choice, Lures, a `/game` placeholder, The Reckoning, Madame Clause and tests. Stop before any app code so I can review.
+**What you did:**
+- Read the steering docs, design brief sections 3, 4, 6, 8 and 13, the two earlier specs, the existing code and tests, and the Next.js 16.4 docs bundled in `node_modules` (Cache Components, server/client components, fonts, route handlers).
+- Wrote `requirements.md`, `design.md` and `tasks.md` under `.kiro/specs/reckoning-and-flow/`. All three pass the spec format check.
+- The design lists decisions D1 to D13, each with a recommendation, for me to review before building.
+**Kiro features used:** Spec workflow (requirements-first), steering docs, sub-agents for each spec phase, spec format validation.
+**Anything surprising:**
+- The current `/` page is the dev test page, so its e2e test has to move to the new Landing page early in the task list to keep every step passing.
+- Turbopack has no built-in `.txt` loader. The plan starts with a short spike to prove `?raw` imports work in dev, `npm run build` and Vitest before anything depends on them.
+- No React testing library is installed. To avoid a new dependency, logic goes in pure helpers tested with Vitest, and rendered pages are tested with Playwright.
+- With Cache Components, Next.js keeps the previous page mounted but hidden, so the session store has to notify pages of changes and e2e locators must skip hidden elements.
