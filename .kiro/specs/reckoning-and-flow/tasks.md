@@ -268,26 +268,26 @@ After each working step, stop and commit with the suggested conventional-commit 
 - [x] 12. Checkpoint: onboarding flow complete
   - Run `npx vitest run`, `npx playwright test`, `npm run lint` and `npm run build`; all must pass, and the build must prerender every page without touching `sessionStorage`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Span_Splitter
-  - [ ] 13.1 Implement `src/reckoning/spans.ts`
+- [x] 13. Span_Splitter
+  - [x] 13.1 Implement `src/reckoning/spans.ts`
     - Export `Segment`, `isPlaced`, `splitSpans`, `dominantIndex`, `firstSegmentByFinding` and `segmentLabel` following the algorithm in design §10 (cuts, covering sets, merge of equal neighbours)
     - Read `startIndex` and `endIndex` defensively as `unknown`; never throw; never mutate the input
     - Import only from `@/lib/types` and `@/lib/monsters`
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(reckoning): add pure span splitter for the glowing document`
     - _Requirements: 15.2, 15.3, 15.5, 15.8, 15.9, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.10, 16.11_
-  - [ ] 13.2 Write `tests/unit/reckoning/spans.test.ts`
+  - [x] 13.2 Write `tests/unit/reckoning/spans.test.ts`
     - No Findings, one Finding, adjacent, overlapping, nested, identical spans, a Finding at the very start, at the very end, and Unplaced_Findings (negative, reversed, empty, beyond the end, `1.5`, `NaN`, missing)
     - Empty text returns `[]`
     - `dominantIndex` picks the highest severity with the lowest index on ties; `segmentLabel` lists every covering monster and severity and mentions a perched ghost when asked
     - Runnable check: `npx vitest run tests/unit/reckoning/spans.test.ts`
     - Commit: `test(reckoning): add span splitter unit tests`
     - _Requirements: 15.2, 15.8, 16.1, 16.6, 16.7, 16.8, 16.11, 30.1_
-  - [ ] 13.3 Add span generators to `tests/property/arbitraries/reckoning.ts`
+  - [x] 13.3 Add span generators to `tests/property/arbitraries/reckoning.ts`
     - `arbSpanCase`: text of 0 to 300 characters (newlines, spaces, non-ASCII) and 0 to 25 Findings with a weighted mix of random, identical, adjacent, nested, overlapping and invalid spans, as in the design's Testing Strategy
     - Runnable check: `npx tsc --noEmit` exits 0
     - _Requirements: 31.1, 31.2_
-  - [ ] 13.4 Write span property tests in `tests/property/spans.test.ts`
+  - [x] 13.4 Write span property tests in `tests/property/spans.test.ts`
     - **Property 1: Span tiling**
     - **Validates: Requirements 16.1, 16.2, 16.3, 16.10, 16.11, 15.1, 31.2, 31.3**
     - **Property 2: Exact coverage**
@@ -297,58 +297,58 @@ After each working step, stop and commit with the suggested conventional-commit 
     - `{ numRuns: 100 }` at least; tag each test with its property number
     - Runnable check: `npx vitest run tests/property/spans.test.ts`
     - Commit: `test(reckoning): add span splitter property tests`
-  - [ ]* 13.5 Write the dominant-finding property test in `tests/property/spans.test.ts`
+  - [x]* 13.5 Write the dominant-finding property test in `tests/property/spans.test.ts`
     - **Property 4: Dominant finding and segment label**
     - **Validates: Requirements 15.2, 15.3, 15.8**
     - Runnable check: `npx vitest run tests/property/spans.test.ts`
 
-- [ ] 14. Playthrough summary and curse-list filter
-  - [ ] 14.1 Implement `src/reckoning/summary.ts` and `src/reckoning/filter.ts`
+- [x] 14. Playthrough summary and curse-list filter
+  - [x] 14.1 Implement `src/reckoning/summary.ts` and `src/reckoning/filter.ts`
     - `playthroughSummary(level, playedGame, banishedChoices, ignoredIndices)` returns null unless played and haunted-house; counts only Real_Findings; singular only when a count is 1
     - `filterOptions(findings)` and `filterIndexes(findings, filter)` as in design §10 (Curse_List)
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(reckoning): add playthrough summary and curse filter helpers`
     - _Requirements: 14.2, 14.3, 18.2, 18.3, 19.5_
-  - [ ] 14.2 Write `tests/unit/reckoning/summary.test.ts`
+  - [x] 14.2 Write `tests/unit/reckoning/summary.test.ts`
     - Counts 0 ("You banished 0 ghosts. 0 still follow you."), 1 ("1 ghost", "1 still follows you") and 3; not played returns null; sunrise returns null; choices on an Easter_Egg_Finding are not counted
     - Filter examples: options keep `MONSTER_TYPES` order and include only present types; filtering keeps `allFindings` order
     - Runnable check: `npx vitest run tests/unit/reckoning/summary.test.ts`
     - Commit: `test(reckoning): add summary and filter unit tests`
     - _Requirements: 14.2, 14.3, 18.2, 18.3, 19.5, 30.7_
-  - [ ]* 14.3 Write summary and filter property tests in `tests/property/reckoning-text.test.ts`
+  - [x]* 14.3 Write summary and filter property tests in `tests/property/reckoning-text.test.ts`
     - **Property 10: Playthrough summary**
     - **Validates: Requirements 14.2, 14.3, 19.5**
     - **Property 11: Curse list filter**
     - **Validates: Requirements 18.2, 18.3**
     - Runnable check: `npx vitest run tests/property/reckoning-text.test.ts`
 
-- [ ] 15. Exorcism Kit builders
-  - [ ] 15.1 Implement `src/reckoning/kit.ts`
+- [x] 15. Exorcism Kit builders
+  - [x] 15.1 Implement `src/reckoning/kit.ts`
     - Export `KitItem`, `buildKitItems`, `formatRewriteList`, `buildNegotiationEmail`, `buildChecklist`, `formatChecklist` and `collapseWhitespace` with the exact wording in design §10 (Exorcism_Kit)
     - Blank title → "the agreement"; blank or whitespace `otherPartyName` → "Dear Sir or Madam,"; ends with "[Your name]"; no dates, no randomness, fixed order; no horror words in the template
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(reckoning): add exorcism kit text builders`
     - _Requirements: 19.5, 20.1, 20.4, 20.5, 20.6, 20.10, 20.11_
-  - [ ] 15.2 Write `tests/unit/reckoning/kit.test.ts`
+  - [x] 15.2 Write `tests/unit/reckoning/kit.test.ts`
     - Email greeting with and without `otherPartyName`, the subject line with and without a title, numbered items in `allFindings` order, the "[Your name]" placeholder, Easter_Egg_Findings left out, an empty kit
     - Checklist: 3 items with no Curse or Killer findings, one extra item per type with a Curse or Killer Real_Finding in `MONSTER_TYPES` order, never more than 8
     - Tone: with neutral quotes and rewrites, the email contains none of curse, ghost, haunt, monster, vampire, zombie, phantom, mummy, werewolf, killer, banish, exorcism, spirit, spooky (case-insensitive)
     - Runnable check: `npx vitest run tests/unit/reckoning/kit.test.ts`
     - Commit: `test(reckoning): add exorcism kit email and checklist tests`
     - _Requirements: 20.1, 20.4, 20.5, 20.6, 20.11, 30.2, 30.3_
-  - [ ] 15.3 Write the negotiation-email property test in `tests/property/reckoning-text.test.ts`
+  - [x] 15.3 Write the negotiation-email property test in `tests/property/reckoning-text.test.ts`
     - **Property 13: Negotiation email**
     - **Validates: Requirements 20.4, 20.5, 20.10, 31.9**
     - Runnable check: `npx vitest run tests/property/reckoning-text.test.ts`
     - Commit: `test(reckoning): add negotiation email property test`
-  - [ ]* 15.4 Write kit-item and checklist property tests in `tests/property/reckoning-text.test.ts`
+  - [x]* 15.4 Write kit-item and checklist property tests in `tests/property/reckoning-text.test.ts`
     - **Property 12: Kit items**
     - **Validates: Requirements 20.1, 19.5**
     - **Property 14: Checklist**
     - **Validates: Requirements 20.6**
     - Runnable check: `npx vitest run tests/property/reckoning-text.test.ts`
 
-- [ ] 16. Checkpoint: Reckoning helpers complete
+- [x] 16. Checkpoint: Reckoning helpers complete
   - Run `npx vitest run` and `npx tsc --noEmit`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 17. The Reckoning page and components

@@ -11,6 +11,26 @@
     "6.3 Write the play-time property test in `tests/property/reckoning-text.test.ts`": {
       "status": "passed",
       "lastRunTimestamp": 1796118555527
+    },
+    "13.4 Write span property tests in `tests/property/spans.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796121497040
+    },
+    "14.3 Write summary and filter property tests in `tests/property/reckoning-text.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796121517826
+    },
+    "13.5 Write the dominant-finding property test in `tests/property/spans.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796121612626
+    },
+    "15.3 Write the negotiation-email property test in `tests/property/reckoning-text.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796121640102
+    },
+    "15.4 Write kit-item and checklist property tests in `tests/property/reckoning-text.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796121731032
     }
   },
   "executionHistory": {
@@ -444,6 +464,183 @@
         "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
         "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
         "timestamp": 1796120651612
+      }
+    ],
+    "13.1 Implement `src/reckoning/spans.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121071489
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121209063
+      }
+    ],
+    "14.1 Implement `src/reckoning/summary.ts` and `src/reckoning/filter.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121071622
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121210028
+      }
+    ],
+    "15.1 Implement `src/reckoning/kit.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121072201
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121210655
+      }
+    ],
+    "13.2 Write `tests/unit/reckoning/spans.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121216582
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121413360
+      }
+    ],
+    "13.3 Add span generators to `tests/property/arbitraries/reckoning.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121217539
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121414332
+      }
+    ],
+    "14.2 Write `tests/unit/reckoning/summary.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121218979
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121415801
+      }
+    ],
+    "15.2 Write `tests/unit/reckoning/kit.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121219709
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121416227
+      }
+    ],
+    "14. Playthrough summary and curse-list filter": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121415847
+      }
+    ],
+    "13.4 Write span property tests in `tests/property/spans.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121422992
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121535633
+      }
+    ],
+    "14.3 Write summary and filter property tests in `tests/property/reckoning-text.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121423296
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121536620
+      }
+    ],
+    "13. Span_Splitter": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121535687
+      }
+    ],
+    "13.5 Write the dominant-finding property test in `tests/property/spans.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121538161
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121658105
+      }
+    ],
+    "15.3 Write the negotiation-email property test in `tests/property/reckoning-text.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121539061
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121659099
+      }
+    ],
+    "15. Exorcism Kit builders": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121659142
+      }
+    ],
+    "15.4 Write kit-item and checklist property tests in `tests/property/reckoning-text.test.ts`": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121660184
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121747488
+      }
+    ],
+    "16. Checkpoint: Reckoning helpers complete": [
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121748022
+      },
+      {
+        "executionId": "bc9a933d-decb-488b-8bec-d7c70f2fcdbd",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796121879725
       }
     ]
   }

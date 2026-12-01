@@ -543,7 +543,7 @@ Every `page.tsx` is a Server Component with no data access, so `next build` prer
 - haunted-house: "N rooms, M ghosts", where M counts Real_Findings in `allFindings`, then one line per room with icon and monster name in its colour.
 - sunrise: "The house seems quiet… suspiciously quiet."
 - `formatPlayTime(level.estimatedDurationSec)`.
-- Buttons: "Enter the house… if you dare" (`router.push("/game")`) and "Just show me the results" (grey, smaller, with a 😢 and "sad" styling; `router.push("/lures")`).
+- Buttons: "Enter the house… if you dare" (`router.push("/game")`) and "Just show me the results" (same size as the enter button, grey, with a 😢 and "sad" styling; `router.push("/lures")`).
 
 `formatPlayTime(sec)`: round to an integer and clamp at 0, then `m = floor(sec / 60)`, `s = sec % 60`. Output "about {m} min {s} sec", "about {m} min" when `s = 0`, or "about {s} sec" when `m = 0`. Examples: 90 → "about 1 min 30 sec", 105 → "about 1 min 45 sec", 135 → "about 2 min 15 sec", 180 → "about 3 min".
 

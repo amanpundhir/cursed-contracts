@@ -415,3 +415,22 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - The Windows emoji font draws 👻 as a cheeky winking ghost, and 😢 looks flushed rather than sad. Neither fits the "sad little ghost" in Requirement 10.1.
 - The Choice button labels wrap onto two lines at 1280 px wide.
 - The Lures pages leave a lot of empty space below the content.
+## 2026-12-01 - Reckoning and flow spec: Reckoning helpers (tasks 13-16)
+**What I asked for:** Settle the open wording question about the Choice page's results button, then build tasks 13 to 15 of the `reckoning-and-flow` spec: the pure helpers behind The Reckoning (span splitter, playthrough summary, curse-list filter, Exorcism Kit text), with unit and property tests. Finish with the task 16 checkpoint.
+**What you did:**
+- `design.md` §9 now says the "Just show me the results" button is "the same size as the enter button, grey" instead of "grey, smaller", matching what was built in the last batch.
+- `src/reckoning/spans.ts`: splits the document text at every start and end of a placed finding ("cuts"), works out which findings cover each piece (the "covering set"), then merges neighbouring pieces with the same covering set. `isPlaced` reads `startIndex` and `endIndex` as `unknown`, so bad values (negative, reversed, `1.5`, `NaN`, missing) never throw and the finding is treated as unplaced. `dominantIndex([])` returns -1. Segment labels quote at most 80 characters with no "…" added after the cut.
+- `src/reckoning/summary.ts`: "N still follow you" counts only `ignoredIndices` (Requirement 14.2, design decision D8). A finding the player never decided on counts in neither number. Easter-egg choices are not counted.
+- `src/reckoning/filter.ts`: filter options are "all" plus each present type in `MONSTER_TYPES` order. Because `MONSTER_TYPES` includes `"easter-egg"`, SpectreSocial gets an "easter-egg" filter option. Task 17.4 must label it 😉 "Easter egg".
+- `src/reckoning/kit.ts`: kit items, rewrite list, negotiation email and checklist. A blank title gives "Thank you for sending the agreement." (the template's "the" is dropped so it never reads "the the"). The checklist is formatted as "[ ] item" lines.
+- All four files import only from `@/lib/` (the one-connection rule).
+- Unit tests: `tests/unit/reckoning/spans.test.ts` (36 tests, including a scan of `src/reckoning` that fails if any file imports from outside `@/lib/`), `summary.test.ts` (16) and `kit.test.ts` (27).
+- Generators in `tests/property/arbitraries/reckoning.ts`: `arbSpanCase`, `arbSummaryCase`, `arbEmailCase`, `arbKitCase`. A 2,000-case sample of `arbSpanCase` gave about 60% in-range spans and about 11% empty texts, with nested, identical, adjacent and crossing span pairs all well represented.
+- Property tests: Properties 1 to 4 in `tests/property/spans.test.ts` and Properties 10 to 14 in `tests/property/reckoning-text.test.ts` (next to the existing Property 9), 200 runs each. No property found a bug.
+- Final checks: `npx vitest run` exit 0 (41 files, 597 tests, up from 505); `npx tsc --noEmit` exit 0; `npm run lint` exit 0. `tsconfig.json` was unchanged. Nothing was listening on ports 3000 or 3100. No screenshot, because nothing visual was built.
+**Kiro features used:** Spec workflow; steering docs; the orchestrator running up to 4 sub-agents in parallel on separate files; property-based testing with fast-check and PBT status tracking.
+**Anything surprising:**
+- fast-check's default size settings kept generated texts at 20 characters or fewer, so `arbSpanCase` mixes short texts with full-length (up to 300 character) ones.
+- Property 13 (negotiation email) checks that easter-egg rewrites are left out by looking only at the numbered item lines. Short random rewrites such as "a" can appear anywhere in an email, so searching the whole text gave false failures.
+- The parallel sub-agents all needed the shared generators file, so edits to it had to be coordinated wave by wave.
+- The checkpoint found the two Property 9 tests were tagged only by the file header; inline tags were added so every property test is tagged.
