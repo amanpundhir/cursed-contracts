@@ -25,8 +25,8 @@ After each working step, stop and commit with the suggested conventional-commit 
 
 ## Tasks
 
-- [ ] 1. Spike: prove sample text bundling (Decision D1)
-  - [ ] 1.1 Add the `?raw` text import rule
+- [x] 1. Spike: prove sample text bundling (Decision D1)
+  - [x] 1.1 Add the `?raw` text import rule
     - Read `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/turbopack.md` ("Module types") first
     - In `next.config.ts`, add `"*.txt": { condition: { query: "?raw" }, type: "text" }` to `turbopack.rules`; keep the existing `*.css` rule, `cacheComponents: true` and `partialPrefetching: true`
     - Create `src/lib/raw-imports.d.ts` with `declare module "*.txt?raw" { const text: string; export default text; }`
@@ -36,35 +36,35 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0 with the probe in place; `npx tsc --noEmit` exits 0 after the revert
     - Commit: `build(next): add turbopack ?raw rule for sample contract text`
     - _Requirements: 4.3, 4.7, 29.1_
-  - [ ] 1.2 Write `tests/unit/lib/raw-import.test.ts`
+  - [x] 1.2 Write `tests/unit/lib/raw-import.test.ts`
     - Import `@/samples/hollow-pines/contract.txt?raw` and assert it equals `fs.readFileSync("src/samples/hollow-pines/contract.txt", "utf8")`
     - This proves Vite's built-in `?raw` works in Vitest with the project's path alias
     - Runnable check: `npx vitest run tests/unit/lib/raw-import.test.ts`
     - Commit: `test(samples): prove ?raw text import works in vitest`
     - _Requirements: 4.3, 4.6_
 
-- [ ] 2. Shared types, constants and schemas
-  - [ ] 2.1 Add shared types and constants
+- [x] 2. Shared types, constants and schemas
+  - [x] 2.1 Add shared types and constants
     - In `src/lib/types.ts`, add `SAMPLE_SLUGS`, `SampleSlug`, `MadameMessage`, `MadameFindingSummary`, `MadameRequestBody` and `MadameReply` exactly as in design §1
     - In `src/lib/constants.ts`, add `PRIVACY_NOTICE`, `RECKONING_DISCLAIMER`, `DISCLAIMER_LINE` and the `MADAME_*` limits from design §2; keep the module free of browser-only and server-only imports
     - Runnable check: `npx tsc --noEmit` exits 0 and `npx vitest run` still passes (existing `types.test.ts` included)
     - Commit: `feat(types): add sample slugs and Madame Clause request and reply types`
     - _Requirements: 1.1, 4.1, 21.4, 22.1, 22.5, 24.5, 24.6, 28.5_
-  - [ ] 2.2 Implement `src/lib/schemas.ts`
+  - [x] 2.2 Implement `src/lib/schemas.ts`
     - Export `FindingSchema`, `LevelDescriptionSchema` and `AnalyzeResponseSchema` with zod, using `MONSTER_TYPES`, `SEVERITIES` and `DOCUMENT_TYPES` from `types.ts`
     - Rules from design §4: `rewrites` 2 or 3 strings, `curseScore` integer 0..100, `estimatedDurationSec` integer 0..180, at most 4 `rooms`, at most 25 `allFindings`
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(lib): add zod schemas for Finding, LevelDescription and analyze response`
     - _Requirements: 2.1, 8.6_
-  - [ ] 2.3 Write `tests/unit/lib/schemas.test.ts`
+  - [x] 2.3 Write `tests/unit/lib/schemas.test.ts`
     - Each of the five `src/samples/{slug}/level.json` files passes `LevelDescriptionSchema`
     - A Level with an unknown `monsterType`, a bad `severity`, 1 or 4 `rewrites`, `curseScore` 101 or 3.5, or 5 rooms fails
     - `AnalyzeResponseSchema` accepts the body shape in `tests/e2e/fixtures/analyze-mock.json` wrapped as the route returns it, and rejects a body without `result`
     - Runnable check: `npx vitest run tests/unit/lib/schemas.test.ts`
     - _Requirements: 2.1, 8.6_
 
-- [ ] 3. Session_Store
-  - [ ] 3.1 Implement `src/lib/session.ts`
+- [x] 3. Session_Store
+  - [x] 3.1 Implement `src/lib/session.ts`
     - Export `SESSION_KEY`, `SESSION_VERSION`, `Preferences`, `SessionState`, `SessionStatus`, `sessionStatus()`, `parseStoredSession()`, the pure reducers, `StorageLike`, `SessionStoreDeps`, `SessionStore`, `createSessionStore()`, `getSessionStore()` and `resetSessionStoreForTests()` as in design §3
     - Validation and index clean-up in `parseStoredSession` follow design §3 steps 1–5 (banish wins over ignore; `contractText` capped at `MAX_EXTRACTED_BYTES`)
     - Lazy read on first `getSnapshot()`, write-through with one `warn` on a failed `setItem`, synchronous listener notification, same object returned when nothing changes
@@ -73,7 +73,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(session): add sessionStorage-backed session store with pure reducers`
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 26.2_
-  - [ ] 3.2 Write `tests/unit/lib/session.test.ts`
+  - [x] 3.2 Write `tests/unit/lib/session.test.ts`
     - Use an in-memory `StorageLike` double; never touch a real `sessionStorage`
     - Default Preferences with `prefersReducedMotion` returning true and false
     - Only `SESSION_KEY` is written; the stored JSON has `version: 1`
@@ -85,12 +85,12 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npx vitest run tests/unit/lib/session.test.ts`
     - Commit: `test(session): add session store unit tests`
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 2.2, 2.3, 2.4, 2.5, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8, 30.4_
-  - [ ] 3.3 Create `tests/property/arbitraries/reckoning.ts` with session generators
+  - [x] 3.3 Create `tests/property/arbitraries/reckoning.ts` with session generators
     - `arbSessionState`: `arbLevelDescription` from `tests/property/arbitraries/level.ts` or null, then disjoint valid `banishedChoices` and `ignoredIndices` drawn from its indexes, plus random Preferences
     - `arbActions`: 0 to 40 `recordBanish` / `recordLetItBe` / `clearChoice` calls mixing valid indexes with negative, too-large, non-integer, `NaN` and bad rewrite indexes
     - Runnable check: `npx tsc --noEmit` exits 0
     - _Requirements: 31.1, 31.7, 31.8_
-  - [ ] 3.4 Write session property tests in `tests/property/session.test.ts`
+  - [x] 3.4 Write session property tests in `tests/property/session.test.ts`
     - **Property 5: Session round trip**
     - **Validates: Requirements 2.6, 31.8**
     - **Property 7: Choice actions match a simple model**
@@ -98,27 +98,27 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Tag each test `// Feature: reckoning-and-flow, Property N: <title>`; `{ numRuns: 100 }` at least
     - Runnable check: `npx vitest run tests/property/session.test.ts`
     - Commit: `test(session): add round-trip and choice-model property tests`
-  - [ ]* 3.5 Write extra session property tests in `tests/property/session.test.ts`
+  - [x]* 3.5 Write extra session property tests in `tests/property/session.test.ts`
     - **Property 6: Damaged stored data never breaks the session**
     - **Validates: Requirements 2.1, 2.2, 2.3, 2.4**
     - **Property 8: Starting, clearing and preferences**
     - **Validates: Requirements 1.5, 2.7, 3.8**
     - Runnable check: `npx vitest run tests/property/session.test.ts`
-  - [ ] 3.6 Implement `src/lib/useSession.ts`
+  - [x] 3.6 Implement `src/lib/useSession.ts`
     - Add `"use client"`; export `useSessionState()` (`useSyncExternalStore(store.subscribe, store.getSnapshot, () => null)`) and `useSessionActions()` (stable action functions) as in design §3 and Decision D2
     - Runnable check: `npx tsc --noEmit` exits 0 and `npm run lint` reports no errors
     - Commit: `feat(session): add useSessionState and useSessionActions hooks`
     - _Requirements: 1.6, 12.4, 29.2, 29.3_
 
-- [ ] 4. Sample_Loader
-  - [ ] 4.1 Implement `src/lib/samples.ts`
+- [x] 4. Sample_Loader
+  - [x] 4.1 Implement `src/lib/samples.ts`
     - Static imports of each `contract.txt?raw` and `level.json`; cast each level with `as unknown as LevelDescription` and a comment explaining that JSON imports widen enum strings
     - Export `SAMPLE_SLUGS`, `SampleSlug`, `Sample`, `SAMPLES` (in `SAMPLE_SLUGS` order) and `getSample(slug)`, with the display names and teasers from design §5
     - No `fs`, no `fetch`, no import from `src/analysis/` or any API route
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(samples): add bundled sample loader`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 26.5_
-  - [ ] 4.2 Write `tests/unit/lib/samples.test.ts`
+  - [x] 4.2 Write `tests/unit/lib/samples.test.ts`
     - Slug order is exactly `hollow-pines`, `bloodbank-fitness`, `spectresocial`, `graveyard-shift`, `sunny-side`, and equals `SAMPLE_SLUGS` in `scripts/prebuild-lib.ts`
     - Each sample's `contractText` equals its `contract.txt` read with `fs`; each `level` deep-equals its parsed `level.json` and passes `LevelDescriptionSchema`
     - Each sample has a non-empty display name and teaser
@@ -127,7 +127,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Commit: `test(samples): verify bundled samples match their files`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 30.10_
 
-- [ ] 5. Checkpoint: data layer complete
+- [x] 5. Checkpoint: data layer complete
   - Run `npx vitest run`, `npx tsc --noEmit`, `npm run lint` and `npm run build`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Theme, fonts, layout and shared page components

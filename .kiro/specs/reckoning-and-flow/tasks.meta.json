@@ -1,0 +1,205 @@
+{
+  "pbtResults": {
+    "3.4 Write session property tests in `tests/property/session.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796115801772
+    },
+    "3.5 Write extra session property tests in `tests/property/session.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796116048612
+    }
+  },
+  "executionHistory": {
+    "1.1 Add the `?raw` text import rule": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114615076
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114767540
+      }
+    ],
+    "1.2 Write `tests/unit/lib/raw-import.test.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114771489
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114830884
+      }
+    ],
+    "1. Spike: prove sample text bundling (Decision D1)": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114831001
+      }
+    ],
+    "2.1 Add shared types and constants": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114834799
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114895155
+      }
+    ],
+    "2.2 Implement `src/lib/schemas.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796114898953
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115008380
+      }
+    ],
+    "2.3 Write `tests/unit/lib/schemas.test.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115008887
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115099147
+      }
+    ],
+    "2. Shared types, constants and schemas": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115099281
+      }
+    ],
+    "3.1 Implement `src/lib/session.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115099746
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115311639
+      }
+    ],
+    "3.2 Write `tests/unit/lib/session.test.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115311936
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115441268
+      }
+    ],
+    "3.3 Create `tests/property/arbitraries/reckoning.ts` with session generators": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115441787
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115589553
+      }
+    ],
+    "3.6 Implement `src/lib/useSession.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115606661
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115700894
+      }
+    ],
+    "4.1 Implement `src/lib/samples.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115606944
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115701370
+      }
+    ],
+    "3.4 Write session property tests in `tests/property/session.test.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115707031
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115818338
+      }
+    ],
+    "4.2 Write `tests/unit/lib/samples.test.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115707577
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115818763
+      }
+    ],
+    "3. Session_Store": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115818423
+      }
+    ],
+    "4. Sample_Loader": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115818838
+      }
+    ],
+    "3.5 Write extra session property tests in `tests/property/session.test.ts`": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796115824197
+      },
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116072153
+      }
+    ],
+    "5. Checkpoint: data layer complete": [
+      {
+        "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116072723
+      }
+    ]
+  }
+}

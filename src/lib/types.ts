@@ -122,3 +122,52 @@ export interface LevelDescription {
   /** Integer, at most 180. */
   estimatedDurationSec: number;
 }
+
+// ── Samples ───────────────────────────────────────────────────────
+// scripts/prebuild-lib.ts keeps its own copy (it imports Node's fs, so
+// browser code must not import it); a unit test checks the lists match.
+
+export const SAMPLE_SLUGS = [
+  "hollow-pines",
+  "bloodbank-fitness",
+  "spectresocial",
+  "graveyard-shift",
+  "sunny-side",
+] as const;
+export type SampleSlug = (typeof SAMPLE_SLUGS)[number];
+
+// ── Madame Clause ─────────────────────────────────────────────────
+
+export interface MadameMessage {
+  role: "user" | "madame";
+  text: string;
+}
+
+export interface MadameFindingSummary {
+  quote: string;
+  monsterType: MonsterType;
+  severity: Severity;
+  explanation: string;
+}
+
+export interface MadameRequestBody {
+  documentText: string;
+  documentTitle: string;
+  otherPartyName: string;
+  /** At most 25, same order as level.allFindings. */
+  findings: MadameFindingSummary[];
+  /** 1..500 characters. */
+  question: string;
+  /** Index into findings. */
+  focusIndex?: number;
+  /** At most 10 entries, each at most 2,000 characters. */
+  history?: MadameMessage[];
+}
+
+export interface MadameReply {
+  answer: string;
+  /** At most 5, each found in documentText. */
+  quotes: string[];
+  /** At most 3. */
+  questionsForOtherParty: string[];
+}

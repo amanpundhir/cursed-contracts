@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      // `import text from "./file.txt?raw"` returns the file contents as a string.
+      // Used to bundle the sample contracts (see src/lib/samples.ts).
+      "*.txt": { condition: { query: "?raw" }, type: "text" },
     },
   },
 };
