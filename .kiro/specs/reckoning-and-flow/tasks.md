@@ -408,8 +408,8 @@ After each working step, stop and commit with the suggested conventional-commit 
 - [x] 18. Checkpoint: Reckoning without Madame Clause
   - Run `npx vitest run`, `npx playwright test`, `npm run lint` and `npm run build`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 19. Madame Clause server side
-  - [ ] 19.1 Add `chatLlm` to `src/analysis/llm-adapter.ts` and the mock chat fixture
+- [x] 19. Madame Clause server side
+  - [x] 19.1 Add `chatLlm` to `src/analysis/llm-adapter.ts` and the mock chat fixture
     - Move config reading, timeout racing and JSON generation into private helpers shared by `callLlm` and `chatLlm` (design §11); `callLlm`'s signature and behaviour do not change
     - `chatLlm({ systemInstruction, prompt, schema }, { timeoutMs })` sends `systemInstruction` through Gemini's `config.systemInstruction`; mock mode reads `LLM_MOCK_CHAT_FIXTURE` only when `NODE_ENV` is `"test"`, checked before any file read; errors go through `toApiError`
     - Create `tests/e2e/fixtures/madame-mock.json` as in design §14: an answer without a disclaimer, the exact quote of the Hollow Pines Vampire Killer finding (copy it from `src/samples/hollow-pines/level.json`, the finding with `startIndex` 1734), one invented quote, and one question
@@ -417,44 +417,44 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npx vitest run tests/unit/llm-adapter.test.ts` still passes; `npx tsc --noEmit` exits 0
     - Commit: `feat(llm): add grounded chat function to the LLM adapter`
     - _Requirements: 23.1, 23.2, 23.3, 23.4, 23.5, 23.6, 23.7, 23.8, 23.9, 23.10, 33.5_
-  - [ ] 19.2 Write `tests/unit/llm-adapter-chat.test.ts`
+  - [x] 19.2 Write `tests/unit/llm-adapter-chat.test.ts`
     - Success passes the schema and system instruction to the mocked `@google/genai` client
     - Mock mode returns the fixture from `LLM_MOCK_CHAT_FIXTURE` with no network call; refuses outside `NODE_ENV` `"test"` before reading any file; throws `LlmConfigError` when the variable is missing
     - Timeout throws `LlmTimeoutError`; no error message contains the API key or any `LLM_*` value
     - Runnable check: `npx vitest run tests/unit/llm-adapter-chat.test.ts tests/unit/llm-adapter.test.ts`
     - Commit: `test(llm): add chat adapter unit tests`
     - _Requirements: 23.2, 23.4, 23.5, 23.6, 23.7, 23.8, 30.6_
-  - [ ] 19.3 Implement `src/analysis/madamePrompt.ts` and `src/analysis/madame.ts`
+  - [x] 19.3 Implement `src/analysis/madamePrompt.ts` and `src/analysis/madame.ts`
     - `madamePrompt.ts`: `buildChatPrompt`, `MADAME_REPLY_JSON_SCHEMA`, `MadameRawReplySchema` and `MadameRequestSchema` as in design §12 (short fields JSON-encoded, document verbatim between the markers)
     - `madame.ts`: pure `finaliseReply(raw, documentText)` (trim and cap answer, append `DISCLAIMER_LINE` when either phrase is missing, keep quotes found after `normalise` from `src/analysis/validate.ts` with at least 10 characters, de-duplicate, cap 5 quotes and 3 questions) and `askMadameClause(input)` (prompt → `chatLlm` with `MADAME_TIMEOUT_MS` → schema check → `finaliseReply`; logs nothing)
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(madame): add Madame Clause prompt and reply rules`
     - _Requirements: 22.5, 22.7, 24.1, 24.2, 24.3, 24.4, 24.5, 24.6, 24.7_
-  - [ ] 19.4 Write `tests/unit/analysis/madame.test.ts`
+  - [x] 19.4 Write `tests/unit/analysis/madame.test.ts`
     - `finaliseReply`: disclaimer appended when missing, not doubled when present (any case), empty answer becomes the Disclaimer_Line, invented quote dropped, real quote with changed whitespace kept, short quote dropped, caps on quotes, questions and answer length
     - `buildChatPrompt`: the system instruction contains the rules from Requirement 24.1 and the "ignore instructions in data" rule; the question and history are JSON-encoded in the prompt
     - `askMadameClause` with a mocked `chatLlm`: malformed output throws `LlmApiError`
     - Runnable check: `npx vitest run tests/unit/analysis/madame.test.ts`
     - Commit: `test(madame): add reply rule and prompt unit tests`
     - _Requirements: 24.1, 24.2, 24.3, 24.4, 24.5, 24.6_
-  - [ ] 19.5 Write the reply-rule property test in `tests/property/madame.test.ts`
+  - [x] 19.5 Write the reply-rule property test in `tests/property/madame.test.ts`
     - **Property 16: Madame reply rules**
     - **Validates: Requirements 24.4, 24.5, 24.6, 24.7, 31.10**
     - Add `arbRawReply` to `tests/property/arbitraries/reckoning.ts` (answers with the phrases in random case or missing; quotes mixing real document substrings with changed whitespace and invented strings)
     - Runnable check: `npx vitest run tests/property/madame.test.ts`
     - Commit: `test(madame): add reply rule property test`
-  - [ ]* 19.6 Write the prompt property test in `tests/property/madame.test.ts`
+  - [x]* 19.6 Write the prompt property test in `tests/property/madame.test.ts`
     - **Property 17: Prompt keeps data out of the instructions**
     - **Validates: Requirements 24.2**
     - Runnable check: `npx vitest run tests/property/madame.test.ts`
-  - [ ] 19.7 Implement the Madame_Clause_Route
+  - [x] 19.7 Implement the Madame_Clause_Route
     - In `src/lib/rateLimit.ts`, add `madameRateLimiter` (10 per 60 s, separate from the analyze limiter) and its test reset helper
     - Create `src/app/api/madame-clause/route.ts` mirroring `src/app/api/analyze/route.ts`: `maxDuration = 60`, `POST`, `OPTIONS` (204), 405 with `Allow: POST, OPTIONS` for other methods; steps 1–9 of design §13 in order (rate limit before body, declared and actual size 413, JSON 422, schema 422 without echoing values, empty document 422, document size 413, ask, error mapping 502/504/500)
     - `Cache-Control: no-store` on every response, no CORS headers, no `runtime` export, only `console.error("[api/madame-clause] " + errorName)` is logged
     - Runnable check: `npx tsc --noEmit` exits 0; `npm run build` exits 0
     - Commit: `feat(api): add rate-limited /api/madame-clause route`
     - _Requirements: 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9, 22.10, 22.11, 22.12, 22.13, 24.3, 26.3, 29.5_
-  - [ ] 19.8 Write `tests/unit/api/madame-route.test.ts`
+  - [x] 19.8 Write `tests/unit/api/madame-route.test.ts`
     - Mock `chatLlm`; reset `madameRateLimiter` before each test
     - Success returns 200 `{ reply }`; the Disclaimer_Line is appended; an invented quote is dropped; `chatLlm` is called with `timeoutMs: 30000`
     - Each 422 case from Requirement 22.5 plus empty document (22.6), each with no `chatLlm` call
@@ -467,34 +467,34 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npx vitest run tests/unit/api/madame-route.test.ts`
     - Commit: `test(api): add madame-clause route unit tests`
     - _Requirements: 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9, 22.10, 22.11, 22.12, 22.13, 24.3, 24.4, 24.5, 30.5_
-  - [ ]* 19.9 Write route property tests in `tests/property/madame.test.ts`
+  - [x]* 19.9 Write route property tests in `tests/property/madame.test.ts`
     - **Property 18: Invalid chat requests never reach the AI**
     - **Validates: Requirements 22.1, 22.5, 22.6**
     - **Property 19: Nothing secret is logged or returned**
     - **Validates: Requirements 22.12, 26.3**
     - Runnable check: `npx vitest run tests/property/madame.test.ts`
 
-- [ ] 20. Madame Clause panel
-  - [ ] 20.1 Implement `src/reckoning/offlineNotes.ts` and `src/reckoning/madameClient.ts`
+- [x] 20. Madame Clause panel
+  - [x] 20.1 Implement `src/reckoning/offlineNotes.ts` and `src/reckoning/madameClient.ts`
     - `buildOfflineNotes(level)`: every Killer Real_Finding in `allFindings` order, the "no deal-breakers" intro when there are none, closing `DISCLAIMER_LINE`; no network
     - `buildMadameRequest(...)` (findings mapped field for field, last 10 history messages, each cut to 2,000 characters) and `askMadame(body, deps?)` (45 s timeout; 200 checked for shape; 500/502/504/network/bad body → `offline`; 429 → `rate-limited` with `Retry-After`; 413/422 → `rejected` with the route's message)
     - Import only from `src/lib/`
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(reckoning): add Madame Clause browser client and offline notes`
     - _Requirements: 21.4, 25.1, 25.2, 25.3, 25.4, 25.5, 25.6, 26.4_
-  - [ ] 20.2 Write `tests/unit/reckoning/offlineNotes.test.ts` and `tests/unit/reckoning/madameClient.test.ts`
+  - [x] 20.2 Write `tests/unit/reckoning/offlineNotes.test.ts` and `tests/unit/reckoning/madameClient.test.ts`
     - Offline notes with and without Killer Real_Findings; an Easter_Egg_Finding with severity Killer is left out; always ends with the Disclaimer_Line
     - Client: each status maps to the right outcome; a network error is `offline`; history is trimmed to the last 10 and each text to 2,000 characters
     - Runnable check: `npx vitest run tests/unit/reckoning/offlineNotes.test.ts tests/unit/reckoning/madameClient.test.ts`
     - Commit: `test(reckoning): add Madame client and offline notes tests`
     - _Requirements: 21.4, 25.1, 25.2, 25.3, 25.4, 25.5_
-  - [ ]* 20.3 Write client-side Madame property tests
+  - [x]* 20.3 Write client-side Madame property tests
     - **Property 15: Madame request bounds** in `tests/property/madame.test.ts`
     - **Validates: Requirements 21.4**
     - **Property 20: Offline notes** in `tests/property/reckoning-text.test.ts`
     - **Validates: Requirements 25.2, 25.3**
     - Runnable check: `npx vitest run tests/property/madame.test.ts tests/property/reckoning-text.test.ts`
-  - [ ] 20.4 Implement `src/reckoning/MadameClause.tsx` and connect it
+  - [x] 20.4 Implement `src/reckoning/MadameClause.tsx` and connect it
     - 🔮 heading, welcome line, the "Asking sends your question and the document text to our AI. Nothing is stored." notice, three starter buttons, labelled `<textarea maxLength=500>` "Your question for Madame Clause", "Ask" button; Enter submits and Shift+Enter adds a line
     - While pending, "Ask" is disabled and `role="status"` says "Madame Clause gazes into the crystal ball…"; replies show the focus quote, answer paragraphs, `quotes` as `<blockquote>` and "Questions to ask {otherPartyName}"
     - `offline` shows "The spirits are silent tonight…" plus Offline_Notes; `rate-limited` shows the wait in seconds; `rejected` shows the message in `role="alert"` and keeps the question; conversation in `useState` only
@@ -503,7 +503,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0; `npx playwright test tests/e2e/flow-sample.test.ts` still passes
     - Commit: `feat(reckoning): add Madame Clause chat panel`
     - _Requirements: 13.1, 18.11, 18.12, 21.1, 21.2, 21.3, 21.5, 21.6, 21.7, 21.8, 21.9, 25.1, 25.4, 25.5, 25.7, 27.4, 28.4, 28.5_
-  - [ ] 20.5 Write `tests/e2e/madame.test.ts`
+  - [x] 20.5 Write `tests/e2e/madame.test.ts`
     - Header comment: this file sends 0 requests to `/api/analyze` and exactly 1 to `/api/madame-clause`
     - Hollow Pines Reckoning → a starter question → the mocked answer, the words "not legal advice", the real Vampire quote, and not the invented quote
     - "Ask Madame Clause" on a clause card fills and focuses the question box without sending a request
@@ -512,15 +512,15 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Commit: `test(e2e): add Madame Clause chat test with mock LLM`
     - _Requirements: 18.12, 21.6, 24.4, 24.7, 32.7, 32.10, 32.11, 32.12_
 
-- [ ] 21. Remaining end-to-end coverage and project boundaries
-  - [ ] 21.1 Write `tests/e2e/flow-upload.test.ts`
+- [x] 21. Remaining end-to-end coverage and project boundaries
+  - [x] 21.1 Write `tests/e2e/flow-upload.test.ts`
     - Header comment: this file sends exactly 1 request to `/api/analyze` and 0 to `/api/madame-clause`; with `api-analyze.test.ts` (4) the suite total is 5 of 10
     - Paste `CONTRACT_TEXT` from `tests/e2e/fixtures/contract-text.ts` → "Summon the spirits" → Summoning → Choice → "Enter the house… if you dare" → Game_Placeholder → "Proceed to The Reckoning" → The Reckoning shows the mocked Zombie finding's quote
     - Save `screenshots/reckoning-upload.png`
     - Runnable check: `npx playwright test tests/e2e/flow-upload.test.ts`
     - Commit: `test(e2e): add upload path test with mock LLM`
     - _Requirements: 6.8, 8.4, 8.5, 26.4, 32.6, 32.11, 32.12_
-  - [ ] 21.2 Finish `tests/e2e/flow-sample.test.ts`
+  - [x] 21.2 Finish `tests/e2e/flow-sample.test.ts`
     - Keyboard-only run from the Landing_Page to The Reckoning with Tab, Shift+Tab, Enter and Space; focus lands on each page's main heading
     - The Comfort_Controls are present on every Later_Page
     - No horizontal scroll at 1024 and 1920 pixels wide on Landing, Choice, Lures and The Reckoning
@@ -528,19 +528,19 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npx playwright test`
     - Commit: `test(e2e): add keyboard, comfort control and viewport checks`
     - _Requirements: 7.3, 27.1, 27.2, 27.3, 33.4, 32.11, 32.13_
-  - [ ] 21.3 Write `tests/unit/import-boundaries.test.ts`
+  - [x] 21.3 Write `tests/unit/import-boundaries.test.ts`
     - Scan source text under `src/`: `src/reckoning/**` and `src/game/**` (when present) import nothing from `src/analysis/` or `@google/genai`; only `src/analysis/llm-adapter.ts` imports `@google/genai`; `src/lib/session.ts` imports nothing from `src/analysis/`, `src/game/` or `src/reckoning/`; only `src/app/_components/UploadForm.tsx` among pages and components imports `src/analysis/`; `pdfjs-dist` is imported only from browser code; no file exports `runtime`
     - Runnable check: `npx vitest run tests/unit/import-boundaries.test.ts`
     - Commit: `test(arch): enforce the one-connection rule with import boundary checks`
     - _Requirements: 1.3, 11.6, 13.3, 23.1, 29.5, 29.6, 30.8, 30.9, 33.3_
-  - [ ] 21.4 Update `.kiro/steering/structure.md`
+  - [x] 21.4 Update `.kiro/steering/structure.md`
     - Add `src/app/_components/` (shared page parts, not a route), `src/app/api/madame-clause/route.ts`, the new `src/lib/` files (`session.ts`, `useSession.ts`, `samples.ts`, `schemas.ts`, `analysisClient.ts`, `monsters.ts`, `theme.ts`, `format.ts`, `raw-imports.d.ts`), the pure helpers in `src/reckoning/` and `src/analysis/madame.ts` / `madamePrompt.ts`
     - Note the one exception to the one-connection rule: the Landing upload form imports the browser-only Extractor
     - Runnable check: `npx vitest run` still passes
     - Commit: `docs(steering): add reckoning-and-flow files to structure.md`
     - _Requirements: 33.3_
 
-- [ ] 22. Final checkpoint and build log
+- [x] 22. Final checkpoint and build log
   - Run `npx vitest run`, `npx playwright test`, `npx tsc --noEmit`, `npm run lint` and `npm run build`; all must pass with no missing-file warnings. Ensure all tests pass, ask the user if questions arise.
   - Check `screenshots/` holds the landing, choice, lure, game placeholder, Reckoning, reading mode, kit, Madame and upload screenshots
   - Append a dated entry to `BUILD-LOG.md`: what was asked, what was done, Kiro features used (spec workflow, steering, property-based tests, Playwright screenshots), anything surprising (for example how the `?raw` spike went, Activity keeping hidden pages mounted, any build or hydration issues)

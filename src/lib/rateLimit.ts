@@ -69,3 +69,15 @@ export const analyzeRateLimiter = createRateLimiter({ limit: 10, windowMs: 60_00
 export function resetAnalyzeRateLimiterForTests(): void {
   analyzeRateLimiter.reset();
 }
+
+/**
+ * Shared limiter for POST /api/madame-clause: 10 requests per 60 s per IP.
+ * Separate from the analyze limiter, so chatting never uses up analysis
+ * requests and vice versa (Requirement 22.2).
+ */
+export const madameRateLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
+
+/** Test helper: clears the shared Madame Clause limiter. */
+export function resetMadameRateLimiterForTests(): void {
+  madameRateLimiter.reset();
+}

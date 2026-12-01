@@ -1,7 +1,8 @@
 // Clause_Card of The Reckoning (design §10, Requirements 15.9, 18.4–18.10, 19.1–19.3).
 //
 // Header (always visible): monster icon and name (😉 "Easter egg" for the
-// joke clause), the Severity label, the quote in a <blockquote>, and a
+// joke clause), the Severity label (left out on the easter egg, where it
+// means nothing), the quote in a <blockquote>, and a
 // disclosure button with aria-expanded / aria-controls (18.6). An
 // Unplaced_Finding also gets a note that its place in the text was not found.
 //
@@ -14,15 +15,22 @@
 // - Easter_Egg_Finding: the wink note, then the explanation, and the rewrites
 //   as a read-only list with no selection control (19.1–19.3).
 //
+// - Every card (easter egg included, Requirement 18.11) ends its body with
+//   "Ask Madame Clause". It calls onAsk with the design §10 question
+//   (cardQuestion, quote cut to 300 characters). It sends nothing itself:
+//   ReckoningView turns it into a madameDraft, and the Madame_Clause_Panel
+//   fills and focuses its box (18.12).
+//
 // The body is always in the DOM (with `hidden` when closed), so aria-controls
 // always points at a real element and closed cards keep nothing in the Tab
 // order.
 //
 // Presentational: plain props in, no session access. Imports only from
-// src/lib/ (the one-connection rule).
+// src/lib/ (the one-connection rule) and ./ siblings.
 import type { CSSProperties } from "react";
 import { MONSTERS, SEVERITY_LABELS } from "@/lib/monsters";
 import type { Finding } from "@/lib/types";
+import { cardQuestion } from "./madameText";
 
 export interface ClauseCardProps {
   /** The Finding_Index into Level.allFindings. */
@@ -36,6 +44,8 @@ export interface ClauseCardProps {
   onToggle: (index: number) => void;
   onPick: (index: number, rewriteIndex: number) => void;
   onKeep: (index: number) => void;
+  /** "Ask Madame Clause": the Finding_Index and the question for the panel's box. */
+  onAsk: (index: number, question: string) => void;
 }
 
 /** Wording from design §10. */
@@ -62,6 +72,7 @@ export default function ClauseCard({
   onToggle,
   onPick,
   onKeep,
+  onAsk,
 }: ClauseCardProps) {
   const ids = clauseCardIds(index);
   const isEasterEgg = finding.monsterType === "easter-egg";
@@ -83,8 +94,13 @@ export default function ClauseCard({
       style={{ "--monster": colour } as CSSProperties}
     >
       <h3 id={ids.title} className="text-2xl text-[var(--cc-text)]">
-        <span aria-hidden="true">{display.icon}</span> {display.name}{" "}
-        <span className="cc-display text-lg text-[var(--cc-muted)]">· {severity.label}</span>
+        <span aria-hidden="true">{display.icon}</span> {display.name}
+        {!isEasterEgg && (
+          <>
+            {" "}
+            <span className="cc-display text-lg text-[var(--cc-muted)]">· {severity.label}</span>
+          </>
+        )}
       </h3>
 
       <blockquote className="cc-body min-w-0 whitespace-pre-wrap break-words border-l-2 border-white/20 pl-3 italic text-[var(--cc-text)]">
@@ -165,6 +181,17 @@ export default function ClauseCard({
             </label>
           </fieldset>
         )}
+
+        <div>
+          <button
+            type="button"
+            aria-describedby={ids.title}
+            onClick={() => onAsk(index, cardQuestion(finding))}
+            className="min-h-11 rounded-md border border-[var(--cc-easter-egg)] px-4 py-2 text-lg transition-colors hover:bg-white/10"
+          >
+            <span aria-hidden="true">🔮</span> Ask Madame Clause
+          </button>
+        </div>
       </div>
     </article>
   );

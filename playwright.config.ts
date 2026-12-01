@@ -35,6 +35,7 @@ export default defineConfig({
       LLM_MODEL: "mock-model",
       LLM_API_KEY: "mock-key",
       LLM_MOCK_FIXTURE: path.join(__dirname, "tests", "e2e", "fixtures", "analyze-mock.json"),
+      LLM_MOCK_CHAT_FIXTURE: path.join(__dirname, "tests", "e2e", "fixtures", "madame-mock.json"),
     },
   },
 });

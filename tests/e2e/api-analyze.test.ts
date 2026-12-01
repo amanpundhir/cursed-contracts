@@ -1,6 +1,10 @@
 // E2E tests for POST /api/analyze using the mock LLM provider (see playwright.config.ts).
-// No real AI call is made. The suite sends 4 POSTs in total, well under the
-// rate limit (10 per minute per IP).
+// No real AI call is made.
+//
+// Request budget (10 per minute per endpoint, one shared server for all files):
+// this file sends 4 requests to /api/analyze and 0 to /api/madame-clause
+// (1 GET and 3 POSTs; only POSTs count toward the rate limit, but all 4 are
+// counted here to stay on the safe side).
 // Requirements 7.1, 7.2, 7.5.
 
 import { expect, test } from "@playwright/test";

@@ -14,22 +14,40 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 /
 ├── src/
 │   ├── app/                        # Next.js pages and API routes
+│   │   ├── layout.tsx              #   Fonts, SiteHeader, PreferencesEffect
+│   │   ├── globals.css             #   Theme variables, glow classes, calm/reading modes
 │   │   ├── page.tsx                #   Landing
 │   │   ├── summoning/page.tsx      #   Loading / analysis screen
 │   │   ├── choice/page.tsx         #   Enter the house vs. show results
 │   │   ├── lures/page.tsx          #   The two lure screens
-│   │   ├── game/page.tsx           #   Fine Print Manor (3D)
+│   │   ├── game/page.tsx           #   Fine Print Manor (placeholder until the 3D game spec)
 │   │   ├── reckoning/page.tsx      #   The Reckoning
+│   │   ├── _components/            #   Shared page parts (underscore = not a route)
+│   │   │   ├── SiteHeader.tsx, ComfortControls.tsx, PreferencesEffect.tsx  # header; reduced scares, mute, volume
+│   │   │   ├── PageHeading.tsx, ThemedLoading.tsx, RecoveryScreen.tsx      # shared headings, loading, "no session" screen
+│   │   │   ├── SampleCards.tsx, UploadForm.tsx                            # Landing: pick a sample / upload a PDF
+│   │   │   ├── SummoningClient.tsx, Candle.tsx                            # Summoning scene
+│   │   │   ├── ChoiceClient.tsx, LuresClient.tsx                          # Choice and Lures screens
+│   │   │   └── GamePlaceholderClient.tsx                                  # /game stand-in
 │   │   └── api/
-│   │       └── analyze/route.ts    #   Upload + AI analysis endpoint
+│   │       ├── analyze/route.ts    #   Upload + AI analysis endpoint
+│   │       └── madame-clause/route.ts  # Madame Clause chat endpoint
 │   │
-│   ├── reckoning/                  # The Reckoning UI components
+│   ├── reckoning/                  # The Reckoning (imports only from src/lib/)
+│   │   ├── ReckoningView.tsx       #   Page body: wires the parts below to the session
 │   │   ├── Verdict.tsx
 │   │   ├── GlowingDocument.tsx
 │   │   ├── CurseList.tsx
 │   │   ├── ClauseCard.tsx
 │   │   ├── MadameClause.tsx
-│   │   └── ExorcismKit.tsx
+│   │   ├── ExorcismKit.tsx
+│   │   ├── spans.ts                #   Pure: document → highlighted segments
+│   │   ├── summary.ts              #   Pure: playthrough summary for the Verdict
+│   │   ├── filter.ts               #   Pure: curse-list filtering
+│   │   ├── kit.ts                  #   Pure: rewrites and negotiation email text
+│   │   ├── offlineNotes.ts         #   Pure: Madame's fallback notes when the AI is offline
+│   │   ├── madameClient.ts         #   Browser call to /api/madame-clause
+│   │   └── madameText.ts           #   Pure: Madame panel and "Ask Madame" wording
 │   │
 │   ├── game/                       # 3D game — Fine Print Manor
 │   │   ├── Scene.tsx               #   Root R3F canvas
@@ -46,10 +64,15 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   ├── sunrise/                #   Sunrise ending
 │   │   └── effects/                #   Flashlight, fog, grain, vignette, bloom
 │   │
-│   ├── analysis/                   # Contract analysis
-│   │   ├── extract.ts              #   pdf.js text extraction
+│   ├── analysis/                   # Contract analysis and Madame Clause (server side, except extract.ts)
+│   │   ├── extract.ts              #   pdf.js text extraction (browser only)
+│   │   ├── errors.ts               #   Error types shared by browser and server
+│   │   ├── analyze.ts              #   Orchestrator: prompt → LLM → validator
 │   │   ├── prompt.ts               #   LLM prompt and structured output schema
-│   │   └── validate.ts             #   Trust-rule enforcement (quote lookup, type checks)
+│   │   ├── validate.ts             #   Trust-rule enforcement (quote lookup, type checks)
+│   │   ├── llm-adapter.ts          #   The only file that talks to an LLM provider (callLlm, chatLlm)
+│   │   ├── madamePrompt.ts         #   Madame Clause prompt, reply schema, request schema
+│   │   └── madame.ts               #   askMadameClause() and reply checks (quotes, disclaimer)
 │   │
 │   ├── level/                      # Level generator
 │   │   ├── generate.ts             #   findings → LevelDescription (rooms, path, score)
@@ -71,12 +94,24 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   └── fonts/
 │   │
 │   └── lib/                        # Shared utilities, hooks, constants
-│       └── types.ts                #   Shared types (Finding, AnalysisResult, LevelDescription, …)
+│       ├── types.ts                #   Shared types (Finding, AnalysisResult, LevelDescription, …)
+│       ├── schemas.ts              #   zod schemas for Finding, LevelDescription, analyze response
+│       ├── constants.ts            #   Size limits, notices, disclaimer lines, Madame limits
+│       ├── session.ts              #   Session store (sessionStorage), no React
+│       ├── useSession.ts           #   React hooks over the session store
+│       ├── samples.ts              #   Loads the 5 sample contracts + level.json
+│       ├── analysisClient.ts       #   Browser call to /api/analyze → LevelDescription
+│       ├── monsters.ts             #   Display data per monster (name, icon, meaning)
+│       ├── theme.ts                #   Colour and glow tokens, contrastRatio()
+│       ├── format.ts               #   formatPlayTime()
+│       ├── rateLimit.ts            #   In-memory rate limiters for both API routes
+│       └── raw-imports.d.ts        #   Types for `*.txt?raw` imports
 │
 ├── tests/
 │   ├── unit/                       # Vitest unit tests
-│   ├── property/                   # fast-check property-based tests
+│   ├── property/                   # fast-check property-based tests (shared generators in arbitraries/)
 │   └── e2e/                        # Playwright end-to-end tests
+│       └── fixtures/               #   analyze-mock.json, madame-mock.json (mock LLM replies)
 │
 ├── screenshots/                    # Playwright visual build diary (not committed)
 ├── ASSETS-LICENSES.md
@@ -134,6 +169,19 @@ The **`LevelDescription`** type (defined in `src/lib/types.ts`) is the **only da
 3. The Reckoning (`src/reckoning/`)
 
 Neither the game nor The Reckoning imports from `src/analysis/` directly. Everything they need comes from a `LevelDescription` object. This keeps the three areas independently testable and replaceable.
+
+`tests/unit/import-boundaries.test.ts` checks these rules. Details:
+
+- **One exception:** the Landing upload form (`src/app/_components/UploadForm.tsx`) imports the browser-only Extractor (`src/analysis/extract.ts`, plus its error type) so PDFs are read in the browser. No other page or component imports `src/analysis/`.
+- `src/reckoning/` imports only from `src/lib/`. It never imports `src/app/`: `ThemedLoading` and `RecoveryScreen` are passed to `ReckoningView` as props by `src/app/reckoning/page.tsx`.
+- `/game` is a placeholder (`GamePlaceholderClient.tsx`) that imports data only from `src/lib/`. The 3D game spec replaces it.
+- After the sessionStorage round trip, findings are copies. The game must find a room's boss in `allFindings` by `startIndex`/`endIndex`/`quote`, never by object identity.
+
+---
+
+## E2E request budget
+
+All e2e files share one dev server, and each API route allows 10 requests per minute. Keep each endpoint at **≤ 10 requests** across the whole suite, and state each file's share in its header comment. Mock LLM replies live in `tests/e2e/fixtures/` (`analyze-mock.json`, `madame-mock.json`).
 
 ---
 

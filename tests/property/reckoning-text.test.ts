@@ -9,7 +9,9 @@ import { playthroughSummary } from "@/reckoning/summary";
 import { filterIndexes, filterOptions } from "@/reckoning/filter";
 import { MONSTER_TYPES, type Finding, type LevelDescription, type MonsterType } from "@/lib/types";
 import { buildChecklist, buildKitItems, buildNegotiationEmail } from "@/reckoning/kit";
-import { arbEmailCase, arbKitCase, arbSummaryCase } from "./arbitraries/reckoning";
+import { buildOfflineNotes, OFFLINE_NO_KILLERS_INTRO } from "@/reckoning/offlineNotes";
+import { DISCLAIMER_LINE } from "@/lib/constants";
+import { arbEmailCase, arbKitCase, arbOfflineNotesLevel, arbSummaryCase } from "./arbitraries/reckoning";
 import { arbFindings, arbLevelDescription } from "./arbitraries/level";
 
 // Strict shape: "about M min", "about S sec" or "about M min S sec".
@@ -327,5 +329,50 @@ describe("checklist", () => {
     expect(buildChecklist(lvl([{ ...base(), severity: "Haunting" }]))).toEqual(general);
     expect(buildChecklist(lvl([{ ...base(), monsterType: "easter-egg", severity: "Killer" }]))).toEqual(general);
     expect(buildChecklist(lvl(ROOM_TYPES.map((t) => ({ ...base(), monsterType: t }))))).toHaveLength(8);
+  });
+});
+
+// ── Property 20 ──────────────────────────────────────────────────
+
+describe("offline notes", () => {
+  // Feature: reckoning-and-flow, Property 20: Offline notes
+  // **Validates: Requirements 25.2, 25.3**
+  it("Property 20: items are exactly the Killer Real_Findings in allFindings order, no-deal-breakers intro iff none, closing is DISCLAIMER_LINE, deterministic", () => {
+    fc.assert(
+      fc.property(arbOfflineNotesLevel, (level) => {
+        const input = structuredClone(level);
+        const notes = buildOfflineNotes(level);
+
+        const expected = level.allFindings
+          .filter((f) => f.severity === "Killer" && f.monsterType !== "easter-egg")
+          .map((f) => ({ quote: f.quote, explanation: f.explanation, monsterType: f.monsterType }));
+        expect(notes.items).toEqual(expected);
+        expect(notes.items.every((it) => (it.monsterType as MonsterType) !== "easter-egg")).toBe(true);
+
+        if (expected.length === 0) {
+          expect(notes.intro).toBe(OFFLINE_NO_KILLERS_INTRO);
+        } else {
+          expect(notes.intro).not.toBe(OFFLINE_NO_KILLERS_INTRO);
+          expect(notes.intro.toLowerCase()).not.toContain("no deal-breakers");
+        }
+        expect(notes.closing).toBe(DISCLAIMER_LINE);
+
+        // Deterministic, Level untouched.
+        expect(buildOfflineNotes(level)).toEqual(notes);
+        expect(level).toEqual(input);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("examples: an easter-egg Killer alone gives the no-deal-breakers intro", () => {
+    const egg: Finding = { ...base(), monsterType: "easter-egg", severity: "Killer" };
+    const lvl = (findings: Finding[]) => ({ allFindings: findings }) as unknown as LevelDescription;
+    expect(buildOfflineNotes(lvl([egg])).intro).toBe(OFFLINE_NO_KILLERS_INTRO);
+    expect(buildOfflineNotes(lvl([egg])).items).toEqual([]);
+    const killer: Finding = { ...base(), severity: "Killer" };
+    expect(buildOfflineNotes(lvl([egg, killer])).items).toEqual([
+      { quote: "q", explanation: "e", monsterType: "Vampire" },
+    ]);
   });
 });

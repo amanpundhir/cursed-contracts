@@ -33,6 +33,7 @@ export interface CurseListProps {
   onToggle: (index: number) => void;
   onPick: (index: number, rewriteIndex: number) => void;
   onKeep: (index: number) => void;
+  onAsk: (index: number, question: string) => void;
 }
 
 function chipLabel(option: CurseFilter) {
@@ -55,6 +56,7 @@ export default function CurseList({
   onToggle,
   onPick,
   onKeep,
+  onAsk,
 }: CurseListProps) {
   const options = filterOptions(findings);
   // A stale filter (a type no longer present) falls back to "All".
@@ -120,6 +122,7 @@ export default function CurseList({
                 onToggle={onToggle}
                 onPick={onPick}
                 onKeep={onKeep}
+                onAsk={onAsk}
               />
             ))}
           </div>

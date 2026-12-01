@@ -31,6 +31,22 @@
     "15.4 Write kit-item and checklist property tests in `tests/property/reckoning-text.test.ts`": {
       "status": "passed",
       "lastRunTimestamp": 1796121731032
+    },
+    "19.5 Write the reply-rule property test in `tests/property/madame.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796127330648
+    },
+    "19.6 Write the prompt property test in `tests/property/madame.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796127529201
+    },
+    "19.9 Write route property tests in `tests/property/madame.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796128002125
+    },
+    "20.3 Write client-side Madame property tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1796128751339
     }
   },
   "executionHistory": {
@@ -727,6 +743,250 @@
         "executionId": "e5dc8b63-43b3-4007-be75-105ef3f1ce2a",
         "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
         "timestamp": 1796124709381
+      }
+    ],
+    "19.1 Add `chatLlm` to `src/analysis/llm-adapter.ts` and the mock chat fixture": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796125221097
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796125669355
+      }
+    ],
+    "20.1 Implement `src/reckoning/offlineNotes.ts` and `src/reckoning/madameClient.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796125688259
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796126229570
+      }
+    ],
+    "19.2 Write `tests/unit/llm-adapter-chat.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796126239345
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127071741
+      }
+    ],
+    "19.3 Implement `src/analysis/madamePrompt.ts` and `src/analysis/madame.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796126240405
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127073167
+      }
+    ],
+    "20.2 Write `tests/unit/reckoning/offlineNotes.test.ts` and `tests/unit/reckoning/madameClient.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796126241243
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127074173
+      }
+    ],
+    "19.4 Write `tests/unit/analysis/madame.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127080433
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127361019
+      }
+    ],
+    "19.5 Write the reply-rule property test in `tests/property/madame.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127081448
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127361605
+      }
+    ],
+    "19.7 Implement the Madame_Clause_Route": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127082102
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127359500
+      }
+    ],
+    "19.8 Write `tests/unit/api/madame-route.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127367635
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127634686
+      }
+    ],
+    "19.6 Write the prompt property test in `tests/property/madame.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127368442
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127634015
+      }
+    ],
+    "19. Madame Clause server side": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127634726
+      }
+    ],
+    "20.4 Implement `src/reckoning/MadameClause.tsx` and connect it": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127640759
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128623342
+      }
+    ],
+    "19.9 Write route property tests in `tests/property/madame.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796127641725
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128623128
+      }
+    ],
+    "20.5 Write `tests/e2e/madame.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128629410
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128868084
+      }
+    ],
+    "20.3 Write client-side Madame property tests": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128629706
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128867550
+      }
+    ],
+    "20. Madame Clause panel": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128868157
+      }
+    ],
+    "21.1 Write `tests/e2e/flow-upload.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128875214
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796129160109
+      }
+    ],
+    "21.3 Write `tests/unit/import-boundaries.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128876710
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796129161059
+      }
+    ],
+    "21.4 Update `.kiro/steering/structure.md`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796128877016
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796129162621
+      }
+    ],
+    "21.2 Finish `tests/e2e/flow-sample.test.ts`": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796129163098
+      },
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796129912360
+      }
+    ],
+    "21. Remaining end-to-end coverage and project boundaries": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796129912452
+      }
+    ],
+    "22. Final checkpoint and build log": [
+      {
+        "executionId": "9c9c5adc-8961-4180-8117-34df9a05c3fc",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796129912855
       }
     ]
   }

@@ -16,8 +16,10 @@
 // pattern) instead of this file importing them.
 //
 // UI state owned here (design §10): openCards, filter and madameDraft.
-// Curse_List reads openCards and filter; the Madame_Clause_Panel that reads
-// madameDraft arrives in a later task. "Try another contract" resets all of
+// Curse_List reads openCards and filter. A Clause_Card's "Ask Madame Clause"
+// sets madameDraft with a fresh nonce; the Madame_Clause_Panel, rendered
+// last (Requirement 13.1), reacts to the nonce by filling and focusing its
+// question box (18.12). "Try another contract" resets all of
 // them, because under cacheComponents this view stays mounted (hidden) and
 // would otherwise carry old card state into the next contract.
 //
@@ -35,13 +37,8 @@ import { clauseCardIds } from "./ClauseCard";
 import CurseList, { type CurseFilter } from "./CurseList";
 import ExorcismKit from "./ExorcismKit";
 import GlowingDocument from "./GlowingDocument";
+import MadameClause, { type MadameDraft } from "./MadameClause";
 import Verdict from "./Verdict";
-
-export interface MadameDraft {
-  question: string;
-  focusIndex: number;
-  nonce: number;
-}
 
 export interface ReckoningViewProps {
   /** Shown while the session is being read (Requirement 12.4). */
@@ -58,7 +55,6 @@ export default function ReckoningView({ loading, recovery }: ReckoningViewProps)
   // Hooks run before the early returns below (rules of hooks).
   const [openCards, setOpenCards] = useState<ReadonlySet<number>>(() => new Set());
   const [filter, setFilter] = useState<CurseFilter>("all");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- read by MadameClause (task 17.6)
   const [madameDraft, setMadameDraft] = useState<MadameDraft | null>(null);
   // Card waiting to be scrolled to and focused, and a counter that re-runs
   // the effect even when activating the same, already open card again.
@@ -107,6 +103,18 @@ export default function ReckoningView({ loading, recovery }: ReckoningViewProps)
     setFocusRequests((n) => n + 1);
   }
 
+  // "Ask Madame Clause" on a card: hand the question to the panel. Nothing is
+  // sent until the player presses "Ask". The nonce always grows, so asking
+  // about the same card twice still refills and refocuses the box.
+  function askAbout(findingIndex: number, question: string) {
+    const now = Date.now();
+    setMadameDraft((prev) => ({
+      question,
+      focusIndex: findingIndex,
+      nonce: Math.max(now, (prev?.nonce ?? 0) + 1),
+    }));
+  }
+
   function tryAnother() {
     setOpenCards(new Set());
     setFilter("all");
@@ -145,13 +153,16 @@ export default function ReckoningView({ loading, recovery }: ReckoningViewProps)
         onToggle={toggleCard}
         onPick={recordBanish}
         onKeep={clearChoice}
+        onAsk={askAbout}
       />
 
       {/* Fresh props from the store on every change, so the kit updates as
           soon as a rewrite is picked or cleared (Requirement 20.2). */}
       <ExorcismKit level={level} banishedChoices={session.banishedChoices} />
 
-      {/* Madame_Clause_Panel follows here (Requirement 13.1). */}
+      {/* Last section (Requirement 13.1). Its conversation stays in its own
+          useState only, never in the session (Requirement 21.8). */}
+      <MadameClause level={level} contractText={session.contractText} draft={madameDraft} />
 
       <div className="flex justify-center">
         <button

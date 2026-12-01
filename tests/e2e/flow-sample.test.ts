@@ -3,7 +3,9 @@
 // Requirements 8.3, 9.1, 9.2, 9.4, 9.5, 10.1–10.5, 11.2, 11.4, 11.5, 12.1, 12.2,
 // 13.4, 14.1–14.5, 26.5, 32.3, 32.4, 32.5, 32.8, 32.10, 32.11, 32.12; and for
 // the Glowing_Document, Curse_List and Exorcism_Kit: 7.4, 15.4, 15.6, 15.7,
-// 17.1, 17.5, 18.1, 18.9, 18.10, 20.1, 20.2, 20.8, 32.9.
+// 17.1, 17.5, 18.1, 18.9, 18.10, 20.1, 20.2, 20.8, 32.9; and for keyboard
+// use, comfort controls, viewport widths and the e2e request budget: 7.3,
+// 27.1, 27.2, 27.3, 33.4, 32.11, 32.13.
 //
 // The Reckoning grows in later tasks (Madame Clause). Reckoning checks here
 // are scoped to one section or to single controls, so new sections do not
@@ -18,7 +20,7 @@
 // so every locator is getByRole or uses .filter({ visible: true }). Several
 // role="alert" elements can exist at once (the hidden Landing form, the Next.js
 // route announcer), so alerts and headings are matched by their text.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
 
@@ -666,9 +668,62 @@ test('"Reading mode" toggles aria-pressed and removes every glow from the docume
   await expect.poll(async () => (await glowStyle(killer)).animationName).toBe("cc-pulse");
 });
 
-test("The Reckoning has no horizontal scroll at 1024×768 and 1920×1080", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await openHollowPinesReckoning(page);
+// ---------------------------------------------------------------------------
+// Viewport widths, comfort controls, keyboard-only run and request budget
+// (task 21.2).
+// ---------------------------------------------------------------------------
+
+/** The two desktop sizes at the ends of the supported range (Requirement 33.4). */
+const VIEWPORTS = [
+  { width: 1024, height: 768 },
+  { width: 1920, height: 1080 },
+] as const;
+
+/**
+ * Checks there is no horizontal scroll at 1024 and at 1920 pixels wide, then
+ * goes back to 1024×768 so the next step starts from the same size.
+ */
+async function expectNoHorizontalScroll(page: Page, label: string): Promise<void> {
+  for (const size of VIEWPORTS) {
+    await page.setViewportSize(size);
+    const { scrollWidth, clientWidth } = await page.evaluate(() => {
+      const el = document.documentElement;
+      return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+    });
+    expect(scrollWidth, `${label}: scrollWidth at ${size.width}×${size.height}`).toBeLessThanOrEqual(
+      clientWidth,
+    );
+  }
+  await page.setViewportSize(VIEWPORTS[0]);
+}
+
+test("Landing, Choice, Lures and The Reckoning have no horizontal scroll at 1024 and 1920 wide", async ({
+  page,
+}) => {
+  await page.setViewportSize(VIEWPORTS[0]);
+
+  await openLanding(page);
+  await expectNoHorizontalScroll(page, "Landing");
+
+  await page
+    .getByRole("region", { name: "Pick a cursed contract" })
+    .getByRole("button", { name: /Hollow Pines Apartments/ })
+    .click();
+  await expect(page).toHaveURL("/choice", { timeout: 15_000 });
+  await expect(
+    page.getByRole("link", { name: "Just show me the results" }).filter({ visible: true }),
+  ).toBeVisible();
+  await expectNoHorizontalScroll(page, "Choice");
+
+  await openLureOne(page);
+  await expectNoHorizontalScroll(page, "Lure_One");
+  await page.getByRole("button", { name: "Still no" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: LURE_TWO_LINE })).toBeVisible();
+  await expectNoHorizontalScroll(page, "Lure_Two");
+
+  await page.getByRole("button", { name: "Show me the results" }).click();
+  await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
+  await expect(verdictPanel(page)).toBeVisible({ timeout: 15_000 });
 
   // Worst case: every card open and the kit filled with a long rewrite.
   const cards = clauseCards(page);
@@ -681,21 +736,179 @@ test("The Reckoning has no horizontal scroll at 1024×768 and 1920×1080", async
     .getByRole("radio", { name: collapse(HOLLOW_PINES.allFindings[0].rewrites[0]), exact: true })
     .check();
   await expect(exorcismKit(page).getByRole("textbox", { name: "Negotiation email" })).toBeVisible();
+  await expectNoHorizontalScroll(page, "The Reckoning");
+});
 
-  const overflow = () =>
-    page.evaluate(() => {
-      const el = document.documentElement;
-      return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
-    });
-
-  for (const size of [
-    { width: 1024, height: 768 },
-    { width: 1920, height: 1080 },
+/** Checks the three Comfort_Controls in the site header are visible and enabled. */
+async function expectComfortControls(page: Page, label: string): Promise<void> {
+  const group = page.getByRole("group", { name: "Comfort controls" });
+  for (const control of [
+    group.getByRole("button", { name: "Reduced scares" }),
+    group.getByRole("button", { name: "Mute" }),
+    group.getByRole("slider", { name: "Volume" }),
   ]) {
-    await page.setViewportSize(size);
-    const { scrollWidth, clientWidth } = await overflow();
-    expect(scrollWidth, `scrollWidth at ${size.width}×${size.height}`).toBeLessThanOrEqual(
-      clientWidth,
-    );
+    await expect(control, `${label}: comfort control`).toBeVisible();
+    await expect(control, `${label}: comfort control`).toBeEnabled();
   }
+}
+
+test("the Comfort_Controls are present and enabled on every Later_Page", async ({ page }) => {
+  // Warm up the routes so the Summoning check runs before its 900 ms redirect,
+  // not after a slow first compile.
+  for (const route of ["/summoning", "/choice", "/lures", "/game", "/reckoning"]) {
+    await page.request.get(route);
+  }
+
+  await openLanding(page);
+  await page
+    .getByRole("region", { name: "Pick a cursed contract" })
+    .getByRole("button", { name: /Hollow Pines Apartments/ })
+    .click();
+  await expect(page).toHaveURL("/summoning");
+  await expectComfortControls(page, "Summoning");
+
+  await expect(page).toHaveURL("/choice", { timeout: 15_000 });
+  await expectComfortControls(page, "Choice");
+
+  await openLureOne(page);
+  await expectComfortControls(page, "Lures");
+
+  await page.getByRole("link", { name: "Fine, I'll play" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL("/game", { timeout: 15_000 });
+  await expectComfortControls(page, "Game_Placeholder");
+
+  await page.getByRole("button", { name: "Proceed to The Reckoning" }).click();
+  await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
+  await expect(verdictPanel(page)).toBeVisible({ timeout: 15_000 });
+  await expectComfortControls(page, "The Reckoning");
+});
+
+/** Upper bound for one tabTo() call, so a missing target fails fast instead of looping. */
+const MAX_TAB_PRESSES = 40;
+
+/**
+ * Presses `key` (Tab or Shift+Tab) until `target` is document.activeElement,
+ * at most MAX_TAB_PRESSES times. Then checks the focus outline is visible
+ * (Requirement 27.2). The target must resolve to one visible element.
+ */
+async function tabTo(page: Page, target: Locator, key: "Tab" | "Shift+Tab" = "Tab"): Promise<void> {
+  await expect(target).toBeVisible();
+  const isFocused = () => target.evaluate((el) => el === document.activeElement);
+  let presses = 0;
+  while (!(await isFocused())) {
+    if (presses >= MAX_TAB_PRESSES) {
+      const active = await page.evaluate(
+        () => document.activeElement?.outerHTML.slice(0, 120) ?? "(none)",
+      );
+      throw new Error(`target not focused after ${MAX_TAB_PRESSES} × ${key}; focus is on ${active}`);
+    }
+    await page.keyboard.press(key);
+    presses += 1;
+  }
+  const outline = await target.evaluate((el) => getComputedStyle(el).outlineStyle);
+  expect(outline, "focus outline style").not.toBe("none");
+}
+
+/** The page's main heading (<h1 id="page-heading">) must hold keyboard focus (Requirement 27.3). */
+async function expectHeadingFocused(page: Page, name: string): Promise<void> {
+  const heading = page.getByRole("heading", { level: 1, name, exact: true });
+  await expect(heading).toBeVisible({ timeout: 15_000 });
+  await expect(heading).toHaveAttribute("id", "page-heading");
+  await expect(heading).toBeFocused();
+}
+
+test("a keyboard-only run goes from the Landing_Page to The Reckoning with focus on each main heading", async ({
+  page,
+}) => {
+  // Warm up the routes so the Summoning focus check runs before its 900 ms
+  // redirect, not after a slow first compile.
+  for (const route of ["/summoning", "/choice", "/lures", "/reckoning"]) {
+    await page.request.get(route);
+  }
+
+  // Landing: focus starts on the heading. Tab past Hollow Pines to the next
+  // card, then Shift+Tab back, and press Enter.
+  await openLanding(page);
+  await expectHeadingFocused(page, "Cursed Contracts");
+  const cards = page.getByRole("region", { name: "Pick a cursed contract" });
+  const hollowPines = cards.getByRole("button", { name: /Hollow Pines Apartments/ });
+  await tabTo(page, cards.getByRole("button", { name: /Bloodbank Fitness/ }));
+  await tabTo(page, hollowPines, "Shift+Tab");
+  await page.keyboard.press("Enter");
+
+  // Summoning, then the automatic move to Choice.
+  await expect(page).toHaveURL("/summoning");
+  await expectHeadingFocused(page, "The Summoning");
+  await expect(page).toHaveURL("/choice", { timeout: 15_000 });
+  await expectHeadingFocused(page, "The house awaits");
+
+  // Choice: Tab to "Just show me the results" and press Enter.
+  await tabTo(
+    page,
+    page.getByRole("link", { name: "Just show me the results" }).filter({ visible: true }),
+  );
+  await page.keyboard.press("Enter");
+
+  // Lure_One: Tab to "Still no" and press Space.
+  await expect(page).toHaveURL("/lures", { timeout: 15_000 });
+  await expectHeadingFocused(page, "Wait! Don't go yet");
+  await expect(page.getByRole("heading", { level: 2, name: LURE_ONE_LINE })).toBeVisible();
+  await tabTo(page, page.getByRole("button", { name: "Still no" }));
+  await page.keyboard.press("Space");
+
+  // Lure_Two: focus moves to the new line; Tab to "Show me the results", Enter.
+  await expect(page.getByRole("heading", { level: 2, name: LURE_TWO_LINE })).toBeFocused();
+  await tabTo(page, page.getByRole("button", { name: "Show me the results" }));
+  await page.keyboard.press("Enter");
+
+  // The Reckoning: focus on its heading, and a toggle works with Space.
+  await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
+  await expectHeadingFocused(page, "The Reckoning");
+  await expect(verdictPanel(page)).toBeVisible({ timeout: 15_000 });
+  const reading = page.getByRole("button", { name: "Reading mode" });
+  await tabTo(page, reading);
+  await expect(reading).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Space");
+  await expect(reading).toHaveAttribute("aria-pressed", "true");
+});
+
+// The request-budget check reads files only, so it uses the base test (no
+// `apiCalls` fixture, which would open a browser page).
+base("the request-budget comments of all e2e files add up to at most 10 per endpoint", () => {
+  const dir = path.join(process.cwd(), "tests", "e2e");
+  const files = readdirSync(dir)
+    .filter((name) => name.endsWith(".test.ts"))
+    .sort();
+  expect(files.length).toBeGreaterThan(0);
+
+  // Agreed phrasing, one per file header (case-insensitive, "exactly" optional):
+  // "this file sends N request(s) to /api/analyze and M to /api/madame-clause"
+  const BUDGET =
+    /this file sends (?:exactly )?(\d+) requests? to \/api\/analyze and (?:exactly )?(\d+) to \/api\/madame-clause/gi;
+
+  const totals = { analyze: 0, madame: 0 };
+  const perFile: string[] = [];
+  for (const name of files) {
+    const lines = readFileSync(path.join(dir, name), "utf8").split(/\r?\n/);
+    const header: string[] = [];
+    for (const line of lines) {
+      if (!line.trimStart().startsWith("//")) break;
+      header.push(line.replace(/^\s*\/\/\s?/, ""));
+    }
+    const text = header.join(" ").replace(/\s+/g, " ");
+    const matches = [...text.matchAll(BUDGET)];
+    expect(matches, `${name}: one request-budget line in the header comment`).toHaveLength(1);
+    const analyze = Number(matches[0][1]);
+    const madame = Number(matches[0][2]);
+    totals.analyze += analyze;
+    totals.madame += madame;
+    perFile.push(`${name}: analyze ${analyze}, madame-clause ${madame}`);
+  }
+
+  console.log(
+    `e2e request budget: /api/analyze ${totals.analyze} of 10, /api/madame-clause ${totals.madame} of 10\n  ` +
+      perFile.join("\n  "),
+  );
+  expect(totals.analyze, "total requests to /api/analyze").toBeLessThanOrEqual(10);
+  expect(totals.madame, "total requests to /api/madame-clause").toBeLessThanOrEqual(10);
 });
