@@ -24,6 +24,7 @@ import {
 } from "@/lib/analysisClient";
 import { sessionStatus } from "@/lib/session";
 import { useSessionActions, useSessionState } from "@/lib/useSession";
+import Candle from "./Candle";
 import RecoveryScreen from "./RecoveryScreen";
 import ThemedLoading from "./ThemedLoading";
 
@@ -123,6 +124,8 @@ export default function SummoningClient() {
 
   return (
     <div className="flex flex-col items-center gap-6">
+      {/* One candle for pending, active and error states (Requirement 8.1). */}
+      <Candle />
       <p role="status" aria-live="polite" className="cc-body text-lg text-[var(--cc-muted)]">
         {shownFailure === null ? STATUS_LINE : ""}
       </p>

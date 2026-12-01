@@ -397,3 +397,21 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - A 429 (rate-limited) error shows only the "please wait N seconds" wording, not the server's message.
 - Two candles show briefly on the Summoning page while the session loads (the themed loading screen and the page's own candle).
 - The e2e dev server rewrote `tsconfig.json` (reformatted arrays and added `.next/dev/dev/types/**/*.ts` to `include`). It does no harm, but it shows up as a change in Git.
+
+## 2026-12-01 - Reckoning and flow spec: polish, Choice, Lures and game placeholder (tasks 9-12)
+**What I asked for:** Fix two small problems from the last batch (the focus outline on the Landing title and the double candle on Summoning), then build tasks 9 to 11 of the `reckoning-and-flow` spec: the Choice page, the Lures page and a placeholder for the game. Finish with the task 12 checkpoint (all tests, type check, lint, build).
+**What you did:**
+- Polish fix 1: `src/app/globals.css` now has `#page-heading:focus, #page-heading:focus-visible { outline: none }`. Keyboard focus still moves to the page's `h1` on load so screen readers start at the top, but the title no longer shows a gold outline. Buttons, links and form controls keep their outlines.
+- Polish fix 2: the `Candle` moved out of the Summoning server shell (`src/app/summoning/page.tsx`) and into `SummoningClient.tsx`, which shows one candle for the active, pending and error states. `ThemedLoading` keeps its own dim candle for the moment before the page loads. The Recovery_Screen on `/summoning` now shows no candle.
+- Choice page (`src/app/choice/page.tsx` + `src/app/_components/ChoiceClient.tsx`): both choices are Next.js `Link`s rather than `router.push`, so they work as normal links with Tab and Enter. `formatHouseSummary` was added to `src/lib/format.ts` with 3 unit tests. Its "N rooms, M ghosts" text does not count the easter egg as a ghost.
+- Lures page (`src/app/lures/page.tsx` + `LuresClient.tsx`): Lure_One → Lure_Two → the leaving line "Fine. Go. We'll be here.", then a 1.5 s redirect to `/reckoning`. A `useLayoutEffect` cleanup resets the page to Lure_One and clears the timer, so leaving and coming back never redirects by surprise. The e2e test for this was proven to catch a missing reset by temporarily removing the reset and watching the test fail.
+- Game placeholder (`src/app/game/page.tsx` + `GamePlaceholderClient.tsx`): it takes its data only from `src/lib`, plus the sibling `RecoveryScreen` and `ThemedLoading` components. "Proceed" is a button, not a link, because `markGamePlayed` must run before the page changes. The e2e test checks that `sessionStorage` has `playedGame === true`.
+- `tests/e2e/flow-sample.test.ts` now has 9 tests and the whole flow makes 0 AI requests.
+- Final checks: `npx vitest run` exit 0 (37 files, 505 tests, up from 502); `npx playwright test` exit 0 (21 tests, up from 14); `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm run build` exit 0 with no warnings, and `/`, `/summoning`, `/choice`, `/lures` and `/game` are all prerendered as static pages with no `sessionStorage` errors. `tsconfig.json` was unchanged. Nothing was left listening on ports 3000 or 3100.
+- Screenshots: `screenshots/landing.png`, `choice-hollow-pines.png`, `lure-one.png`, `lure-two.png`, `game-placeholder-hollow-pines.png`.
+**Kiro features used:** Spec workflow; steering docs; the orchestrator handing tasks to sub-agents; Playwright screenshots as the visual diary.
+**Anything surprising:**
+- The Choice page's "Just show me the results" button uses the same size as the "Enter the house" button, following the design system and the orchestrator's prompt. `design.md` §9 says it should be "grey, smaller". This is an open decision for me, and `design.md` may need updating to match whichever I choose.
+- The Windows emoji font draws 👻 as a cheeky winking ghost, and 😢 looks flushed rather than sad. Neither fits the "sad little ghost" in Requirement 10.1.
+- The Choice button labels wrap onto two lines at 1280 px wide.
+- The Lures pages leave a lot of empty space below the content.

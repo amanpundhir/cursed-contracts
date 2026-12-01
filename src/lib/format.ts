@@ -1,5 +1,20 @@
 // Small text formatters shared by pages (design §9).
-// Imports only from @/lib/types (currently nothing needed).
+// Imports only from @/lib/types.
+
+import type { LevelDescription } from "@/lib/types";
+
+/**
+ * Choice page summary "N rooms, M ghosts" (Requirement 9.2). M counts
+ * Real_Findings only, so the easter egg is never counted as a ghost.
+ * "1 room" and "1 ghost" use the singular.
+ */
+export function formatHouseSummary(level: Pick<LevelDescription, "rooms" | "allFindings">): string {
+  const rooms = level.rooms.length;
+  const ghosts = level.allFindings.filter((f) => f.monsterType !== "easter-egg").length;
+  const roomWord = rooms === 1 ? "room" : "rooms";
+  const ghostWord = ghosts === 1 ? "ghost" : "ghosts";
+  return `${rooms} ${roomWord}, ${ghosts} ${ghostWord}`;
+}
 
 /**
  * Play time in whole minutes and seconds, e.g. 135 → "about 2 min 15 sec",

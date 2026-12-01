@@ -215,8 +215,8 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Commit: `test(e2e): add sample flow test up to the summoning redirect`
     - _Requirements: 8.3, 12.1, 26.5, 32.3, 32.10, 32.11_
 
-- [ ] 9. Choice page
-  - [ ] 9.1 Implement the Choice_Page
+- [x] 9. Choice page
+  - [x] 9.1 Implement the Choice_Page
     - `src/app/choice/page.tsx` (Server shell: `PageHeading` "The house awaits", "Headphones recommended") and `src/app/_components/ChoiceClient.tsx`
     - Show `documentTitle` and `otherPartyName`; haunted-house: "N rooms, M ghosts" (M counts Real_Findings) and one line per room with icon and name in its colour; sunrise: "The house seems quiet… suspiciously quiet."; play time with `formatPlayTime`
     - Buttons "Enter the house… if you dare" → `/game` and "Just show me the results" (sad style) → `/lures`
@@ -224,7 +224,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0
     - Commit: `feat(choice): add choice page with room preview and play time`
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 12.2, 12.4_
-  - [ ] 9.2 Extend `tests/e2e/flow-sample.test.ts` with the Choice step
+  - [x] 9.2 Extend `tests/e2e/flow-sample.test.ts` with the Choice step
     - Hollow Pines Choice shows the title, "3 rooms", the play time, "Headphones recommended" and both buttons
     - Opening `/choice` in a fresh context shows the Recovery_Screen
     - Save `screenshots/choice-hollow-pines.png`
@@ -232,8 +232,8 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Commit: `test(e2e): cover the choice page in the sample flow`
     - _Requirements: 9.1, 9.2, 9.4, 9.5, 12.2, 32.3, 32.12_
 
-- [ ] 10. Lures page
-  - [ ] 10.1 Implement the Lures_Page
+- [x] 10. Lures page
+  - [x] 10.1 Implement the Lures_Page
     - `src/app/lures/page.tsx` (Server shell: `PageHeading` "Wait! Don't go yet") and `src/app/_components/LuresClient.tsx`
     - Steps `lure1` → `lure2` → `leaving` with the exact lines and buttons in design §9 (Lures); "Fine, I'll play" and "Okay, okay" → `/game`; "Show me the results" shows "Fine. Go. We'll be here." in `role="status"` and a 1,500 ms timer calls `router.push("/reckoning")`
     - Same-size buttons, no countdown, no hidden buttons; reset `step` and clear the timer in a `useLayoutEffect` cleanup; never touch `playedGame`
@@ -241,7 +241,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0
     - Commit: `feat(lures): add the two playful lure screens`
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 12.2, 28.4_
-  - [ ] 10.2 Extend `tests/e2e/flow-sample.test.ts` with the Lures step
+  - [x] 10.2 Extend `tests/e2e/flow-sample.test.ts` with the Lures step
     - Choice → "Just show me the results" → Lure_One → "Still no" → Lure_Two → "Show me the results" → "Fine. Go. We'll be here." → the URL becomes `/reckoning` within 2,500 ms with no further click (the Reckoning page arrives in task 17)
     - "Fine, I'll play" leads to `/game`
     - Save `screenshots/lure-one.png` and `screenshots/lure-two.png`
@@ -249,8 +249,8 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Commit: `test(e2e): cover both lure screens in the sample flow`
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 32.3, 32.12_
 
-- [ ] 11. Game placeholder
-  - [ ] 11.1 Implement the Game_Placeholder
+- [x] 11. Game placeholder
+  - [x] 11.1 Implement the Game_Placeholder
     - `src/app/game/page.tsx` (Server shell: `PageHeading` "Fine Print Manor", the under-construction line) and `src/app/_components/GamePlaceholderClient.tsx`
     - Haunted-house: ordered list of rooms with icon, name, Monster_Colour swatch and the boss Finding's `curseLine`; sunrise: "The sunrise ending will play here."
     - "Proceed to The Reckoning" → `markGamePlayed()` then `router.push("/reckoning")`
@@ -258,14 +258,14 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0
     - Commit: `feat(game): add placeholder page for Fine Print Manor`
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 12.2_
-  - [ ] 11.2 Extend `tests/e2e/flow-sample.test.ts` with the game path
+  - [x] 11.2 Extend `tests/e2e/flow-sample.test.ts` with the game path
     - Choice → "Enter the house… if you dare" → the placeholder lists three rooms with curse lines → "Proceed to The Reckoning" → the URL becomes `/reckoning`
     - Save `screenshots/game-placeholder-hollow-pines.png`
     - Runnable check: `npx playwright test tests/e2e/flow-sample.test.ts`
     - Commit: `test(e2e): cover the game placeholder path`
     - _Requirements: 11.2, 11.4, 11.5, 32.4, 32.12_
 
-- [ ] 12. Checkpoint: onboarding flow complete
+- [x] 12. Checkpoint: onboarding flow complete
   - Run `npx vitest run`, `npx playwright test`, `npm run lint` and `npm run build`; all must pass, and the build must prerender every page without touching `sessionStorage`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Span_Splitter

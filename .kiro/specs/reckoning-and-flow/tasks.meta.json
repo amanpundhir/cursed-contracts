@@ -345,6 +345,106 @@
         "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
         "timestamp": 1796119265156
       }
+    ],
+    "9.1 Implement the Choice_Page": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796119744987
+      },
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796119994989
+      }
+    ],
+    "9.2 Extend `tests/e2e/flow-sample.test.ts` with the Choice step": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796119995123
+      },
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120092090
+      }
+    ],
+    "9. Choice page": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120092132
+      }
+    ],
+    "10.1 Implement the Lures_Page": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120092575
+      },
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120226506
+      }
+    ],
+    "10.2 Extend `tests/e2e/flow-sample.test.ts` with the Lures step": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120227442
+      },
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120408502
+      }
+    ],
+    "10. Lures page": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120408576
+      }
+    ],
+    "11.1 Implement the Game_Placeholder": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120409047
+      },
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120522316
+      }
+    ],
+    "11.2 Extend `tests/e2e/flow-sample.test.ts` with the game path": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120523269
+      },
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120651127
+      }
+    ],
+    "11. Game placeholder": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120651190
+      }
+    ],
+    "12. Checkpoint: onboarding flow complete": [
+      {
+        "executionId": "a027bb41-18ab-485f-937e-2df033d2dcf7",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796120651612
+      }
     ]
   }
 }

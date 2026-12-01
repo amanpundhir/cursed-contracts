@@ -102,6 +102,13 @@ select {
   outline-offset: 2px;
 }
 
+/* The page heading gets focus from code (Requirement 27.3) so screen readers
+   start at the top. It is not a control, so it shows no outline. */
+#page-heading:focus,
+#page-heading:focus-visible {
+  outline: none;
+}
+
 /* ------------------------------------------------------------------
    Animations. All are slow (well under 3 flashes per second).
    ------------------------------------------------------------------ */
