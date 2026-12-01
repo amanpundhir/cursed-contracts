@@ -1,0 +1,167 @@
+{
+  "documentTitle": "BLOODBANK FITNESS MEMBERSHIP AGREEMENT",
+  "documentType": "membership",
+  "otherPartyName": "BloodBank Fitness Clubs, Inc.",
+  "path": "haunted-house",
+  "curseScore": 73,
+  "verdict": "Don't sign as written",
+  "allFindings": [
+    {
+      "quote": "Any claim, dispute, or controversy arising out of or relating to this Agreement or Member's use of the Club must be resolved exclusively by binding arbitration conducted by an arbitrator chosen by the Club, and Member gives up the right to sue in court or to have a jury decide the dispute.",
+      "startIndex": 4016,
+      "endIndex": 4306,
+      "monsterType": "Mummy",
+      "severity": "Killer",
+      "explanation": "You are forced to use an arbitrator chosen by the gym instead of going to court or having a jury trial.",
+      "whoItHurts": "If you are injured by faulty equipment, you cannot sue in a normal court and must use the gym's preferred arbitrator.",
+      "rewrites": [
+        "Any disputes may be resolved through mutually agreed-upon dispute resolution or in a court of competent jurisdiction.",
+        "Either party may choose to resolve disputes through standard legal channels."
+      ],
+      "curseLine": "Your voice shall be bound in silence, wrapped tight in bandages of legal red tape!"
+    },
+    {
+      "quote": "Member shall pay half of the arbitrator's fees and all of Member's own costs, regardless of the outcome of the arbitration.",
+      "startIndex": 4312,
+      "endIndex": 4435,
+      "monsterType": "Vampire",
+      "severity": "Killer",
+      "explanation": "You must pay half of the expensive arbitration costs and your own legal fees even if you win the dispute.",
+      "whoItHurts": "Even if the gym is completely at fault, you could end up paying thousands of dollars just to settle a claim.",
+      "rewrites": [
+        "Arbitration costs shall be allocated by the arbitrator based on the merits of the case.",
+        "The losing party shall cover reasonable arbitration and legal costs."
+      ],
+      "curseLine": "Your wallet shall bleed coins into the shadows of the arbitrator's chamber!"
+    },
+    {
+      "quote": "Member may cancel this Agreement only by appearing in person at Member's home location during staffed business hours, or by sending a signed cancellation letter by certified mail, return receipt requested, to the Club's corporate office.",
+      "startIndex": 1732,
+      "endIndex": 1969,
+      "monsterType": "Zombie",
+      "severity": "Curse",
+      "explanation": "You cannot cancel easily online or by email; you must visit in person or send certified mail.",
+      "whoItHurts": "If you move away or have a busy schedule, canceling becomes an inconvenient hurdle designed to keep charging you.",
+      "rewrites": [
+        "Member may cancel this Agreement at any time via online account settings, email, or written notice.",
+        "Cancellation can be requested easily through the member portal or by written notice."
+      ],
+      "curseLine": "Try as you might to escape, this contract refuses to stay in its grave!"
+    },
+    {
+      "quote": "Member will be charged an annual maintenance and equipment fee of $149.00 each year on Member's enrollment anniversary, which is charged automatically to the payment method on file and is not included in the monthly price advertised on the enrollment form.",
+      "startIndex": 1269,
+      "endIndex": 1525,
+      "monsterType": "Vampire",
+      "severity": "Curse",
+      "explanation": "A large surprise fee of $149 is automatically charged every year on your anniversary date, on top of your monthly dues.",
+      "whoItHurts": "You might budget for $39.99 a month only to be hit with an unexpected $149 charge.",
+      "rewrites": [
+        "Any annual maintenance fees will be disclosed upfront and require explicit annual consent.",
+        "Annual fees are optional and communicated well in advance."
+      ],
+      "curseLine": "A hidden bite upon your anniversary, draining your bank account when you least expect it!"
+    },
+    {
+      "quote": "The Club may raise monthly dues once per year by up to 5% after giving Member thirty (30) days' notice by email.",
+      "startIndex": 1151,
+      "endIndex": 1263,
+      "monsterType": "Vampire",
+      "severity": "Haunting",
+      "explanation": "The gym reserves the right to increase your monthly membership dues by up to 5% every year.",
+      "whoItHurts": "Your monthly bill will gradually creep upward over time without your active agreement.",
+      "rewrites": [
+        "Monthly dues shall remain fixed for the duration of the membership term.",
+        "Dues increases require mutual written agreement between Member and the Club."
+      ],
+      "curseLine": "The price grows ever higher with each passing moon, little by little..."
+    }
+  ],
+  "rooms": [
+    {
+      "monsterType": "Vampire",
+      "bossFinding": {
+        "quote": "Member shall pay half of the arbitrator's fees and all of Member's own costs, regardless of the outcome of the arbitration.",
+        "startIndex": 4312,
+        "endIndex": 4435,
+        "monsterType": "Vampire",
+        "severity": "Killer",
+        "explanation": "You must pay half of the expensive arbitration costs and your own legal fees even if you win the dispute.",
+        "whoItHurts": "Even if the gym is completely at fault, you could end up paying thousands of dollars just to settle a claim.",
+        "rewrites": [
+          "Arbitration costs shall be allocated by the arbitrator based on the merits of the case.",
+          "The losing party shall cover reasonable arbitration and legal costs."
+        ],
+        "curseLine": "Your wallet shall bleed coins into the shadows of the arbitrator's chamber!"
+      },
+      "wallFindings": [
+        {
+          "quote": "Member will be charged an annual maintenance and equipment fee of $149.00 each year on Member's enrollment anniversary, which is charged automatically to the payment method on file and is not included in the monthly price advertised on the enrollment form.",
+          "startIndex": 1269,
+          "endIndex": 1525,
+          "monsterType": "Vampire",
+          "severity": "Curse",
+          "explanation": "A large surprise fee of $149 is automatically charged every year on your anniversary date, on top of your monthly dues.",
+          "whoItHurts": "You might budget for $39.99 a month only to be hit with an unexpected $149 charge.",
+          "rewrites": [
+            "Any annual maintenance fees will be disclosed upfront and require explicit annual consent.",
+            "Annual fees are optional and communicated well in advance."
+          ],
+          "curseLine": "A hidden bite upon your anniversary, draining your bank account when you least expect it!"
+        },
+        {
+          "quote": "The Club may raise monthly dues once per year by up to 5% after giving Member thirty (30) days' notice by email.",
+          "startIndex": 1151,
+          "endIndex": 1263,
+          "monsterType": "Vampire",
+          "severity": "Haunting",
+          "explanation": "The gym reserves the right to increase your monthly membership dues by up to 5% every year.",
+          "whoItHurts": "Your monthly bill will gradually creep upward over time without your active agreement.",
+          "rewrites": [
+            "Monthly dues shall remain fixed for the duration of the membership term.",
+            "Dues increases require mutual written agreement between Member and the Club."
+          ],
+          "curseLine": "The price grows ever higher with each passing moon, little by little..."
+        }
+      ]
+    },
+    {
+      "monsterType": "Mummy",
+      "bossFinding": {
+        "quote": "Any claim, dispute, or controversy arising out of or relating to this Agreement or Member's use of the Club must be resolved exclusively by binding arbitration conducted by an arbitrator chosen by the Club, and Member gives up the right to sue in court or to have a jury decide the dispute.",
+        "startIndex": 4016,
+        "endIndex": 4306,
+        "monsterType": "Mummy",
+        "severity": "Killer",
+        "explanation": "You are forced to use an arbitrator chosen by the gym instead of going to court or having a jury trial.",
+        "whoItHurts": "If you are injured by faulty equipment, you cannot sue in a normal court and must use the gym's preferred arbitrator.",
+        "rewrites": [
+          "Any disputes may be resolved through mutually agreed-upon dispute resolution or in a court of competent jurisdiction.",
+          "Either party may choose to resolve disputes through standard legal channels."
+        ],
+        "curseLine": "Your voice shall be bound in silence, wrapped tight in bandages of legal red tape!"
+      },
+      "wallFindings": []
+    },
+    {
+      "monsterType": "Zombie",
+      "bossFinding": {
+        "quote": "Member may cancel this Agreement only by appearing in person at Member's home location during staffed business hours, or by sending a signed cancellation letter by certified mail, return receipt requested, to the Club's corporate office.",
+        "startIndex": 1732,
+        "endIndex": 1969,
+        "monsterType": "Zombie",
+        "severity": "Curse",
+        "explanation": "You cannot cancel easily online or by email; you must visit in person or send certified mail.",
+        "whoItHurts": "If you move away or have a busy schedule, canceling becomes an inconvenient hurdle designed to keep charging you.",
+        "rewrites": [
+          "Member may cancel this Agreement at any time via online account settings, email, or written notice.",
+          "Cancellation can be requested easily through the member portal or by written notice."
+        ],
+        "curseLine": "Try as you might to escape, this contract refuses to stay in its grave!"
+      },
+      "wallFindings": []
+    }
+  ],
+  "hallwayFindings": [],
+  "estimatedDurationSec": 135
+}

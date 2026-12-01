@@ -3,6 +3,22 @@
     "2.4 Write property tests for score and verdict in `tests/property/level-score.test.ts`": {
       "status": "passed",
       "lastRunTimestamp": 1796110983146
+    },
+    "3.3 Write property tests for structure in `tests/property/level-generator.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796111303740
+    },
+    "3.4 Write property tests for path, score and duration in `tests/property/level-generator.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796111341275
+    },
+    "3.5 Write property tests for ordering and ranking in `tests/property/level-generator.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796111387450
+    },
+    "3.6 Write property tests for boss selection, determinism and round trip in `tests/property/level-generator.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796111425168
     }
   },
   "executionHistory": {
@@ -90,6 +106,171 @@
         "executionId": "6e8ae88d-c52f-49d5-a7e4-a21c79b74ab5",
         "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
         "timestamp": 1796111014876
+      }
+    ],
+    "3.1 Implement `src/level/generate.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111156319
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111216119
+      }
+    ],
+    "3.2 Write `tests/unit/level/generate.test.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111216631
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111266058
+      }
+    ],
+    "3.3 Write property tests for structure in `tests/property/level-generator.test.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111266567
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111314708
+      }
+    ],
+    "3.4 Write property tests for path, score and duration in `tests/property/level-generator.test.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111315543
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111351550
+      }
+    ],
+    "3.5 Write property tests for ordering and ranking in `tests/property/level-generator.test.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111352321
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111398096
+      }
+    ],
+    "3.6 Write property tests for boss selection, determinism and round trip in `tests/property/level-generator.test.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111397206
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111434222
+      }
+    ],
+    "3. Level generator": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111434296
+      }
+    ],
+    "4. Checkpoint: generator complete": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111442635
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111476735
+      }
+    ],
+    "5.1 Implement the prebuild script": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111477407
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111534956
+      }
+    ],
+    "5.2 Write `tests/unit/scripts/prebuild-levels.test.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111535755
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111583637
+      }
+    ],
+    "5. Prebuild script for sample levels": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111583708
+      }
+    ],
+    "6.1 Generate and verify the five sample levels": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111584023
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111629896
+      }
+    ],
+    "6.2 Write `tests/unit/level/sample-levels.test.ts`": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111629421
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111670846
+      }
+    ],
+    "6. Sample level files": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111670927
+      }
+    ],
+    "7. Final checkpoint and build log": [
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111671338
+      },
+      {
+        "executionId": "8e48ca29-7298-4010-a6f8-84543fa90fd8",
+        "chatSessionId": "sess_0fa87aae-4627-490b-bae9-ef5bb910d07f",
+        "timestamp": 1796111818409
       }
     ]
   }

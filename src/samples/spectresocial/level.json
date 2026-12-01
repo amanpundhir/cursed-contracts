@@ -1,0 +1,139 @@
+{
+  "documentTitle": "SPECTRESOCIAL TERMS OF SERVICE",
+  "documentType": "terms-of-service",
+  "otherPartyName": "SpectreSocial Networks, Ltd.",
+  "path": "haunted-house",
+  "curseScore": 45,
+  "verdict": "Don't sign as written",
+  "allFindings": [
+    {
+      "quote": "We may sell, rent, or share your personal information, including your location history, contacts, browsing activity, and private messages, with advertising partners and other third parties of our choosing, and you agree that no further consent from you is required.",
+      "startIndex": 2049,
+      "endIndex": 2314,
+      "monsterType": "Phantom",
+      "severity": "Killer",
+      "explanation": "SpectreSocial reserves the right to sell or share your private messages, location history, and browsing data with any third party without asking for your permission again.",
+      "whoItHurts": "An advertiser could buy your private location history and build a detailed profile of your daily habits without your knowledge.",
+      "rewrites": [
+        "We will not sell or rent your personal information to third parties without your explicit consent.",
+        "We may share anonymized usage data with partners strictly as needed to operate the Service."
+      ],
+      "curseLine": "I see you scrolling through the shadows, and soon your secrets will belong to everyone!"
+    },
+    {
+      "quote": "We may change these Terms at any time and for any reason without notice to you, and your continued use of the Service after a change means you accept the new Terms.",
+      "startIndex": 3011,
+      "endIndex": 3175,
+      "monsterType": "Werewolf",
+      "severity": "Curse",
+      "explanation": "The company can alter the rules of the platform whenever they want without telling you, and keeping your account open means you automatically agree.",
+      "whoItHurts": "You could wake up to find that the terms have changed overnight to introduce hefty new subscription fees or waive your remaining rights.",
+      "rewrites": [
+        "We will notify you of any material changes to these Terms at least thirty days before they take effect.",
+        "Changes to these Terms will require your active consent before applying to your account."
+      ],
+      "curseLine": "The agreement shifts and changes under the moonlight, never staying the same for long!"
+    },
+    {
+      "quote": "You and SpectreSocial agree that any dispute between us will be brought only on an individual basis, and you waive any right to bring or take part in a class action, collective action, or representative proceeding against SpectreSocial.",
+      "startIndex": 3780,
+      "endIndex": 4016,
+      "monsterType": "Mummy",
+      "severity": "Curse",
+      "explanation": "You give up your right to join a class-action lawsuit, meaning you must fight the company entirely on your own no matter how many other users are affected.",
+      "whoItHurts": "If the company overcharges every user by a small amount, you cannot join a group lawsuit to recover the funds because the legal costs would outweigh the payout.",
+      "rewrites": [
+        "You and SpectreSocial agree to resolve disputes through standard legal channels, without waiving class action rights where prohibited by law.",
+        "Either party may bring claims on an individual basis or participate in class proceedings as permitted by applicable law."
+      ],
+      "curseLine": "Wrapped tight in ancient bindings, your voice is silenced in the courts of justice!"
+    },
+    {
+      "quote": "In consideration of the Service, User agrees to remit to SpectreSocial all fees due, and User hereby surrenders to SpectreSocial their firstborn child, to be delivered upon the child's eighteenth birthday, and the parties agree that this sentence applies in addition to the survival provisions above.",
+      "startIndex": 4520,
+      "endIndex": 4820,
+      "monsterType": "easter-egg",
+      "severity": "Killer",
+      "explanation": "This clause contains a joke requirement to surrender your firstborn child in exchange for using the social media service.",
+      "whoItHurts": "Nobody actually, as it is an absurd and legally unenforceable joke clause inserted as an easter egg.",
+      "rewrites": [
+        "In consideration of the Service, User agrees to remit to SpectreSocial all fees due.",
+        "User agrees to pay all applicable fees for the paid features of the Service."
+      ],
+      "curseLine": "Boo! Be careful not to trade your family away for a simple social network profile!"
+    }
+  ],
+  "rooms": [
+    {
+      "monsterType": "Phantom",
+      "bossFinding": {
+        "quote": "We may sell, rent, or share your personal information, including your location history, contacts, browsing activity, and private messages, with advertising partners and other third parties of our choosing, and you agree that no further consent from you is required.",
+        "startIndex": 2049,
+        "endIndex": 2314,
+        "monsterType": "Phantom",
+        "severity": "Killer",
+        "explanation": "SpectreSocial reserves the right to sell or share your private messages, location history, and browsing data with any third party without asking for your permission again.",
+        "whoItHurts": "An advertiser could buy your private location history and build a detailed profile of your daily habits without your knowledge.",
+        "rewrites": [
+          "We will not sell or rent your personal information to third parties without your explicit consent.",
+          "We may share anonymized usage data with partners strictly as needed to operate the Service."
+        ],
+        "curseLine": "I see you scrolling through the shadows, and soon your secrets will belong to everyone!"
+      },
+      "wallFindings": []
+    },
+    {
+      "monsterType": "Mummy",
+      "bossFinding": {
+        "quote": "You and SpectreSocial agree that any dispute between us will be brought only on an individual basis, and you waive any right to bring or take part in a class action, collective action, or representative proceeding against SpectreSocial.",
+        "startIndex": 3780,
+        "endIndex": 4016,
+        "monsterType": "Mummy",
+        "severity": "Curse",
+        "explanation": "You give up your right to join a class-action lawsuit, meaning you must fight the company entirely on your own no matter how many other users are affected.",
+        "whoItHurts": "If the company overcharges every user by a small amount, you cannot join a group lawsuit to recover the funds because the legal costs would outweigh the payout.",
+        "rewrites": [
+          "You and SpectreSocial agree to resolve disputes through standard legal channels, without waiving class action rights where prohibited by law.",
+          "Either party may bring claims on an individual basis or participate in class proceedings as permitted by applicable law."
+        ],
+        "curseLine": "Wrapped tight in ancient bindings, your voice is silenced in the courts of justice!"
+      },
+      "wallFindings": []
+    },
+    {
+      "monsterType": "Werewolf",
+      "bossFinding": {
+        "quote": "We may change these Terms at any time and for any reason without notice to you, and your continued use of the Service after a change means you accept the new Terms.",
+        "startIndex": 3011,
+        "endIndex": 3175,
+        "monsterType": "Werewolf",
+        "severity": "Curse",
+        "explanation": "The company can alter the rules of the platform whenever they want without telling you, and keeping your account open means you automatically agree.",
+        "whoItHurts": "You could wake up to find that the terms have changed overnight to introduce hefty new subscription fees or waive your remaining rights.",
+        "rewrites": [
+          "We will notify you of any material changes to these Terms at least thirty days before they take effect.",
+          "Changes to these Terms will require your active consent before applying to your account."
+        ],
+        "curseLine": "The agreement shifts and changes under the moonlight, never staying the same for long!"
+      },
+      "wallFindings": []
+    }
+  ],
+  "hallwayFindings": [
+    {
+      "quote": "In consideration of the Service, User agrees to remit to SpectreSocial all fees due, and User hereby surrenders to SpectreSocial their firstborn child, to be delivered upon the child's eighteenth birthday, and the parties agree that this sentence applies in addition to the survival provisions above.",
+      "startIndex": 4520,
+      "endIndex": 4820,
+      "monsterType": "easter-egg",
+      "severity": "Killer",
+      "explanation": "This clause contains a joke requirement to surrender your firstborn child in exchange for using the social media service.",
+      "whoItHurts": "Nobody actually, as it is an absurd and legally unenforceable joke clause inserted as an easter egg.",
+      "rewrites": [
+        "In consideration of the Service, User agrees to remit to SpectreSocial all fees due.",
+        "User agrees to pay all applicable fees for the paid features of the Service."
+      ],
+      "curseLine": "Boo! Be careful not to trade your family away for a simple social network profile!"
+    }
+  ],
+  "estimatedDurationSec": 135
+}

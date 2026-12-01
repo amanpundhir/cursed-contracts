@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "prebuild-samples": "tsx scripts/prebuild-samples.ts"
+    "prebuild-samples": "tsx scripts/prebuild-samples.ts",
+    "prebuild-levels": "tsx scripts/prebuild-levels.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

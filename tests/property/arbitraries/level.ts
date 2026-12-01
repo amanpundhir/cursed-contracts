@@ -1,5 +1,5 @@
 // Shared fast-check generators for the level-generator property tests.
-// Only types from src/lib/types.ts are used here; generate.ts is not imported.
+// arbLevelDescription runs generateLevel over arbAnalysis.
 
 import fc from "fast-check";
 import {
@@ -8,8 +8,10 @@ import {
   SEVERITIES,
   type AnalysisResult,
   type Finding,
+  type LevelDescription,
   type MonsterType,
 } from "@/lib/types";
+import { generateLevel } from "@/level/generate";
 
 const MAX_FINDINGS = 25;
 
@@ -121,6 +123,5 @@ const arbRichFindings: fc.Arbitrary<Finding[]> = fc
 export const arbRichAnalysis: fc.Arbitrary<AnalysisResult> =
   arbAnalysisWith(arbRichFindings);
 
-// TODO(task 3.1): add `arbLevelDescription` here once src/level/generate.ts exists.
-// It will be `arbAnalysis.map(generateLevel)`. It is deferred on purpose so this
-// file does not import a module that has not been written yet.
+export const arbLevelDescription: fc.Arbitrary<LevelDescription> =
+  arbAnalysis.map(generateLevel);

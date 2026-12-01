@@ -332,3 +332,20 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - The SpectreSocial easter egg has severity Killer. The score, verdict and path all ignore easter-egg findings, so it cannot create a room or push the verdict up.
 - `structure.md` pointed to `src/analysis/types.ts` for `LevelDescription`, and that file does not exist. The types live in `src/lib/types.ts`. Line 53 of `structure.md` still mentions the old location, so it needs a fix.
 - The generators import only types, so `arbLevelDescription` was deferred. Importing `generate.ts` before it exists would break the build.
+## 2026-12-01 - Level generator spec: generator, prebuild script, sample levels (tasks 3-7)
+**What I asked for:** Finish the level-generator spec: the `generateLevel` function, its unit and property tests, a prebuild script, the five committed `level.json` files with tests, and a final check with a build-log entry.
+**What you did:**
+- Fixed `.kiro/steering/structure.md`: the tree listed `types.ts` under `src/analysis/`, and `LevelDescription` lives in `src/lib/types.ts`. The tree now shows it under `lib/`.
+- Wrote `src/level/generate.ts` (`generateLevel`). It splits findings into real findings and easter eggs, sorts each group by severity (Killer, Curse, Haunting) with input order on ties, and puts real findings first and easter eggs last in `allFindings` and `hallwayFindings`. Zero real findings gives the sunrise path. Otherwise it groups real findings by monster type, ranks the groups (top severity, then count, then Vampire, Zombie, Mummy, Phantom, Werewolf), makes the top four rooms, picks the first finding of each group as the boss and sends demoted types to the hallway.
+- Added `arbLevelDescription` to `tests/property/arbitraries/level.ts`.
+- Tests: `tests/unit/level/generate.test.ts` (tie-breaks, boss tie, easter-egg ordering, input not mutated, no forbidden imports) and `tests/property/level-generator.test.ts` (Properties 1 to 8, 11 and 12, including an independent reference ranking).
+- Wrote `scripts/prebuild-levels-lib.ts` and `scripts/prebuild-levels.ts`, plus the `prebuild-levels` npm script. Per slug it reads `analysis.json`, calls `generateLevel` and writes `level.json` atomically. A failing slug is reported, keeps its old file, and the run continues. Tests are in `tests/unit/scripts/prebuild-levels.test.ts`.
+- Ran `npm run prebuild-levels` for the five samples (hollow-pines 3 rooms, bloodbank-fitness 3, spectresocial 3, graveyard-shift 2, sunny-side 0 rooms). A second run left all five files byte-identical (SHA-256 hashes compared before and after). `tests/unit/level/sample-levels.test.ts` checks each file against `generateLevel(analysis.json)`.
+- Final checks: `npx vitest run` exit 0 (28 files, 369 tests); `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npm run build` exit 0. No failures from before this spec. `tsconfig.json` was not rewritten by the build this time.
+**Kiro features used:** Spec workflow (requirements, design, tasks), steering docs (structure, product, tech, workflow), property-based tests with fast-check, orchestrator and sub-agent task execution. No screenshot: this spec has no visuals.
+**Anything surprising:**
+- The SpectreSocial easter egg has severity Killer. Path, score and verdict all ignore easter eggs, so it makes no room and the sample still gets exactly 3 rooms.
+- A text-scan test forbids the words `llm-adapter`, `analyze` and `.env.local` anywhere in the two prebuild-levels script files, comments included. Those words must be kept out of the comments too.
+- `tsx` resolved the `@/` path alias in `src/level/` without extra setup, so the script imports `generateLevel` directly.
+- Once the new tests were in, `tsc` flagged one of them: the `documentType` value in `prebuild-levels.test.ts` was `"Terms of Service"` instead of `"terms-of-service"`, hidden by an `as AnalysisResult` cast. I fixed the value and removed the cast.
+- The test count went from 313 to 369.

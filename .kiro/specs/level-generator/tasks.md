@@ -52,8 +52,8 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - Use `{ numRuns: 100 }` at least
     - Runnable check: `npx vitest run tests/property/level-score.test.ts`
 
-- [ ] 3. Level generator
-  - [ ] 3.1 Implement `src/level/generate.ts`
+- [x] 3. Level generator
+  - [x] 3.1 Implement `src/level/generate.ts`
     - Implement `generateLevel(analysis)` following the algorithm in the design: index the findings, split them into Real_Findings and Easter_Egg_Findings, sort each group by severity then original index, set `allFindings` to the real group followed by the easter-egg group, compute score and verdict, choose the path
     - Sunrise: `rooms = []`, `hallwayFindings = allFindings` (same real-first, easter-eggs-last order), `estimatedDurationSec = 90`
     - Haunted house: group Real_Findings by type, rank groups by top severity, then count, then `Vampire, Zombie, Mummy, Phantom, Werewolf`; first group element is the boss, the rest are walls; take the first four groups as rooms; `hallwayFindings` is the demoted real findings (sorted by severity then original index) followed by the easter eggs (sorted the same way), so real findings come first and easter eggs last; duration is `15 + 15 + rooms.length * 30 + 15`
@@ -62,7 +62,7 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(level): add generateLevel with room ranking`
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.2, 5.3, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 7.1, 7.2, 7.3, 7.4, 7.5, 8.1, 8.2, 8.3, 8.4, 9.1, 9.2, 9.3, 9.4, 10.1, 10.2, 11.1, 11.2, 11.3, 11.4, 11.5_
-  - [ ] 3.2 Write `tests/unit/level/generate.test.ts`
+  - [x] 3.2 Write `tests/unit/level/generate.test.ts`
     - Empty findings: sunrise, score 0, `"Safe to sign"`, no rooms, empty hallway, empty `allFindings`, duration 90
     - Haunting-only plus an easter egg: sunrise, hallway holds both, duration 90
     - One Curse in one type: haunted house, 1 room, duration 75
@@ -75,7 +75,7 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - Boundary check: read `src/level/*.ts` as text and assert no import path contains `analysis/`, `game/` or `reckoning/`, and no text `llm-adapter`
     - Runnable check: `npx vitest run tests/unit/level/generate.test.ts`
     - _Requirements: 4.1, 4.3, 5.1, 5.2, 5.3, 6.3, 6.7, 6.8, 7.3, 8.3, 10.1, 11.1, 11.3, 11.4, 11.5_
-  - [ ] 3.3 Write property tests for structure in `tests/property/level-generator.test.ts`
+  - [x] 3.3 Write property tests for structure in `tests/property/level-generator.test.ts`
     - **Property 1: Room count and room types**
     - **Validates: Requirements 6.5, 6.6, 6.7**
     - **Property 2: Every finding is in `allFindings`**
@@ -84,19 +84,19 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - **Validates: Requirements 7.5, 8.4**
     - Use `arbAnalysis` and `arbRichAnalysis`, at least 100 runs each
     - Runnable check: `npx vitest run tests/property/level-generator.test.ts`
-  - [ ] 3.4 Write property tests for path, score and duration in `tests/property/level-generator.test.ts`
+  - [x] 3.4 Write property tests for path, score and duration in `tests/property/level-generator.test.ts`
     - **Property 4: Path rule**
     - **Validates: Requirements 4.1, 4.2, 4.3, 5.1, 5.3**
     - **Property 5: Score and duration bounds**
     - **Validates: Requirements 2.1, 10.1, 10.2**
     - Runnable check: `npx vitest run tests/property/level-generator.test.ts`
-  - [ ] 3.5 Write property tests for ordering and ranking in `tests/property/level-generator.test.ts`
+  - [x] 3.5 Write property tests for ordering and ranking in `tests/property/level-generator.test.ts`
     - **Property 6: Sorted all-findings list** (all Real_Findings before all Easter_Egg_Findings; within each group Killer, Curse, Haunting with input order on ties; the same real-first, eggs-last order holds for `hallwayFindings`)
     - **Validates: Requirements 9.2, 9.3, 9.4, 8.2**
     - **Property 7: Ranking order** (compare against an independent reference ranking built from `[-severityRank, -count, priorityIndex]` tuples, not a copy of the production comparator)
     - **Validates: Requirements 6.2, 6.3, 6.4, 6.8, 8.3**
     - Runnable check: `npx vitest run tests/property/level-generator.test.ts`
-  - [ ] 3.6 Write property tests for boss selection, determinism and round trip in `tests/property/level-generator.test.ts`
+  - [x] 3.6 Write property tests for boss selection, determinism and round trip in `tests/property/level-generator.test.ts`
     - **Property 8: Boss selection**
     - **Validates: Requirements 7.2, 7.3, 7.4**
     - **Property 11: Determinism and purity**
@@ -106,12 +106,12 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - Also assert that removing easter-egg findings from the input does not change `path`
     - Runnable check: `npx vitest run tests/property/level-generator.test.ts`
 
-- [ ] 4. Checkpoint: generator complete
+- [x] 4. Checkpoint: generator complete
   - Run `npx vitest run` and `npx tsc --noEmit`; fix any failure before moving on
   - Commit the tests if not yet committed: `test(level): add property tests for the level generator`
 
-- [ ] 5. Prebuild script for sample levels
-  - [ ] 5.1 Implement the prebuild script
+- [x] 5. Prebuild script for sample levels
+  - [x] 5.1 Implement the prebuild script
     - Create `scripts/prebuild-levels-lib.ts` exporting `buildLevels(slugs, deps)` as in the design: per slug read `analysis.json`, `JSON.parse`, run the minimal shape check, call `generateLevel`, write `JSON.stringify(level, null, 2) + "\n"` with `writeFileAtomic`
     - Catch errors per slug: log the slug and a short reason (never the file contents), record the failure, keep the existing `level.json`, continue with the next slug
     - Reuse `SAMPLE_SLUGS`, `SampleSlug` and `writeFileAtomic` from `scripts/prebuild-lib.ts`
@@ -121,7 +121,7 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(scripts): add prebuild-levels script`
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7_
-  - [ ] 5.2 Write `tests/unit/scripts/prebuild-levels.test.ts`
+  - [x] 5.2 Write `tests/unit/scripts/prebuild-levels.test.ts`
     - With fake `readFile` and `writeFileAtomic`: a valid analysis writes the exact expected JSON text to `src/samples/{slug}/level.json`
     - Missing file and invalid JSON: the slug is reported as failed, nothing is written for it, later slugs still succeed
     - Running twice on the same input produces identical output text
@@ -129,15 +129,15 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - Runnable check: `npx vitest run tests/unit/scripts/prebuild-levels.test.ts`
     - _Requirements: 12.2, 12.3, 12.4, 12.5, 12.6_
 
-- [ ] 6. Sample level files
-  - [ ] 6.1 Generate and verify the five sample levels
+- [x] 6. Sample level files
+  - [x] 6.1 Generate and verify the five sample levels
     - Run `npm run prebuild-levels` once (zero AI calls) to create `src/samples/{slug}/level.json` for all five slugs
     - Open each file and check it against the expected table in the design (3, 3, 3, 2, 0 rooms)
     - Make sure `.gitignore` does not exclude `level.json`
     - Runnable check: `git status` shows five new `level.json` files; running the script a second time leaves `git status` unchanged
     - Commit: `feat(samples): add pre-built level.json for the five sample contracts`
     - _Requirements: 12.1, 12.2, 12.6, 12.8_
-  - [ ] 6.2 Write `tests/unit/level/sample-levels.test.ts`
+  - [x] 6.2 Write `tests/unit/level/sample-levels.test.ts`
     - For each of the five slugs: `level.json` exists, parses as JSON, and has every `LevelDescription` field with the right primitive type
     - For each slug: the parsed `level.json` deep-equals `generateLevel(analysis.json)` (catches stale files)
     - `hollow-pines`: `"haunted-house"`, 3 rooms
@@ -148,7 +148,7 @@ Build the Level Generator in small steps: shared types, then score and verdict, 
     - Runnable check: `npx vitest run tests/unit/level/sample-levels.test.ts`
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8_
 
-- [ ] 7. Final checkpoint and build log
+- [x] 7. Final checkpoint and build log
   - Run `npx vitest run` (all tests pass), `npx tsc --noEmit` and `npm run lint`
   - Append a dated entry to `BUILD-LOG.md`: what was asked, what was done, Kiro features used (spec workflow, steering, property-based tests), anything surprising (the easter-egg severity discrepancy, the missing `src/analysis/types.ts`)
   - No Playwright screenshot is needed: this spec has no visual output

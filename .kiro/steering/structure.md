@@ -49,8 +49,7 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   ├── analysis/                   # Contract analysis
 │   │   ├── extract.ts              #   pdf.js text extraction
 │   │   ├── prompt.ts               #   LLM prompt and structured output schema
-│   │   ├── validate.ts             #   Trust-rule enforcement (quote lookup, type checks)
-│   │   └── types.ts                #   Shared TypeScript types (Finding, LevelDescription, …)
+│   │   └── validate.ts             #   Trust-rule enforcement (quote lookup, type checks)
 │   │
 │   ├── level/                      # Level generator
 │   │   ├── generate.ts             #   findings → LevelDescription (rooms, path, score)
@@ -72,6 +71,7 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   └── fonts/
 │   │
 │   └── lib/                        # Shared utilities, hooks, constants
+│       └── types.ts                #   Shared types (Finding, AnalysisResult, LevelDescription, …)
 │
 ├── tests/
 │   ├── unit/                       # Vitest unit tests
