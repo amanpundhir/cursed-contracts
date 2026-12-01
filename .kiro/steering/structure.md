@@ -28,7 +28,7 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   │   ├── SampleCards.tsx, UploadForm.tsx                            # Landing: pick a sample / upload a PDF
 │   │   │   ├── SummoningClient.tsx, Candle.tsx                            # Summoning scene
 │   │   │   ├── ChoiceClient.tsx, LuresClient.tsx                          # Choice and Lures screens
-│   │   │   └── GamePlaceholderClient.tsx                                  # /game stand-in
+│   │   │   └── GameClient.tsx                                             # /game: session check, loads src/game/ client-only
 │   │   └── api/
 │   │       ├── analyze/route.ts    #   Upload + AI analysis endpoint
 │   │       └── madame-clause/route.ts  # Madame Clause chat endpoint
@@ -174,7 +174,7 @@ Neither the game nor The Reckoning imports from `src/analysis/` directly. Everyt
 
 - **One exception:** the Landing upload form (`src/app/_components/UploadForm.tsx`) imports the browser-only Extractor (`src/analysis/extract.ts`, plus its error type) so PDFs are read in the browser. No other page or component imports `src/analysis/`.
 - `src/reckoning/` imports only from `src/lib/`. It never imports `src/app/`: `ThemedLoading` and `RecoveryScreen` are passed to `ReckoningView` as props by `src/app/reckoning/page.tsx`.
-- `/game` is a placeholder (`GamePlaceholderClient.tsx`) that imports data only from `src/lib/`. The 3D game spec replaces it.
+- `/game` renders `GameClient.tsx`, the only `src/app/` file that reaches `src/game/`, and only through `next/dynamic(() => import("@/game/GameRoot"), { ssr: false })`. Its other imports come from `src/lib/` and sibling components.
 - After the sessionStorage round trip, findings are copies. The game must find a room's boss in `allFindings` by `startIndex`/`endIndex`/`quote`, never by object identity.
 
 ---

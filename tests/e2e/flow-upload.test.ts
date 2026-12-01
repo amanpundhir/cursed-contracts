@@ -1,5 +1,5 @@
 // E2E test for the upload path with the mock LLM provider (see playwright.config.ts):
-// Landing (paste text) → Summoning → Choice → Game_Placeholder → The Reckoning.
+// Landing (paste text) → Summoning → Choice → Fine Print Manor (HUD) → The Reckoning.
 // Requirements 6.8, 8.4, 8.5, 26.4, 32.6, 32.11, 32.12.
 //
 // Request budget (10 per minute per endpoint, one shared server for all files):
@@ -121,16 +121,16 @@ test("a pasted contract is analysed once and its validated Zombie finding reache
     .filter({ visible: true })
     .click();
 
-  // Game_Placeholder lists the Zombie room with its boss curse line.
+  // The house has one hallway door, for the Zombie room. Leave through the HUD.
   await expect(page).toHaveURL("/game", { timeout: 15_000 });
-  const rooms = page
-    .getByRole("region", { name: "Rooms waiting for you" })
-    .filter({ visible: true })
-    .getByRole("listitem");
-  await expect(rooms).toHaveCount(1);
-  await expect(rooms.first()).toContainText("Zombie");
-  await expect(rooms.first()).toContainText(ZOMBIE!.curseLine);
-  await page.getByRole("button", { name: "Proceed to The Reckoning" }).click();
+  await page.getByRole("button", { name: "Skip intro" }).click({ timeout: 15_000 });
+  const doors = page
+    .getByRole("region", { name: "Game controls" })
+    .getByRole("button", { name: /^Enter the .+ room$/ });
+  await expect(doors).toHaveCount(1);
+  await expect(doors.first()).toHaveAccessibleName("Enter the Zombie room");
+  await page.getByRole("button", { name: "Leave house early" }).click();
+  await page.getByRole("button", { name: "Skip to The Reckoning" }).click();
 
   // The Reckoning: the Zombie quote glows in the document and has one card (26.4).
   await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });

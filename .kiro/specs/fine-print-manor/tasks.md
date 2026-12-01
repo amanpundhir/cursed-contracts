@@ -168,26 +168,26 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - **Check:** `npx vitest run tests/property/game/reducer-sunrise.test.ts`
   - **Commit:** `feat(game): add playthrough state machine with property tests`
 
-- [ ] 6. Page shell, client wrapper, Scene shell, HUD and the text-only house
+- [x] 6. Page shell, client wrapper, Scene shell, HUD and the text-only house
   - Before writing any Next.js code, read the relevant guides in `node_modules/next/dist/docs/` on `next/dynamic` with `ssr: false` and on Cache Components / `<Activity>` (`AGENTS.md`).
   - Design refinement: `GameClient` loads `src/game/GameRoot.tsx` with `next/dynamic({ ssr: false })`. `GameRoot` holds the HUD and reducer (no Three.js) and lazy-loads `src/game/Scene.tsx` itself. This way, if only the 3D chunk fails to download, the HUD is already there to run the text-only house (Requirement 25.4).
-  - [ ] 6.1 Implement the WebGL probe
+  - [x] 6.1 Implement the WebGL probe
     - Create `src/game/webgl/probe.ts`: `hasWebGL(createCanvas?)` tries `webgl2` then `webgl` on a throwaway canvas. The canvas factory is injectable for tests.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 25.1_
 
-  - [ ]* 6.2 Write unit test for the WebGL probe
+  - [x]* 6.2 Write unit test for the WebGL probe
     - File: `tests/unit/game/webgl-probe.test.ts`: returns false when the factory gives no context, true when it gives one.
     - **Check:** `npx vitest run tests/unit/game/webgl-probe.test.ts`
     - _Requirements: 25.1_
 
-  - [ ] 6.3 Implement the Scene shell
+  - [x] 6.3 Implement the Scene shell
     - Create `src/game/Scene.tsx`: the R3F `<Canvas>` with a dark background, a `running` prop that stops the frame loop when false, a `dpr` prop, an `onFirstFrame` callback (drives the Scene_Ready_Signal), and an `onContextLost` callback from the `webglcontextlost` event. On unmount, dispose of the renderer and call `forceContextLoss()` so the WebGL context is released.
     - The Scene receives `state`, `level`, `prefs` and `dispatch` as props. For now it draws only an empty dark space.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 2.1, 24.2, 25.2, 30.2_
 
-  - [ ] 6.4 Implement the navigation HUD
+  - [x] 6.4 Implement the navigation HUD
     - Create `src/game/hud/Hud.tsx` and `src/game/hud/hudTheme.ts` (subtitle text and background colours).
     - Subtitles live in an `aria-live="polite"` region in the body font. The HUD announces each new place by name ("Hallway", "The Vampire room").
     - Arrival: "Fine Print Manor", `level.documentTitle`, the Opening_Line, and "Skip intro".
@@ -199,12 +199,12 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 7.1, 7.5, 8.2, 8.4, 16.1, 16.3, 16.5, 17.2, 18.4, 20.1, 20.2, 20.3, 20.4, 20.6, 21.1, 21.2, 21.4, 25.3_
 
-  - [ ] 6.5 Write unit test for subtitle contrast
+  - [x] 6.5 Write unit test for subtitle contrast
     - File: `tests/unit/game/hud-contrast.test.ts`: `contrastRatio()` of the `hudTheme.ts` subtitle colours is at least 4.5.
     - **Check:** `npx vitest run tests/unit/game/hud-contrast.test.ts`
     - _Requirements: 21.3_
 
-  - [ ] 6.6 Implement GameRoot: dispatcher, timers, pause and fallback
+  - [x] 6.6 Implement GameRoot: dispatcher, timers, pause and fallback
     - Create `src/game/GameRoot.tsx`. It holds `useReducer(playthroughReducer, level, initialState)` and passes one `dispatch` to both the HUD and the Scene.
     - Load the Scene with `React.lazy` inside an error boundary. Run the text-only house (HUD only) when `hasWebGL()` is false, when the Scene chunk fails to load, or when the context is lost mid-run, keeping the current state.
     - Timers: dispatch `arrival-timeout` 15 s after the Arrival starts and `exit-timeout` 15 s after the Exit starts. Dispatch `tick` once per second, paused while `document.visibilityState` is `"hidden"`.
@@ -214,21 +214,21 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 1.4, 1.5, 5.5, 5.6, 5.7, 6.2, 7.4, 17.3, 24.2, 24.3, 24.4, 25.1, 25.2, 25.4, 30.2_
 
-  - [ ] 6.7 Replace the placeholder page
+  - [x] 6.7 Replace the placeholder page
     - Rewrite `src/app/game/page.tsx` as a Server Component: page heading plus `<GameClient />`.
     - Create `src/app/_components/GameClient.tsx` (`"use client"`): `null` session → `ThemedLoading`; not an Active_Session → `RecoveryScreen`; otherwise `next/dynamic(() => import("@/game/GameRoot"), { ssr: false, loading: ThemedLoading })` with `onFinished={() => router.push("/reckoning")}`.
     - Delete `src/app/_components/GamePlaceholderClient.tsx`.
     - **Check:** `npm run build` exits 0 with no error naming `three`, `@react-three/*`, `window` or `document`; then `npx tsc --noEmit`.
     - _Requirements: 1.1, 1.2, 1.3, 1.6, 2.1, 2.2, 2.3, 2.4, 3.3_
 
-  - [ ] 6.8 Extend the import-boundary test now
+  - [x] 6.8 Extend the import-boundary test now
     - Note: this is done early, the moment `src/game/` and `GameClient.tsx` exist, so a wrong import fails a test the day it is written rather than after the whole game is built. Task 16 re-checks the rules at the end.
     - In `tests/unit/import-boundaries.test.ts`: files under `src/game/` import only `src/lib/` and `src/game/` among `src/` files, directly or transitively, and never `src/analysis/`, `src/level/`, `src/reckoning/`, `src/app/`, `src/samples/`, `@google/genai` or `pdfjs-dist`. `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing` and `postprocessing` are imported only under `src/game/`. `GameClient.tsx` reaches `src/game/` only through a dynamic `import()`. At least one file exists under `src/game/`.
     - Replace the existing rule that names `GamePlaceholderClient.tsx`.
     - **Check:** `npx vitest run tests/unit/import-boundaries.test.ts`
     - _Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 29.3_
 
-  - [ ] 6.9 Update the existing e2e tests and add the shell tests
+  - [x] 6.9 Update the existing e2e tests and add the shell tests
     - In `tests/e2e/flow-sample.test.ts`, `tests/e2e/flow-upload.test.ts` and `tests/e2e/madame.test.ts`, replace the "Proceed to The Reckoning" click with "Skip intro" → "Leave house early" → "Skip to The Reckoning". Remove the "Rooms waiting for you" assertion and the `game-placeholder-hollow-pines.png` screenshot step. Keep each file's API request count unchanged.
     - Note: this is moved forward from the e2e task because deleting the placeholder breaks these three tests immediately.
     - New file `tests/e2e/game-shell.test.ts` (header: 0 requests to each API route): with JavaScript disabled, `/game` shows the heading and no `<canvas>`; with `HTMLCanvasElement.prototype.getContext` overridden by `page.addInitScript` to return `null`, the text-only notice appears, the Comfort_Controls are visible, and the HUD buttons reach The Reckoning.

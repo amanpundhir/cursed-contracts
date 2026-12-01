@@ -416,8 +416,17 @@ describe("error mapping", () => {
       500,
       "config-error",
     ],
-    ["Error", () => new Error(`boom ${DOC_MARKER} ${Q_MARKER} ${FAKE_ENV.LLM_API_KEY}`), 500, "internal-error"],
-  ])("%s maps to its status and code", async (name, make, status, code) => {
+    ["UnknownError", () => new Error(`boom ${DOC_MARKER} ${Q_MARKER} ${FAKE_ENV.LLM_API_KEY}`), 500, "internal-error"],
+    // Another Error subclass: its own name is not logged.
+    ["UnknownError", () => new TypeError(`type ${DOC_MARKER}`), 500, "internal-error"],
+    // A name that is not on the allow-list could be anything, so it is not logged either.
+    [
+      "UnknownError",
+      () => Object.assign(new Error("x"), { name: `Leaky${DOC_MARKER.replace(/[^A-Za-z]/g, "")}` }),
+      500,
+      "internal-error",
+    ],
+  ])("logs %s and maps to its status and code", async (name, make, status, code) => {
     chatLlmMock.mockRejectedValue(make());
     const res = await send(post(validBody()));
     expect(res.status).toBe(status);
@@ -432,7 +441,7 @@ describe("error mapping", () => {
     const res = await send(post(validBody()));
     expect(res.status).toBe(500);
     expect((await res.json()).error).toBe("internal-error");
-    expect(consoleSpies.error).toHaveBeenCalledWith("[api/madame-clause] NonError");
+    expect(consoleSpies.error).toHaveBeenCalledWith("[api/madame-clause] UnknownError");
   });
 
   it.each([

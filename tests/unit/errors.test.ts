@@ -4,6 +4,8 @@ import {
   LlmConfigError,
   LlmApiError,
   LlmTimeoutError,
+  KNOWN_ERROR_NAMES,
+  loggableErrorName,
 } from "@/analysis/errors";
 
 describe("custom error classes", () => {
@@ -60,5 +62,36 @@ describe("custom error classes", () => {
     expect(e).not.toBeInstanceOf(LlmConfigError);
     expect(e).not.toBeInstanceOf(ExtractionError);
     expect(e).not.toBeInstanceOf(LlmTimeoutError);
+  });
+});
+
+describe("loggableErrorName", () => {
+  it("returns the class name for each of our known error classes", () => {
+    expect(loggableErrorName(new LlmApiError("a"))).toBe("LlmApiError");
+    expect(loggableErrorName(new LlmTimeoutError())).toBe("LlmTimeoutError");
+    expect(loggableErrorName(new LlmConfigError("c"))).toBe("LlmConfigError");
+    expect(loggableErrorName(new ExtractionError("too-long", "t"))).toBe("ExtractionError");
+    expect([...KNOWN_ERROR_NAMES].sort()).toEqual(
+      ["ExtractionError", "LlmApiError", "LlmConfigError", "LlmTimeoutError"],
+    );
+  });
+
+  it("returns UnknownError for any other Error or Error subclass", () => {
+    class SecretLeakingError extends Error {
+      constructor() {
+        super("contains the contract text");
+        this.name = "SecretLeakingError";
+      }
+    }
+    expect(loggableErrorName(new Error("e"))).toBe("UnknownError");
+    expect(loggableErrorName(new TypeError("t"))).toBe("UnknownError");
+    expect(loggableErrorName(new SecretLeakingError())).toBe("UnknownError");
+    expect(loggableErrorName(Object.assign(new Error("x"), { name: "sk-secret-key" }))).toBe("UnknownError");
+  });
+
+  it("returns UnknownError for non-Error values, even ones that look like our errors", () => {
+    for (const value of ["LlmApiError", 42, null, undefined, { name: "LlmApiError", message: "m" }]) {
+      expect(loggableErrorName(value)).toBe("UnknownError");
+    }
   });
 });

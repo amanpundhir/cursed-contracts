@@ -6,13 +6,19 @@
 //   import x from "m"  /  import type { X } from "m"  (single or multi-line)
 //   export { x } from "m"  /  export * from "m"
 //   import "m"  (side effect)
-//   import("m")  (dynamic)
+//   import("m")  (dynamic, including React.lazy(() => import("m")) and
+//                 next/dynamic(() => import("m")))
 //   require("m")
 //   new URL("m", import.meta.url)  (asset reference, e.g. the pdf.js worker)
 // Whole-line `//` comments and block comments are removed first, so a comment
 // that mentions a forbidden path is not counted.
 //
+// The project graph is built by buildProject() from (key, source) pairs, so
+// the game rules run on the real src/ and on synthetic sources (to prove they
+// fail when broken) through the same functions.
+//
 // Requirements: 1.3, 11.6, 13.3, 23.1, 29.5, 29.6, 30.8, 30.9, 33.3
+// fine-print-manor Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 29.3
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -125,41 +131,66 @@ function listSourceFiles(root: string): string[] {
   });
 }
 
-const FILES: ScannedFile[] = listSourceFiles(SRC).map((full) => {
-  const key = toPosix(relative(SRC, full));
-  const source = readFileSync(full, "utf8");
-  const imports = scanImports(source).map((imp) => ({ ...imp, target: resolveTarget(key, imp.spec) }));
-  return { key, source, imports };
-});
-const BY_KEY = new Map(FILES.map((f) => [f.key, f]));
+/** The scanned files of a source tree and the import graph between them. */
+interface Project {
+  files: ScannedFile[];
+  byKey: Map<string, ScannedFile>;
+  /** File key → keys of the scanned files it imports (any import kind). */
+  edges: Map<string, string[]>;
+  /** File key → keys of the scanned files that import it. */
+  importers: Map<string, string[]>;
+}
 
 /** Maps a src target to the scanned file it names, if any. */
-function fileFor(target: Target): string | null {
+function fileForIn(project: Project, target: Target): string | null {
   if (target.kind !== "src") return null;
   const p = target.path;
-  for (const candidate of [p, `${p}.ts`, `${p}.tsx`, `${p}/index.ts`, `${p}/index.tsx`]) {
-    if (BY_KEY.has(candidate)) return candidate;
+  // `./x.js` may name x.ts or x.tsx (TypeScript ESM spelling).
+  const stem = p.replace(/\.(m?js|jsx)$/, "");
+  for (const candidate of [
+    p,
+    `${p}.ts`,
+    `${p}.tsx`,
+    `${p}/index.ts`,
+    `${p}/index.tsx`,
+    `${stem}.ts`,
+    `${stem}.tsx`,
+  ]) {
+    if (project.byKey.has(candidate)) return candidate;
   }
   return null;
 }
 
-const EDGES = new Map<string, string[]>(
-  FILES.map((f) => [
-    f.key,
-    [...new Set(f.imports.map((i) => fileFor(i.target)).filter((k): k is string => k !== null))],
-  ]),
-);
-
-const IMPORTERS = new Map<string, string[]>(FILES.map((f) => [f.key, []]));
-for (const [from, tos] of EDGES) for (const to of tos) IMPORTERS.get(to)?.push(from);
+/** Builds a Project from `src/`-relative keys (posix, with extension) and sources. */
+function buildProject(entries: { key: string; source: string }[]): Project {
+  const files: ScannedFile[] = entries.map(({ key, source }) => ({
+    key,
+    source,
+    imports: scanImports(source).map((imp) => ({ ...imp, target: resolveTarget(key, imp.spec) })),
+  }));
+  const project: Project = {
+    files,
+    byKey: new Map(files.map((f) => [f.key, f])),
+    edges: new Map(),
+    importers: new Map(files.map((f) => [f.key, []])),
+  };
+  for (const f of files) {
+    const tos = [
+      ...new Set(f.imports.map((i) => fileForIn(project, i.target)).filter((k): k is string => k !== null)),
+    ];
+    project.edges.set(f.key, tos);
+  }
+  for (const [from, tos] of project.edges) for (const to of tos) project.importers.get(to)?.push(from);
+  return project;
+}
 
 /** Every src file reachable from `start` (including `start`). */
-function reachable(start: string): Set<string> {
+function reachableIn(project: Project, start: string): Set<string> {
   const seen = new Set<string>([start]);
   const queue = [start];
   while (queue.length > 0) {
     const next = queue.shift() as string;
-    for (const to of EDGES.get(next) ?? []) {
+    for (const to of project.edges.get(next) ?? []) {
       if (!seen.has(to)) {
         seen.add(to);
         queue.push(to);
@@ -168,6 +199,18 @@ function reachable(start: string): Set<string> {
   }
   return seen;
 }
+
+const PROJECT = buildProject(
+  listSourceFiles(SRC).map((full) => ({
+    key: toPosix(relative(SRC, full)),
+    source: readFileSync(full, "utf8"),
+  })),
+);
+const FILES = PROJECT.files;
+const BY_KEY = PROJECT.byKey;
+const IMPORTERS = PROJECT.importers;
+const fileFor = (target: Target) => fileForIn(PROJECT, target);
+const reachable = (start: string) => reachableIn(PROJECT, start);
 
 /**
  * Browser code: a "use client" file, or a file that is imported at least once
@@ -201,6 +244,92 @@ const genai = (t: Target) => isPackage(t, "@google/genai");
 const pdfjs = (t: Target) => isPackage(t, "pdfjs-dist");
 const analysis = (t: Target) => isUnder(t, "analysis");
 
+// ── Game rules (fine-print-manor Requirements 2.5, 3.1–3.5) ─────────
+// Each rule returns a list of violations, empty when the rule holds. They take
+// a Project so the negative tests below can run them on synthetic sources.
+
+const THREE_PACKAGES = [
+  "three",
+  "@react-three/fiber",
+  "@react-three/drei",
+  "@react-three/postprocessing",
+  "postprocessing",
+];
+const threePkg = (t: Target) => THREE_PACKAGES.some((name) => isPackage(t, name));
+
+/** src/ areas the game may use. Everything else in src/ is off limits. */
+const GAME_ALLOWED_AREAS = ["game", "lib"];
+const gameMayUse = (t: Target) => t.kind !== "src" || GAME_ALLOWED_AREAS.some((a) => isUnder(t, a));
+/** Game code that must stay importable without the 3D chunk (user guardrail). */
+const LIGHT_GAME_AREAS = ["game/hud", "game/state", "game/logic"];
+const GAME_CLIENT = "app/_components/GameClient.tsx";
+
+const filesIn = (project: Project, ...areas: string[]) =>
+  project.files.filter((f) => areas.some((a) => keyIsUnder(f.key, a)));
+
+/**
+ * Rule 3.1 / 3.2: every file under src/game/, and every src file it reaches,
+ * imports only src/game/ and src/lib/ among src files, and never
+ * @google/genai or pdfjs-dist.
+ */
+function gameDependencyViolations(project: Project): string[] {
+  const out = new Set<string>();
+  for (const start of filesIn(project, "game")) {
+    for (const key of reachableIn(project, start.key)) {
+      const via = key === start.key ? start.key : `${start.key} reaches ${key}`;
+      if (!GAME_ALLOWED_AREAS.some((a) => keyIsUnder(key, a))) out.add(via);
+      for (const imp of project.byKey.get(key)?.imports ?? []) {
+        if (!gameMayUse(imp.target) || genai(imp.target) || pdfjs(imp.target)) {
+          out.add(`${via} -> ${imp.spec}`);
+        }
+      }
+    }
+  }
+  return [...out];
+}
+
+/** Rule 2.5: the Three.js packages are imported only by files under src/game/. */
+function threeOutsideGameViolations(project: Project): string[] {
+  return offenders(
+    project.files.filter((f) => !keyIsUnder(f.key, "game")),
+    threePkg,
+  );
+}
+
+/** Guardrail: HUD, state and logic code never reach a Three.js package. */
+function lightGameViolations(project: Project): string[] {
+  const out = new Set<string>();
+  for (const start of filesIn(project, ...LIGHT_GAME_AREAS)) {
+    for (const key of reachableIn(project, start.key)) {
+      for (const imp of project.byKey.get(key)?.imports ?? []) {
+        if (threePkg(imp.target)) {
+          out.add(`${key === start.key ? start.key : `${start.key} reaches ${key}`} -> ${imp.spec}`);
+        }
+      }
+    }
+  }
+  return [...out];
+}
+
+/**
+ * Rule 3.3: GameClient.tsx reaches src/game/ only through dynamic import()
+ * (no static import, `import type`, re-export, side-effect import or
+ * require), and no other src/app/ file imports src/game/ at all.
+ */
+function gameClientViolations(project: Project): string[] {
+  const out: string[] = [];
+  const client = project.byKey.get(GAME_CLIENT);
+  if (client === undefined) return [`${GAME_CLIENT} is missing`];
+  const gameImports = client.imports.filter((i) => isUnder(i.target, "game"));
+  for (const imp of gameImports) {
+    if (imp.kind !== "dynamic") out.push(`${GAME_CLIENT} -> ${imp.spec} (${imp.kind}, must be dynamic import())`);
+  }
+  if (!gameImports.some((i) => i.kind === "dynamic")) out.push(`${GAME_CLIENT} has no dynamic import() of src/game/`);
+  const others = filesIn(project, "app").filter((f) => f.key !== GAME_CLIENT);
+  out.push(...offenders(others, (t) => isUnder(t, "game")));
+  return out;
+}
+
 // ── Tests ────────────────────────────────────────────────────────────
 
 describe("the scanner", () => {
@@ -223,6 +352,12 @@ describe("the scanner", () => {
       `const old = require('pkg-d');`,
       `const worker = new URL("pkg-e/worker.mjs", import.meta.url);`,
       `const notAnImport = "from \\"nowhere\\"";`,
+      `import type DefaultType from "@/game/default-type";`,
+      `const Lazy = React.lazy(() => import("./Lazy"));`,
+      `const Dyn = dynamic(() => import("@/game/GameRoot"), { ssr: false });`,
+      `const spread = import(`,
+      `  "pkg-f"`,
+      `);`,
     ].join("\n");
     const specs = scanImports(source).map((i) => `${i.kind}:${i.spec}`).sort();
     expect(specs).toEqual(
@@ -237,6 +372,10 @@ describe("the scanner", () => {
         "dynamic:pkg-c",
         "require:pkg-d",
         "url:pkg-e/worker.mjs",
+        "static:@/game/default-type",
+        "dynamic:./Lazy",
+        "dynamic:@/game/GameRoot",
+        "dynamic:pkg-f",
       ].sort(),
     );
     expect(isUseClient(source)).toBe(true);
@@ -254,6 +393,23 @@ describe("the scanner", () => {
     expect(genai(resolveTarget("x.ts", "@google/genai"))).toBe(true);
     expect(genai(resolveTarget("x.ts", "@google/genai/node"))).toBe(true);
     expect(genai(resolveTarget("x.ts", "@google/genai-extra"))).toBe(false);
+  });
+
+  it("resolves alias and relative spellings of src/game/ and the Three.js packages", () => {
+    const game = (t: Target) => isUnder(t, "game");
+    expect(game(resolveTarget("app/_components/GameClient.tsx", "@/game/GameRoot"))).toBe(true);
+    expect(game(resolveTarget("app/_components/GameClient.tsx", "../../game/GameRoot"))).toBe(true);
+    expect(game(resolveTarget("app/_components/GameClient.tsx", "src/game"))).toBe(true);
+    expect(game(resolveTarget("app/_components/GameClient.tsx", "./gameHelpers"))).toBe(false);
+    expect(isUnder(resolveTarget("game/hud/Hud.tsx", "../../level/generate"), "level")).toBe(true);
+    expect(gameMayUse(resolveTarget("game/hud/Hud.tsx", "../../lib/types"))).toBe(true);
+    expect(gameMayUse(resolveTarget("game/hud/Hud.tsx", "../Scene"))).toBe(true);
+    expect(gameMayUse(resolveTarget("game/hud/Hud.tsx", "../../samples/x/level.json"))).toBe(false);
+    expect(threePkg(resolveTarget("x.ts", "three"))).toBe(true);
+    expect(threePkg(resolveTarget("x.ts", "three/examples/jsm/Addons.js"))).toBe(true);
+    expect(threePkg(resolveTarget("x.ts", "@react-three/fiber"))).toBe(true);
+    expect(threePkg(resolveTarget("x.ts", "postprocessing"))).toBe(true);
+    expect(threePkg(resolveTarget("x.ts", "threex"))).toBe(false);
   });
 
   it("detects runtime exports", () => {
@@ -385,6 +541,124 @@ describe("pdfjs-dist", () => {
       }
     }
     expect(leaks).toEqual([]);
+  });
+});
+
+describe("game: src/game/ and its client-only loading (fine-print-manor Req 2.5, 3)", () => {
+  it("has files to check, and GameClient.tsx exists (3.5)", () => {
+    expect(inAreas("game").length).toBeGreaterThan(0);
+    expect(filesIn(PROJECT, ...LIGHT_GAME_AREAS).length).toBeGreaterThan(0);
+    expect(BY_KEY.has(GAME_CLIENT)).toBe(true);
+    // The scanner sees the real game imports, so the rules below are not vacuous.
+    const specsOf = (key: string) => (BY_KEY.get(key)?.imports ?? []).map((i) => `${i.kind}:${i.spec}`);
+    expect(specsOf(GAME_CLIENT)).toContain("dynamic:@/game/GameRoot");
+    expect(specsOf("game/Scene.tsx")).toContain("static:@react-three/fiber");
+    expect(PROJECT.edges.get("game/GameRoot.tsx")).toContain("game/Scene.tsx");
+  });
+
+  it("imports only src/lib/ and src/game/ among src files, directly and transitively, and never @google/genai or pdfjs-dist (3.1, 3.2)", () => {
+    expect(gameDependencyViolations(PROJECT)).toEqual([]);
+  });
+
+  it("is the only place that imports three, @react-three/* or postprocessing (2.5)", () => {
+    expect(threeOutsideGameViolations(PROJECT)).toEqual([]);
+  });
+
+  it("keeps src/game/hud, src/game/state and src/game/logic free of Three.js, directly and transitively", () => {
+    expect(lightGameViolations(PROJECT)).toEqual([]);
+  });
+
+  it("is reached from src/app/ only by GameClient.tsx, and only through dynamic import() (3.3)", () => {
+    expect(gameClientViolations(PROJECT)).toEqual([]);
+  });
+});
+
+describe("game rules fail when broken (fine-print-manor Req 3.4)", () => {
+  // A small clean tree shaped like the real one. Each case below changes one
+  // file and expects its rule to report at least one violation.
+  const BASE: Record<string, string> = {
+    "lib/types.ts": `export type T = number;`,
+    "lib/theme.ts": `import type { T } from "./types";\nexport const x = 1;`,
+    "game/GameRoot.tsx": [
+      `import type { T } from "@/lib/types";`,
+      `import Hud from "./hud/Hud";`,
+      `const Scene = lazy(() => import("./Scene"));`,
+    ].join("\n"),
+    "game/Scene.tsx": [
+      `import { Canvas } from "@react-three/fiber";`,
+      `import * as THREE from "three";`,
+      `import { x } from "../lib/theme";`,
+    ].join("\n"),
+    "game/hud/Hud.tsx": `import { step } from "@/game/state/reducer";`,
+    "game/state/reducer.ts": `import { f } from "../logic/f";`,
+    "game/logic/f.ts": `import type { T } from "@/lib/types";`,
+    [GAME_CLIENT]: [
+      `"use client";`,
+      `import dynamic from "next/dynamic";`,
+      `import ThemedLoading from "./ThemedLoading";`,
+      `const GameRoot = dynamic(() => import("@/game/GameRoot"), { ssr: false });`,
+    ].join("\n"),
+    "app/_components/ThemedLoading.tsx": `export default function ThemedLoading() { return null; }`,
+    "app/game/page.tsx": `import GameClient from "../_components/GameClient";`,
+    "analysis/prompt.ts": `export const p = 1;`,
+    "level/generate.ts": `export const g = 1;`,
+    "reckoning/spans.ts": `export const s = 1;`,
+  };
+  const DYNAMIC = `const G = dynamic(() => import("@/game/GameRoot"), { ssr: false });`;
+
+  /** BASE with `files` replacing or adding entries; `null` removes a file. */
+  function synthetic(files: Record<string, string | null> = {}): Project {
+    const merged: Record<string, string | null> = { ...BASE, ...files };
+    return buildProject(
+      Object.entries(merged).flatMap(([key, source]) => (source === null ? [] : [{ key, source }])),
+    );
+  }
+
+  type Rule = (project: Project) => string[];
+  const RULES: Record<string, Rule> = {
+    gameDependencyViolations,
+    threeOutsideGameViolations,
+    lightGameViolations,
+    gameClientViolations,
+  };
+
+  it("the clean synthetic tree passes every rule", () => {
+    const project = synthetic();
+    for (const [name, rule] of Object.entries(RULES)) expect(rule(project), name).toEqual([]);
+  });
+
+  const BROKEN: { name: string; rule: Rule; files: Record<string, string | null> }[] = [
+    // Rule 3.1 / 3.2
+    { name: "game imports src/analysis/ by alias", rule: gameDependencyViolations, files: { "game/logic/f.ts": `import { p } from "@/analysis/prompt";` } },
+    { name: "game imports src/reckoning/ by relative path", rule: gameDependencyViolations, files: { "game/hud/Hud.tsx": `import { s } from "../../reckoning/spans";` } },
+    { name: "game imports src/app/ (type only)", rule: gameDependencyViolations, files: { "game/GameRoot.tsx": `import type ThemedLoading from "@/app/_components/ThemedLoading";` } },
+    { name: "game imports src/samples/ JSON", rule: gameDependencyViolations, files: { "game/GameRoot.tsx": `import level from "@/samples/hollow-pines/level.json";` } },
+    { name: "game re-exports src/level/", rule: gameDependencyViolations, files: { "game/logic/f.ts": `export { g } from "../../level/generate";` } },
+    { name: "game reaches src/level/ through src/lib/", rule: gameDependencyViolations, files: { "lib/theme.ts": `import { g } from "@/level/generate";\nexport const x = 1;` } },
+    { name: "game reaches @google/genai through src/lib/", rule: gameDependencyViolations, files: { "lib/types.ts": `import { GoogleGenAI } from "@google/genai";` } },
+    { name: "game imports pdfjs-dist dynamically", rule: gameDependencyViolations, files: { "game/logic/f.ts": `const pdf = await import("pdfjs-dist");` } },
+    // Rule 2.5
+    { name: "src/lib/ imports a three type", rule: threeOutsideGameViolations, files: { "lib/types.ts": `import type { Mesh } from "three";` } },
+    { name: "src/app/ imports @react-three/drei", rule: threeOutsideGameViolations, files: { "app/game/page.tsx": `import { Text3D } from "@react-three/drei";` } },
+    { name: "src/reckoning/ lazy-loads postprocessing", rule: threeOutsideGameViolations, files: { "reckoning/spans.ts": `const pp = import("postprocessing");` } },
+    // HUD / state / logic guardrail
+    { name: "HUD imports three", rule: lightGameViolations, files: { "game/hud/Hud.tsx": `import { Color } from "three";` } },
+    { name: "state reaches three through Scene.tsx", rule: lightGameViolations, files: { "game/state/reducer.ts": `import { Canvas } from "../Scene";` } },
+    { name: "logic lazy-loads Scene.tsx with React.lazy", rule: lightGameViolations, files: { "game/logic/f.ts": `const S = React.lazy(() => import("@/game/Scene"));` } },
+    { name: "state imports @react-three/postprocessing", rule: lightGameViolations, files: { "game/state/reducer.ts": `import { Bloom } from "@react-three/postprocessing";` } },
+    // Rule 3.3
+    { name: "GameClient statically imports @/game", rule: gameClientViolations, files: { [GAME_CLIENT]: `import GameRoot from "@/game/GameRoot";\n${DYNAMIC}` } },
+    { name: "GameClient uses import type from @/game", rule: gameClientViolations, files: { [GAME_CLIENT]: `import type { Props } from "@/game/GameRoot";\n${DYNAMIC}` } },
+    { name: "GameClient statically imports a relative game path", rule: gameClientViolations, files: { [GAME_CLIENT]: `import GameRoot from "../../game/GameRoot";\n${DYNAMIC}` } },
+    { name: "GameClient re-exports from @/game", rule: gameClientViolations, files: { [GAME_CLIENT]: `export { default } from "@/game/GameRoot";\n${DYNAMIC}` } },
+    { name: "GameClient has a side-effect import of @/game", rule: gameClientViolations, files: { [GAME_CLIENT]: `import "@/game/Scene";\n${DYNAMIC}` } },
+    { name: "GameClient has no dynamic import of src/game/", rule: gameClientViolations, files: { [GAME_CLIENT]: `"use client";\nexport default function GameClient() { return null; }` } },
+    { name: "another src/app/ file imports src/game/, even dynamically", rule: gameClientViolations, files: { "app/game/page.tsx": DYNAMIC } },
+    { name: "GameClient.tsx is missing", rule: gameClientViolations, files: { [GAME_CLIENT]: null } },
+  ];
+
+  it.each(BROKEN)("$name", ({ rule, files }) => {
+    expect(rule(synthetic(files))).not.toEqual([]);
   });
 });
 

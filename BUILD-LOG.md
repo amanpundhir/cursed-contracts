@@ -509,3 +509,26 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - Property 7 ("all rooms resolved means the Exit") is automatically true at the Arrival of a level with zero rooms. The test allows that one state and checks it is the only exception. With zero rooms, leaving the Arrival goes straight to the Exit, because the hallway has no doors.
 - The Madame Clause Property 19 flake (seed -1165273013, path "93:475") showed up once in an earlier run and didn't recur in this batch.
 - The Playwright notes in `tech.md` and `workflow.md` were corrected: Playwright starts its own dev server on port 3100 with the mock AI.
+## 2026-12-01 - Fine Print Manor Batch 2 (task 6) + cleanups
+**What I asked for:** Build task 6 of the `fine-print-manor` spec (the page shell, client wrapper, Scene shell, HUD and the text-only house), move the e2e tests off the removed placeholder, and fix three loose ends from earlier batches.
+**What you did:**
+- Cleanups:
+  - `design.md`: Property 7 now says plainly that a zero-room level leaves the Arrival straight for the Exit, so "all rooms resolved" is true there with no rooms visited.
+  - `src/analysis/errors.ts`: new `loggableErrorName` allow-list, used by both `/api/analyze` and `/api/madame-clause`. Only names of our own error classes reach the log; anything else is logged as `"UnknownError"`, so a third-party error name can never leak a secret.
+  - Madame Property 19 flake, root cause: zod 4's `.max()` counts code points, but the `longQuestion` generator cut its string by UTF-16 units. Two astral characters (emoji) made a "501-character" question only 499 code points long, so the route correctly accepted it and the test failed. The generator now counts code points, and the pinned seed was removed.
+- Task 6:
+  - WebGL probe (`src/game/webgl/probe.ts`): tries `webgl2` then `webgl` on a throwaway canvas; the canvas factory can be swapped in tests.
+  - Scene shell (`src/game/Scene.tsx`): the R3F canvas uses `frameloop="never"` while hidden, and swaps the canvas `key` so R3F disposes the renderer and calls `forceContextLoss()` when `<Activity>` hides the page.
+  - HUD (`src/game/hud/Hud.tsx`): subtitles in an `aria-live` region, place announcements, a native button for every action, and focus moved to the first new button when the choices change. Subtitle contrast is 15.69, 14.38 and 11.02 (all above 4.5).
+  - GameRoot (`src/game/GameRoot.tsx`): one reducer shared by HUD and Scene; a key-based remount gives every new visit a fresh run (Decision D7); Arrival, Exit and play-clock timers pause while hidden; text-only fallback when WebGL is missing, the Scene chunk fails, or the context is lost; `data-scene-ready` and `data-text-only` on the container.
+  - `/game` is now a Server Component (heading + `GameClient`). `GameClient.tsx` loads GameRoot with `next/dynamic(..., { ssr: false })` and shows the Recovery screen without a session. `GamePlaceholderClient.tsx` is gone.
+  - Import-boundary rules for `src/game/`, the 3D packages and `GameClient` (17 → 47 tests).
+  - E2E: `flow-sample`, `flow-upload` and `madame` now leave the house with "Skip intro" → "Leave house early" → "Skip to The Reckoning" (Sunny Side starts in the bedroom, so only "Skip to The Reckoning"). The hallway door buttons replace the old "Rooms waiting for you" list check. Request counts are unchanged (0/0, 1/0, 0/1). New `game-shell.test.ts` (0 requests to each route): with JavaScript off, `/game` has the heading and no canvas; with `getContext` returning `null`, the text-only notice shows, no canvas, Comfort Controls work, no `/api/*` request, and the HUD reaches The Reckoning. `screenshots/game-placeholder-hollow-pines.png` was deleted.
+- Final checks: `npm run build` exit 0 (no error or warning naming `three`, `@react-three/*`, `window` or `document`; `/game` prerendered as static); `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npx vitest run` exit 0 (75 files, 907 tests); `npx playwright test` exit 0 (38 passed). `tsconfig.json`, `next-env.d.ts` and `AGENTS.md` unchanged. Nothing left listening on ports 3000 or 3100.
+**Kiro features used:** Spec task execution; parallel sub-agents; steering (`AGENTS.md` pointing at the bundled Next 16 docs); property-based testing.
+**Anything surprising:**
+- Property 19's flake was a code-point vs UTF-16 mismatch in the test generator, not a bug in the route.
+- React Three Fiber's `<Canvas>` stays mounted when `<Activity>` hides `/game`, so the Scene has to free the WebGL context itself.
+- React StrictMode's double mount in development runs GameRoot's hide cleanup once on first mount, which costs one extra remount of the run there.
+- The import-boundary test never named `GamePlaceholderClient.tsx`, so deleting it broke no boundary rule; only the e2e tests depended on it.
+- Default Playwright Chromium did load the 3D Scene here (the browser logged R3F's "THREE.Clock is deprecated" warning); the HUD-driven tests pass either way.

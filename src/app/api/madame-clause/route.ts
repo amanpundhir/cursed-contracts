@@ -6,6 +6,7 @@
 //
 // Same-origin only: no CORS headers are sent. OPTIONS answers with Allow only.
 // Never log or return LLM_* env vars, the document text, the question or the prompt.
+import { loggableErrorName } from "@/analysis/errors";
 import { askMadameClause } from "@/analysis/madame";
 import { MadameRequestSchema } from "@/analysis/madamePrompt";
 import {
@@ -47,17 +48,14 @@ function clientIp(request: Request): string {
   return "unknown";
 }
 
-function errorName(error: unknown): string {
-  return error instanceof Error ? error.name : "NonError";
-}
-
 function tooLong(): Response {
   return json({ error: "too-long", message: MSG_TOO_LONG }, 413);
 }
 
 function mapError(error: unknown): Response {
-  const name = errorName(error);
-  // Log the error class only: messages can contain document text or config details.
+  const name = loggableErrorName(error);
+  // Log the error class only, and only if it is one of ours: messages (and
+  // names set by other code) can contain document text or config details.
   console.error(`[api/madame-clause] ${name}`);
 
   if (name === "LlmApiError") {

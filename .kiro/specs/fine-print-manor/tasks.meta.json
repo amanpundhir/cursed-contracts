@@ -209,6 +209,109 @@
         "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
         "timestamp": 1796134816235
       }
+    ],
+    "6.1 Implement the WebGL probe": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796135564387
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136006058
+      }
+    ],
+    "6.3 Implement the Scene shell": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796135564522
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136007102
+      }
+    ],
+    "6.4 Implement the navigation HUD": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796135564614
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136007550
+      }
+    ],
+    "6.2 Write unit test for the WebGL probe": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136014520
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136513788
+      }
+    ],
+    "6.5 Write unit test for subtitle contrast": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136014850
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136514885
+      }
+    ],
+    "6.6 Implement GameRoot: dispatcher, timers, pause and fallback": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136015391
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136515520
+      }
+    ],
+    "6.7 Replace the placeholder page": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136520076
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136733094
+      }
+    ],
+    "6.8 Extend the import-boundary test now": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796136733646
+      },
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796137079180
+      }
+    ],
+    "6.9 Update the existing e2e tests and add the shell tests": [
+      {
+        "executionId": "f1f3d6cb-3b2e-4459-a7b8-4375ce3fadb2",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796137080186
+      }
     ]
   }
 }

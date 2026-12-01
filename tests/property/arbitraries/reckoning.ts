@@ -1190,12 +1190,16 @@ function arbMadameMutation(valid: MadameRequestBody): fc.Arbitrary<MadameInvalid
     invalid422("blank-question", { ...looseCopy(valid), question }),
   );
 
+  // Cut to `len` code points, not UTF-16 units: zod 4.6+ measures string
+  // `.max()` in code points, so a question of 501 units holding two emoji is
+  // only 499 code points and is (correctly) accepted. `len` code points are
+  // at least `len` units too, so the question is over the cap either way.
   const longQuestion = fc
     .integer({ min: MADAME_MAX_QUESTION_CHARS + 1, max: MADAME_MAX_QUESTION_CHARS + 400 })
     .map((len) =>
       invalid422("long-question", {
         ...looseCopy(valid),
-        question: (valid.question + "x".repeat(len)).slice(0, len),
+        question: Array.from(valid.question + "x".repeat(len)).slice(0, len).join(""),
       }),
     );
 

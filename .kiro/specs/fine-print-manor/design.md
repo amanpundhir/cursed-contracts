@@ -500,6 +500,8 @@ For any Level and any finite sequence of `GameAction`s, a room is marked `finish
 
 For any haunted-house Level and any finite sequence of `GameAction`s, whenever every entry of `roomStatus` is `finished` or `skipped`, the resulting beat is `exit` (or the run has `ended`).
 
+Zero-room exception: for a haunted-house Level with zero rooms, "every room is finished or skipped" is vacuously true at the Arrival, before the player enters the house (Requirement 6.7 moves such a Level to the Exit only when the empty Hallway ends). That Arrival state is the only exemption: whenever all rooms are resolved and the beat is `arrival`, the Level must have zero rooms; every other such state must be `exit` or `ended`.
+
 **Validates: Requirements 6.6, 14.8**
 
 ### Property 8: The player can never get stuck

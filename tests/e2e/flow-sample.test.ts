@@ -1,5 +1,6 @@
 // E2E tests for the sample flow: Landing → Summoning → Choice → Lures → The
-// Reckoning, and Choice → Game_Placeholder → The Reckoning.
+// Reckoning, and Choice → Fine Print Manor (driven through its HUD buttons)
+// → The Reckoning.
 // Requirements 8.3, 9.1, 9.2, 9.4, 9.5, 10.1–10.5, 11.2, 11.4, 11.5, 12.1, 12.2,
 // 13.4, 14.1–14.5, 26.5, 32.3, 32.4, 32.5, 32.8, 32.10, 32.11, 32.12; and for
 // the Glowing_Document, Curse_List and Exorcism_Kit: 7.4, 15.4, 15.6, 15.7,
@@ -24,7 +25,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
 
-/** The fields of a sample level that the Choice, Game_Placeholder and Reckoning pages show. */
+/** The fields of a sample level that the Choice, Game and Reckoning pages show. */
 type SampleLevel = {
   documentTitle: string;
   path: "haunted-house" | "sunrise";
@@ -116,15 +117,40 @@ async function startHollowPines(page: Page): Promise<void> {
   await startSample(page, /Hollow Pines Apartments/);
 }
 
-/** From the Choice page, enters the house and proceeds from the Game_Placeholder to /reckoning. */
-async function playToReckoning(page: Page): Promise<void> {
+/** From the Choice page, follows "Enter the house… if you dare" to /game. */
+async function enterHouse(page: Page): Promise<void> {
   await page
     .getByRole("link", { name: "Enter the house… if you dare" })
     .filter({ visible: true })
     .click();
   await expect(page).toHaveURL("/game", { timeout: 15_000 });
-  await page.getByRole("button", { name: "Proceed to The Reckoning" }).click();
+}
+
+/**
+ * On /game, leaves through the HUD buttons and waits for /reckoning.
+ * Haunted house: "Skip intro" → "Leave house early" → "Skip to The Reckoning".
+ * Sunrise: the run starts in the bedroom, where only "Skip to The Reckoning" shows.
+ * getByRole skips hidden elements, so pages kept by <Activity> never match.
+ */
+async function leaveHouseThroughHud(
+  page: Page,
+  levelPath: SampleLevel["path"] = "haunted-house",
+): Promise<void> {
+  if (levelPath === "haunted-house") {
+    await page.getByRole("button", { name: "Skip intro" }).click({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Leave house early" }).click();
+  }
+  await page.getByRole("button", { name: "Skip to The Reckoning" }).click({ timeout: 15_000 });
   await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
+}
+
+/** From the Choice page, enters the house and leaves through the HUD to /reckoning. */
+async function playToReckoning(
+  page: Page,
+  levelPath: SampleLevel["path"] = "haunted-house",
+): Promise<void> {
+  await enterHouse(page);
+  await leaveHouseThroughHud(page, levelPath);
 }
 
 /** The visible Verdict_Panel (a <section> labelled by its "Verdict" heading). */
@@ -296,32 +322,25 @@ test('"Fine, I\'ll play" on Lure_One goes to /game', async ({ page }) => {
   await expect(page).toHaveURL("/game", { timeout: 15_000 });
 });
 
-test("the game path lists the rooms in Level order, records playedGame and shows the playthrough summary on The Reckoning", async ({
+test("the game path shows one hallway door per room in Level order, records playedGame and shows the playthrough summary on The Reckoning", async ({
   page,
 }) => {
   await startHollowPines(page);
-  await page
-    .getByRole("link", { name: "Enter the house… if you dare" })
-    .filter({ visible: true })
-    .click();
-  await expect(page).toHaveURL("/game", { timeout: 15_000 });
+  await enterHouse(page);
 
-  // Rooms in Level order, each with its monster name and boss curse line.
-  const rooms = page
-    .getByRole("region", { name: "Rooms waiting for you" })
-    .filter({ visible: true })
-    .getByRole("listitem");
-  await expect(rooms).toHaveCount(HOLLOW_PINES.rooms.length);
+  // Hallway: one "Enter the {monster} room" HUD button per room, in Level order.
+  await page.getByRole("button", { name: "Skip intro" }).click({ timeout: 15_000 });
+  const doors = page
+    .getByRole("region", { name: "Game controls" })
+    .getByRole("button", { name: /^Enter the .+ room$/ });
   expect(HOLLOW_PINES.rooms.length).toBe(3);
+  await expect(doors).toHaveCount(HOLLOW_PINES.rooms.length);
   for (const [i, room] of HOLLOW_PINES.rooms.entries()) {
-    const item = rooms.nth(i);
-    await expect(item).toContainText(`${i + 1}.`);
-    await expect(item).toContainText(room.monsterType);
-    await expect(item).toContainText(room.bossFinding.curseLine);
+    await expect(doors.nth(i)).toHaveAccessibleName(`Enter the ${room.monsterType} room`);
   }
-  await page.screenshot({ path: "screenshots/game-placeholder-hollow-pines.png", fullPage: true });
 
-  await page.getByRole("button", { name: "Proceed to The Reckoning" }).click();
+  await page.getByRole("button", { name: "Leave house early" }).click();
+  await page.getByRole("button", { name: "Skip to The Reckoning" }).click();
   await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
 
   const playedGame = await page.evaluate(() => {
@@ -331,7 +350,7 @@ test("the game path lists the rooms in Level order, records playedGame and shows
   });
   expect(playedGame).toBe(true);
 
-  // The placeholder records no ghost choices, so both counts are 0 (Requirement 14.2).
+  // Leaving early records no ghost choices, so both counts are 0 (Requirement 14.2).
   await expectScoreAndVerdict(page, HOLLOW_PINES);
   await expect(
     verdictPanel(page).getByText("You banished 0 ghosts. 0 still follow you.", { exact: true }),
@@ -340,7 +359,7 @@ test("the game path lists the rooms in Level order, records playedGame and shows
 
 test('the Sunny Side sample reaches a Reckoning that shows "No curses found"', async ({ page }) => {
   await startSample(page, /Sunny Side Studio/);
-  await playToReckoning(page);
+  await playToReckoning(page, "sunrise");
 
   expect(SUNNY_SIDE.path).toBe("sunrise");
   await expectScoreAndVerdict(page, SUNNY_SIDE);
@@ -416,7 +435,8 @@ test("opening /game in a fresh context shows the Recovery_Screen", async ({ page
   await expect(
     page.getByRole("link", { name: "Back to the start" }).filter({ visible: true }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Proceed to The Reckoning" })).toHaveCount(0);
+  await expect(page.getByTestId("game-root")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Skip intro" })).toHaveCount(0);
 });
 
 test("leaving /lures from Lure_Two and coming back starts at Lure_One and does not redirect", async ({
@@ -465,7 +485,7 @@ const HOLLOW_PINES_DOC_ORDER = HOLLOW_PINES.allFindings
   .sort((a, b) => a.start - b.start)
   .map((x) => x.i);
 
-/** Picks Hollow Pines, plays through the Game_Placeholder and waits for The Reckoning. */
+/** Picks Hollow Pines, leaves the house through the HUD and waits for The Reckoning. */
 async function openHollowPinesReckoning(page: Page): Promise<void> {
   await startHollowPines(page);
   await playToReckoning(page);
@@ -775,10 +795,9 @@ test("the Comfort_Controls are present and enabled on every Later_Page", async (
 
   await page.getByRole("link", { name: "Fine, I'll play" }).filter({ visible: true }).click();
   await expect(page).toHaveURL("/game", { timeout: 15_000 });
-  await expectComfortControls(page, "Game_Placeholder");
+  await expectComfortControls(page, "Game");
 
-  await page.getByRole("button", { name: "Proceed to The Reckoning" }).click();
-  await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
+  await leaveHouseThroughHud(page);
   await expect(verdictPanel(page)).toBeVisible({ timeout: 15_000 });
   await expectComfortControls(page, "The Reckoning");
 });

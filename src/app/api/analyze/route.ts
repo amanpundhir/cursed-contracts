@@ -8,6 +8,7 @@
 // Same-origin only: no CORS headers are sent. OPTIONS answers with Allow only.
 // Never log or return LLM_* env vars, the contract text, or the prompt.
 import { analyze } from "@/analysis/analyze";
+import { loggableErrorName } from "@/analysis/errors";
 import { MSG_EMPTY_DOCUMENT, MSG_TOO_LONG, MAX_EXTRACTED_BYTES, utf8ByteLength } from "@/lib/constants";
 import { analyzeRateLimiter } from "@/lib/rateLimit";
 
@@ -39,13 +40,10 @@ function clientIp(request: Request): string {
   return "unknown";
 }
 
-function errorName(error: unknown): string {
-  return error instanceof Error ? error.name : "NonError";
-}
-
 function mapError(error: unknown): Response {
-  const name = errorName(error);
-  // Log the error class only: messages can contain contract text or config details.
+  const name = loggableErrorName(error);
+  // Log the error class only, and only if it is one of ours: messages (and
+  // names set by other code) can contain contract text or config details.
   console.error(`[api/analyze] ${name}`);
 
   if (name === "LlmApiError") {

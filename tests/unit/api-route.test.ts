@@ -260,6 +260,21 @@ describe("error mapping", () => {
     expect(res.status).toBe(500);
   });
 
+  it.each([
+    ["LlmApiError", () => new LlmApiError("a")],
+    ["LlmTimeoutError", () => new LlmTimeoutError()],
+    ["LlmConfigError", () => new LlmConfigError("c")],
+    ["ExtractionError", () => new ExtractionError("scanned-pdf", "s")],
+    ["UnknownError", () => new Error("e")],
+    ["UnknownError", () => new TypeError("t")],
+    ["UnknownError", () => Object.assign(new Error("x"), { name: SECRET_TEXT })],
+    ["UnknownError", () => "a string"],
+    ["UnknownError", () => ({ name: "LlmApiError", message: "not an Error" })],
+  ])("logs exactly [api/analyze] %s", async (name, make) => {
+    await run(make());
+    expect(errorSpy.mock.calls).toEqual([[`[api/analyze] ${name}`]]);
+  });
+
   it("422 for ExtractionError empty-document", async () => {
     const { res, raw } = await run(new ExtractionError("empty-document", MSG_EMPTY_DOCUMENT));
     expect(res.status).toBe(422);

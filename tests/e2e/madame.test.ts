@@ -79,7 +79,10 @@ test.afterAll(() => {
 
 // ── Helpers (copied from flow-sample.test.ts) ──────────────────────────────
 
-/** Opens the Landing, picks Hollow Pines, plays through the Game_Placeholder to /reckoning. */
+/**
+ * Opens the Landing, picks Hollow Pines, enters the house and leaves through
+ * the HUD ("Skip intro" → "Leave house early" → "Skip to The Reckoning").
+ */
 async function openHollowPinesReckoning(page: Page): Promise<void> {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
@@ -94,7 +97,9 @@ async function openHollowPinesReckoning(page: Page): Promise<void> {
     .filter({ visible: true })
     .click();
   await expect(page).toHaveURL("/game", { timeout: 15_000 });
-  await page.getByRole("button", { name: "Proceed to The Reckoning" }).click();
+  await page.getByRole("button", { name: "Skip intro" }).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Leave house early" }).click();
+  await page.getByRole("button", { name: "Skip to The Reckoning" }).click();
   await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
   await expect(page.getByRole("region", { name: "Verdict", exact: true })).toBeVisible({
     timeout: 15_000,
