@@ -7,6 +7,10 @@
     "3.5 Write extra session property tests in `tests/property/session.test.ts`": {
       "status": "passed",
       "lastRunTimestamp": 1796116048612
+    },
+    "6.3 Write the play-time property test in `tests/property/reckoning-text.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796118555527
     }
   },
   "executionHistory": {
@@ -199,6 +203,147 @@
         "executionId": "6e7a51f1-bde7-48c1-bf34-5b272ed97db0",
         "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
         "timestamp": 1796116072723
+      }
+    ],
+    "6.1 Implement `src/lib/monsters.ts`, `src/lib/theme.ts` and `src/lib/format.ts`": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116483034
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116686964
+      }
+    ],
+    "6.4 Add theme CSS, fonts and licences": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116483537
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116687424
+      }
+    ],
+    "6.2 Write `tests/unit/lib/theme.test.ts` and `tests/unit/lib/format.test.ts`": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116694450
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118488231
+      }
+    ],
+    "6.5 Implement the shared page components and wire them into the layout": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796116694879
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118488769
+      }
+    ],
+    "6. Theme, fonts, layout and shared page components": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118489543
+      }
+    ],
+    "6.3 Write the play-time property test in `tests/property/reckoning-text.test.ts`": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118496272
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118790888
+      }
+    ],
+    "7.1 Replace `src/app/page.tsx` with the Landing_Page": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118496665
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118791788
+      }
+    ],
+    "7.2 Write `tests/e2e/landing.test.ts`": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118797556
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118974336
+      }
+    ],
+    "8.1 Implement `src/lib/analysisClient.ts`": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118798463
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118973716
+      }
+    ],
+    "7. Landing page": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118974519
+      }
+    ],
+    "8.2 Write `tests/unit/lib/analysisClient.test.ts`": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118980011
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796119260192
+      }
+    ],
+    "8.3 Implement the Summoning_Page": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796118980398
+      },
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796119260529
+      }
+    ],
+    "8.4 Start `tests/e2e/flow-sample.test.ts`": [
+      {
+        "executionId": "8663b65b-fc72-40c4-8a1c-29e910a9ef5b",
+        "chatSessionId": "sess_fabba4e1-11df-4f40-8e76-a34353d59a75",
+        "timestamp": 1796119265156
       }
     ]
   }

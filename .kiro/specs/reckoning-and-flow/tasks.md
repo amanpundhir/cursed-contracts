@@ -130,8 +130,8 @@ After each working step, stop and commit with the suggested conventional-commit 
 - [x] 5. Checkpoint: data layer complete
   - Run `npx vitest run`, `npx tsc --noEmit`, `npm run lint` and `npm run build`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 6. Theme, fonts, layout and shared page components
-  - [ ] 6.1 Implement `src/lib/monsters.ts`, `src/lib/theme.ts` and `src/lib/format.ts`
+- [x] 6. Theme, fonts, layout and shared page components
+  - [x] 6.1 Implement `src/lib/monsters.ts`, `src/lib/theme.ts` and `src/lib/format.ts`
     - `monsters.ts`: icon, name and short meaning per `MonsterType` (including `easter-egg` 😉 "Easter egg") and the three severity labels, from design §7
     - `theme.ts`: dark and Reading_Mode colour tokens, monster colours, severity tint alphas, `contrastRatio(fg, bg)` (WCAG relative luminance) and `blend(colour, bg, alpha)`
     - `format.ts`: `formatPlayTime(sec)` as in design §9 (Choice)
@@ -139,17 +139,17 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(lib): add monster display data, theme tokens and play-time formatter`
     - _Requirements: 9.4, 13.5, 15.2, 15.3, 17.3, 19.1_
-  - [ ] 6.2 Write `tests/unit/lib/theme.test.ts` and `tests/unit/lib/format.test.ts`
+  - [x] 6.2 Write `tests/unit/lib/theme.test.ts` and `tests/unit/lib/format.test.ts`
     - Theme: body and muted text on page and surface backgrounds at least 4.5:1 (dark) and at least 7:1 (Reading_Mode); body text on every monster tint at the Killer alpha at least 4.5:1; every Reading_Mode monster colour on parchment at least 3:1
     - Format: 90 → "about 1 min 30 sec", 105 → "about 1 min 45 sec", 135 → "about 2 min 15 sec", 180 → "about 3 min", 45 → "about 45 sec", 0 handled
     - Runnable check: `npx vitest run tests/unit/lib/theme.test.ts tests/unit/lib/format.test.ts`
     - Commit: `test(lib): add contrast and play-time wording tests`
     - _Requirements: 9.4, 13.5, 17.3, 30.7_
-  - [ ]* 6.3 Write the play-time property test in `tests/property/reckoning-text.test.ts`
+  - [x]* 6.3 Write the play-time property test in `tests/property/reckoning-text.test.ts`
     - **Property 9: Play time wording**
     - **Validates: Requirements 9.4**
     - Runnable check: `npx vitest run tests/property/reckoning-text.test.ts`
-  - [ ] 6.4 Add theme CSS, fonts and licences
+  - [x] 6.4 Add theme CSS, fonts and licences
     - Read `node_modules/next/dist/docs/01-app/01-getting-started/13-fonts.md` first
     - In `src/app/layout.tsx`, replace the Geist fonts with `Creepster` (`--font-display`, weight 400) and `Atkinson_Hyperlegible_Next` (`--font-body`) from `next/font/google`; keep `lang="en"`
     - In `src/app/globals.css`, add the theme variables, display font for headings, buttons and badges, body font elsewhere, a visible focus outline, the animation classes (`cc-pulse`, `cc-flicker`, `cc-smoke`, `cc-bob`) and rules that switch every animation off under `@media (prefers-reduced-motion: reduce)` and `html[data-calm="true"]`
@@ -157,15 +157,15 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0 and `npx playwright test tests/e2e/smoke.test.ts` passes
     - Commit: `feat(theme): add haunted theme, Creepster and Atkinson Hyperlegible fonts`
     - _Requirements: 7.4, 27.2, 27.5, 27.7, 28.1, 28.2, 28.3_
-  - [ ] 6.5 Implement the shared page components and wire them into the layout
+  - [x] 6.5 Implement the shared page components and wire them into the layout
     - Create in `src/app/_components/`: `SiteHeader.tsx` (Server), `ComfortControls.tsx` (Client; "Reduced scares" and "Mute" as `<button aria-pressed>`, "Volume" range 0–100 step 5 with `aria-valuetext`; disabled with defaults while the session is `null`), `PreferencesEffect.tsx` (sets `data-calm` and `data-reading` on `<html>`), `PageHeading.tsx` (focuses the `<h1 tabIndex={-1}>` each time the page is shown), `ThemedLoading.tsx` (`role="status"`), `RecoveryScreen.tsx` ("This house is empty. The ghosts have wandered off." plus a plain line and "Back to the start"), `Candle.tsx` (CSS flame and smoke)
     - Render `<SiteHeader>` and `<PreferencesEffect>` in `src/app/layout.tsx`
     - Runnable check: `npm run build` exits 0; `npx playwright test tests/e2e/smoke.test.ts` passes; `npx vitest run` passes
     - Commit: `feat(layout): add site header with comfort controls and shared page components`
     - _Requirements: 7.1, 7.2, 7.3, 7.5, 12.3, 12.4, 27.1, 27.3, 27.6, 28.6, 29.2, 29.3_
 
-- [ ] 7. Landing page
-  - [ ] 7.1 Replace `src/app/page.tsx` with the Landing_Page
+- [x] 7. Landing page
+  - [x] 7.1 Replace `src/app/page.tsx` with the Landing_Page
     - Server shell: `PageHeading` "Cursed Contracts", the one-liner, the three-step how-it-works, the "Pick a cursed contract" heading, `PRIVACY_NOTICE` next to the upload controls and the flashing-lights comfort notice
     - `src/app/_components/SampleCards.tsx` (Client): one `<button>` card per sample in `SAMPLES` order; on activate call `startSample(slug, contractText, level)`, then `router.push("/summoning")` (the `resetAnalysisRequests()` call is added in task 8.3, once the analysis client exists)
     - `src/app/_components/UploadForm.tsx` (Client): file input `accept=".pdf,.txt"`, labelled text area "Contract text", button "Summon the spirits", error region `role="alert"`; uses `extractFromFile` and `extractText` from `src/analysis/extract.ts` (the only page code allowed to import `src/analysis/`); on success `startPendingUpload(text)` and `router.push("/summoning")`; prefill from a Pending_Upload, clear when the session is empty, clear the error in a `useLayoutEffect` cleanup
@@ -174,7 +174,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0; `npx playwright test tests/e2e/smoke.test.ts tests/e2e/api-analyze.test.ts` passes
     - Commit: `feat(landing): replace dev test page with Landing, sample cards and upload form`
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 26.1, 27.4, 29.4, 29.6_
-  - [ ] 7.2 Write `tests/e2e/landing.test.ts`
+  - [x] 7.2 Write `tests/e2e/landing.test.ts`
     - Header comment: this file sends 0 requests to `/api/analyze` and 0 to `/api/madame-clause`
     - Five sample cards in order, the Privacy_Notice and the flashing-lights notice are visible
     - Empty text, text over 150 KB and an unsupported file each show the matching `MSG_*` text in a visible `alert`, with zero requests to `/api/analyze`
@@ -186,20 +186,20 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Commit: `test(e2e): add landing page tests and move upload checks from the old test page`
     - _Requirements: 5.1, 5.3, 5.5, 5.6, 6.2, 6.4, 6.5, 6.6, 7.5, 32.1, 32.2, 32.10, 32.11, 32.12_
 
-- [ ] 8. Summoning page and analysis client
-  - [ ] 8.1 Implement `src/lib/analysisClient.ts`
+- [x] 8. Summoning page and analysis client
+  - [x] 8.1 Implement `src/lib/analysisClient.ts`
     - Export `AnalysisOutcome`, `requestAnalysis(text, attempt, deps?)`, `resetAnalysisRequests()` and `ANALYSIS_CLIENT_TIMEOUT_MS` (65,000) as in design §6
     - Module-level cache keyed by text and attempt; `POST /api/analyze` with `{ text }`; `AbortController` timeout; 200 → `AnalyzeResponseSchema` then `generateLevel`; 429 → `retryAfterSec` from `Retry-After` (default 60); other status → server `message` when present; network error or timeout → `failed` with `status: null`; never logs the text
     - Runnable check: `npx tsc --noEmit` exits 0
     - Commit: `feat(lib): add de-duplicating analysis client`
     - _Requirements: 8.4, 8.5, 8.6, 8.7, 8.8, 26.4_
-  - [ ] 8.2 Write `tests/unit/lib/analysisClient.test.ts`
+  - [x] 8.2 Write `tests/unit/lib/analysisClient.test.ts`
     - With a fake `fetch`: repeated calls with the same text and attempt send one request; a new attempt sends a new one; `resetAnalysisRequests` clears the cache
     - 200 returns a Level equal to `generateLevel(result)`; a bad 200 shape returns `failed`; 429 with and without `Retry-After`; 500 with a `message`; a network error; a timeout with fake timers
     - Runnable check: `npx vitest run tests/unit/lib/analysisClient.test.ts`
     - Commit: `test(lib): add analysis client unit tests`
     - _Requirements: 8.4, 8.5, 8.6, 8.7, 8.8_
-  - [ ] 8.3 Implement the Summoning_Page
+  - [x] 8.3 Implement the Summoning_Page
     - `src/app/summoning/page.tsx` (Server shell: `PageHeading` "The Summoning", `Candle`) and `src/app/_components/SummoningClient.tsx`
     - `null` → `ThemedLoading`; empty → `RecoveryScreen`; active → 900 ms timer then `router.replace("/choice")` with no request; pending → `requestAnalysis`, then `completeAnalysis` and `router.replace("/choice")`; ignore results after cleanup
     - Errors: in-character line, server message or "Please try again in a moment.", 429 wait wording, "Try again" (attempt + 1) and "Back to the start" (`resetAnalysisRequests()`, `router.push("/")`, Pending_Upload kept); messages in `role="alert"`; status line in `role="status"` `aria-live="polite"`
@@ -207,7 +207,7 @@ After each working step, stop and commit with the suggested conventional-commit 
     - Runnable check: `npm run build` exits 0; `npx playwright test tests/e2e/landing.test.ts` still passes
     - Commit: `feat(summoning): add summoning page with candle scene and analysis call`
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 12.1, 12.4, 27.4_
-  - [ ] 8.4 Start `tests/e2e/flow-sample.test.ts`
+  - [x] 8.4 Start `tests/e2e/flow-sample.test.ts`
     - Header comment: this file sends 0 requests to `/api/analyze` and 0 to `/api/madame-clause`
     - Click the Hollow Pines card → `/summoning` → the URL becomes `/choice` within 1,500 ms, with zero `/api/analyze` requests (the Choice page itself arrives in task 9)
     - Opening `/summoning` in a fresh context shows the Recovery_Screen

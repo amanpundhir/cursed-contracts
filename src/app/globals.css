@@ -1,26 +1,219 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------
+   Theme tokens (design §7). Dark theme is the default everywhere.
+   Monster colours are the same values as src/lib/theme.ts.
+   ------------------------------------------------------------------ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --cc-bg: #0e0b14;
+  --cc-surface: #1a1522;
+  --cc-text: #ece6d9;
+  --cc-muted: #b9b0c4;
+  --cc-focus: #ffd166;
+
+  --cc-vampire: #e5383b;
+  --cc-zombie: #8bc34a;
+  --cc-phantom: #4cc9f0;
+  --cc-mummy: #e8dcc4;
+  --cc-werewolf: #c0c8d8;
+  --cc-easter-egg: #d291ff;
+  --cc-sunrise: #f4b942;
+
+  /* Colour used by the glow animations; components set it per monster. */
+  --cc-glow-colour: var(--cc-sunrise);
+
+  /* Kept so existing Tailwind utilities (bg-background, text-foreground) still work. */
+  --background: var(--cc-bg);
+  --foreground: var(--cc-text);
+
+  color-scheme: dark;
+}
+
+/* Reading_Mode: light parchment palette for The Reckoning's document. */
+html[data-reading="true"] .cc-document {
+  --cc-bg: #f6f0e1;
+  --cc-surface: #ffffff;
+  --cc-text: #1b1620;
+  --cc-muted: #3d3545;
+  --cc-focus: #7a4b00;
+
+  --cc-vampire: #a4161a;
+  --cc-zombie: #3f6212;
+  --cc-phantom: #0b5f86;
+  --cc-mummy: #6b5b3e;
+  --cc-werewolf: #4a5568;
+  --cc-easter-egg: #7b2cbf;
+  --cc-sunrise: #8a5a00;
+
+  background: var(--cc-bg);
+  color: var(--cc-text);
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--cc-surface);
+  --color-muted: var(--cc-muted);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  /* Named "heading" (utility: font-heading) so it never shadows the
+     --font-display variable that next/font sets on <html>. */
+  --font-heading: var(--font-display), fantasy, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ------------------------------------------------------------------
+   Fonts: display font for headings and short labels, body font for
+   everything else (Requirement 28.3).
+   ------------------------------------------------------------------ */
+body {
+  background: var(--cc-bg);
+  color: var(--cc-text);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+button,
+.cc-badge,
+.cc-display {
+  font-family: var(--font-display), fantasy, serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* Contract text, explanations, the email and the chat stay readable. */
+.cc-document,
+.cc-body,
+textarea,
+input,
+select {
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------
+   Visible focus outline on every focused control (Requirement 27.2).
+   ------------------------------------------------------------------ */
+:focus-visible {
+  outline: 3px solid var(--cc-focus);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------
+   Animations. All are slow (well under 3 flashes per second).
+   ------------------------------------------------------------------ */
+@keyframes cc-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 8px var(--cc-glow-colour);
+  }
+  50% {
+    box-shadow: 0 0 16px var(--cc-glow-colour);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes cc-flicker {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  40% {
+    opacity: 0.85;
+    transform: scaleY(0.96);
+  }
+  70% {
+    opacity: 0.95;
+    transform: scaleY(1.03);
+  }
+}
+
+@keyframes cc-smoke {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.8);
+  }
+  30% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) scale(1.4);
+  }
+}
+
+@keyframes cc-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* Killer glow: 8 px to 16 px over 2.4 s (about 0.4 cycles per second). */
+.cc-pulse {
+  animation: cc-pulse 2.4s ease-in-out infinite;
+}
+
+.cc-flicker {
+  transform-origin: 50% 100%;
+  animation: cc-flicker 1.8s ease-in-out infinite;
+}
+
+.cc-smoke {
+  animation: cc-smoke 4s ease-out infinite;
+}
+
+.cc-bob {
+  animation: cc-bob 3s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------
+   Motion off: system setting and Calm_Mode (Requirements 7.4, 27.5).
+   Every animation stops; Killer highlights keep a steady 14 px glow.
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cc-pulse {
+    box-shadow: 0 0 14px var(--cc-glow-colour);
+  }
+
+  .cc-smoke {
+    opacity: 0;
+  }
+}
+
+html[data-calm="true"] *,
+html[data-calm="true"] *::before,
+html[data-calm="true"] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+html[data-calm="true"] .cc-pulse {
+  box-shadow: 0 0 14px var(--cc-glow-colour);
+}
+
+html[data-calm="true"] .cc-smoke {
+  opacity: 0;
+}
+
+/* Reading_Mode removes every glow and animation inside the document. */
+html[data-reading="true"] .cc-document *,
+html[data-reading="true"] .cc-document *::before,
+html[data-reading="true"] .cc-document *::after {
+  animation: none !important;
+  box-shadow: none !important;
 }

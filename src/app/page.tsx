@@ -1,114 +1,66 @@
-"use client";
+// Landing_Page (Requirements 5 and 6). Server Component with no data access,
+// so `next build` prerenders it as a static shell: title, one-liner,
+// how-it-works and notices are all in the shell (Requirement 29.4).
+// The sample cards and the upload form are the two client islands.
+// The Comfort_Controls are in the site header from the root layout (Requirement 5.7).
+import { PRIVACY_NOTICE } from "@/lib/constants";
+import PageHeading from "./_components/PageHeading";
+import SampleCards from "./_components/SampleCards";
+import UploadForm from "./_components/UploadForm";
 
-// Bare development smoke-test page for the contract-analysis backend (Task 24).
-// Unstyled on purpose. The real landing page comes later.
-// File reading happens HERE, in the browser: only the extracted text is sent to the server.
+const ONE_LINER = "Every bad clause is a ghost. Fix it, or it haunts you forever.";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
-import { extractFromFile, extractText } from "@/analysis/extract";
-import type { AnalysisResult } from "@/lib/types";
+const STEPS = [
+  { title: "Pick or bring a contract", text: "Choose a cursed sample or upload your own." },
+  { title: "Face its ghosts", text: "Walk Fine Print Manor and meet every bad clause." },
+  { title: "Get The Reckoning", text: "See every curse, with rewrites and an email to send." },
+] as const;
 
-const MSG_GENERIC_ERROR = "Something went wrong. Please try again.";
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error && err.message ? err.message : MSG_GENERIC_ERROR;
-}
-
-export default function Home() {
-  const [text, setText] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [rejectedCount, setRejectedCount] = useState<number | null>(null);
-
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.target;
-    const file = input.files?.[0];
-    if (!file) return;
-    setError("");
-    try {
-      setText(await extractFromFile(file));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      // Allow choosing the same file again.
-      input.value = "";
-    }
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setResult(null);
-    setRejectedCount(null);
-    setLoading(true);
-    try {
-      // Same browser-side empty/size checks as file uploads, before any network call.
-      const checked = await extractText({ type: "paste", text });
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: checked }),
-      });
-      let body: unknown = null;
-      try {
-        body = await res.json();
-      } catch {
-        body = null;
-      }
-      if (!res.ok) {
-        const message =
-          typeof body === "object" && body !== null && "message" in body
-            ? (body as { message?: unknown }).message
-            : undefined;
-        setError(typeof message === "string" && message ? message : MSG_GENERIC_ERROR);
-        return;
-      }
-      const ok = body as { result: AnalysisResult; meta?: { rejectedCount?: number } };
-      setResult(ok.result);
-      setRejectedCount(ok.meta?.rejectedCount ?? null);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }
-
+export default function LandingPage() {
   return (
-    <main style={{ padding: "1rem" }}>
-      <h1>Cursed Contracts — analysis test page (dev only)</h1>
-      <p>This page is a development smoke test for the analysis API. It is not the real UI.</p>
-      <p>Your file never leaves your device. Only its text is sent for analysis.</p>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-4 py-10">
+      <section className="flex flex-col gap-4 text-center">
+        <PageHeading className="text-5xl text-[var(--cc-sunrise)] sm:text-6xl">
+          Cursed Contracts
+        </PageHeading>
+        <p className="cc-body text-xl">{ONE_LINER}</p>
+      </section>
 
-      <form onSubmit={handleSubmit}>
-        <p>
-          <label>
-            Upload a PDF or text file:{" "}
-            <input type="file" accept=".pdf,.txt" onChange={handleFileChange} />
-          </label>
-        </p>
-        <p>
-          <label htmlFor="contract-text">Contract text</label>
-          <br />
-          <textarea
-            id="contract-text"
-            aria-label="Contract text"
-            rows={12}
-            cols={80}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </p>
-        <button type="submit" disabled={loading}>
-          Analyze
-        </button>
-        {loading && <span> Summoning the spirits…</span>}
-      </form>
+      <section aria-labelledby="how-heading" className="flex flex-col gap-4">
+        <h2 id="how-heading" className="text-2xl">
+          How it works
+        </h2>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="rounded-lg border border-white/10 p-4">
+              <p className="cc-display text-lg text-[var(--cc-sunrise)]">
+                {i + 1}. {step.title}
+              </p>
+              <p className="cc-body text-sm text-[var(--cc-muted)]">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      <div role="alert">{error}</div>
+      <section aria-labelledby="samples-heading" className="flex flex-col gap-4">
+        <h2 id="samples-heading" className="text-2xl">
+          Pick a cursed contract
+        </h2>
+        <SampleCards />
+      </section>
 
-      {rejectedCount !== null && <p>Rejected findings: {rejectedCount}</p>}
-      {result && <pre data-testid="analysis-result">{JSON.stringify(result, null, 2)}</pre>}
+      <section aria-labelledby="upload-heading" className="flex flex-col gap-4">
+        <h2 id="upload-heading" className="text-2xl">
+          Bring your own contract
+        </h2>
+        <p className="cc-body text-[var(--cc-muted)]">{PRIVACY_NOTICE}</p>
+        <UploadForm />
+      </section>
+
+      <p className="cc-body rounded-md border border-white/10 p-4 text-sm text-[var(--cc-muted)]">
+        Comfort notice: the house contains flashing lights and sudden sounds. You can turn on
+        &ldquo;Reduced scares&rdquo; at the top of the page at any time.
+      </p>
     </main>
   );
 }
