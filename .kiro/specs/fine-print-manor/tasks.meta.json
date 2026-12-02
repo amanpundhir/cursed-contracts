@@ -513,6 +513,41 @@
         "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
         "timestamp": 1796146508353
       }
+    ],
+    "10. The other four room costumes (independent, can run in parallel)": [
+      {
+        "executionId": "d8cc0b75-e7a8-4654-b7cc-7157d9d7c788",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796186957737
+      }
+    ],
+    "10.1 Build the Zombie cellar": [
+      {
+        "executionId": "d8cc0b75-e7a8-4654-b7cc-7157d9d7c788",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796188113672
+      }
+    ],
+    "10.2 Build the Phantom portrait gallery": [
+      {
+        "executionId": "d8cc0b75-e7a8-4654-b7cc-7157d9d7c788",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796188114587
+      }
+    ],
+    "10.3 Build the Mummy crypt": [
+      {
+        "executionId": "d8cc0b75-e7a8-4654-b7cc-7157d9d7c788",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796188115574
+      }
+    ],
+    "10.4 Build the Werewolf library": [
+      {
+        "executionId": "d8cc0b75-e7a8-4654-b7cc-7157d9d7c788",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796188116175
+      }
     ]
   }
 }

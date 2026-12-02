@@ -341,30 +341,30 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - _Requirements: 8.1, 8.2, 15.6, 30.6, 30.8, 30.9_
   - **Commit:** `feat(game): add arrival, hallway, guided camera, flashlight and quality toggle`
 
-- [ ] 10. The other four room costumes (independent, can run in parallel)
+- [x] 10. The other four room costumes (independent, can run in parallel)
   - Each sub-task edits **only its own costume file and its own new e2e file**. Do not edit `RoomShell.tsx`, `costume.ts`, `costumes.ts`, `Scene.tsx`, `Hud.tsx` or another costume. Put the ghost's symbolic feature inside the costume's `GhostFeature`, not in a shared file. If the contract seems to need a change, stop and ask.
-  - [ ] 10.1 Build the Zombie cellar
+  - [x] 10.1 Build the Zombie cellar
     - Fill in `src/game/rooms/ZombieRoom.tsx`: a cellar lit in the Zombie Monster_Colour, a side door that keeps creaking open (stays still under reduced motion), dragging limbs on the ghost, `ambientDrone: "zombie"`.
     - New `tests/e2e/game-room-zombie.test.ts` (Hollow Pines, 0 requests per API route): enter the Zombie room, save `screenshots/game-zombie-room-hollow-pines.png`.
     - **Check:** `npx tsc --noEmit`, then `npx playwright test tests/e2e/game-room-zombie.test.ts` and look at the screenshot.
     - **Commit:** `feat(game): add Zombie cellar costume`
     - _Requirements: 12.3, 12.5, 13.2_
 
-  - [ ] 10.2 Build the Phantom portrait gallery
+  - [x] 10.2 Build the Phantom portrait gallery
     - Fill in `src/game/rooms/PhantomRoom.tsx`: a portrait gallery lit in the Phantom Monster_Colour whose painted eyes turn to follow the camera or pointer, many watching eyes on the ghost, `ambientDrone: "phantom"`.
     - New `tests/e2e/game-room-phantom.test.ts` (SpectreSocial, 0 requests per API route): save `screenshots/game-phantom-room-spectresocial.png`.
     - **Check:** `npx tsc --noEmit`, then `npx playwright test tests/e2e/game-room-phantom.test.ts` and look at the screenshot.
     - **Commit:** `feat(game): add Phantom portrait gallery costume`
     - _Requirements: 12.3, 12.6, 13.2_
 
-  - [ ] 10.3 Build the Mummy crypt
+  - [x] 10.3 Build the Mummy crypt
     - Fill in `src/game/rooms/MummyRoom.tsx`: a sealed crypt lit in the Mummy Monster_Colour with bandages and drifting dust particles, bandages and chains on the ghost, `ambientDrone: "mummy"`.
     - New `tests/e2e/game-room-mummy.test.ts` (Graveyard Shift, 0 requests per API route): save `screenshots/game-mummy-room-graveyard-shift.png`.
     - **Check:** `npx tsc --noEmit`, then `npx playwright test tests/e2e/game-room-mummy.test.ts` and look at the screenshot.
     - **Commit:** `feat(game): add Mummy crypt costume`
     - _Requirements: 12.3, 12.7, 13.2_
 
-  - [ ] 10.4 Build the Werewolf library
+  - [x] 10.4 Build the Werewolf library
     - Fill in `src/game/rooms/WerewolfRoom.tsx`: a moonlit library lit in the Werewolf Monster_Colour where a fixed list of **decorative** words on open books rearranges (still under reduced motion), a wolf silhouette on the ghost, `ambientDrone: "werewolf"`. Clause text is never shuffled.
     - New `tests/e2e/game-room-werewolf.test.ts` (Hollow Pines, 0 requests per API route): check the HUD quote equals the boss quote, save `screenshots/game-werewolf-room-hollow-pines.png`.
     - **Check:** `npx tsc --noEmit`, then `npx playwright test tests/e2e/game-room-werewolf.test.ts` and look at the screenshot.

@@ -572,3 +572,31 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 - ACES tone mapping inside the composer and flat tone mapping without it made High and Low look like different games. Both are flat now.
 - Mouse look slides the doors under the pointer. To light a wall clause in the test, the pointer target had to be solved as a fixed point (where the clause lands once the camera has turned towards the pointer).
 - The new 3D test passed alone but broke three unrelated flow tests in the full run, through CPU starvation rather than any bug. Running the WebGL files last fixed it.
+## 2026-12-01 - Fine Print Manor Batch 4B (task 10): four rooms built in parallel
+**What I asked for:** Two small fixes first (ghosts that looked solid, and a severity label on the easter-egg wall clause), then task 10 of the `fine-print-manor` spec: the Zombie, Phantom, Mummy and Werewolf room costumes, built at the same time by four sub-agents.
+**What you did:**
+- Pre-fix 1, the solid ghost (`src/game/ghost/Ghost.tsx`): the body stayed solid at opacity 0.5. The body is double-sided, so the front and back sheets stacked up, and the room behind was nearly black, so there was nothing to show through. A small fresnel tweak to the material's shader fixed it: the middle of each sheet is now about 0.17 alpha, the outline glows brightly, and the emissive strength is 0.9 × the severity glow, so Haunting < Curse < Killer still holds.
+- Pre-fix 2 (`src/game/hud/ReadTheWalls.tsx`): easter-egg wall clauses no longer show a severity label, the same rule as the Reckoning's ClauseCard. Covered by a new unit test and an extra check in `game-spectresocial.test.ts`.
+- Zombie cellar (`ZombieRoom.tsx`): a sickly-green cellar with barrels and a side door that creaks open and swings shut in a cycle. The door stays still under reduced motion. The ghost's feature is a pair of dragging arms. About 4k triangles.
+- Phantom portrait gallery (`PhantomRoom.tsx`): 11 portraits whose pupils turn to track the camera, in cold blue light. The ghost carries 11 watching eyes that blink. About 8.5k triangles.
+- Mummy crypt (`MummyRoom.tsx`): sarcophagi, urns and drifting dust (300 motes on High, 110 on Low) in bone-white light. The ghost wears 7 bandage wraps, one of them a gag across the mouth, and a 16-link chain. About 3.8k triangles.
+- Werewolf library (`WerewolfRoom.tsx`, `werewolfWords.ts`): a moonlit window and a book on a lectern. The book's 10 decorative words reshuffle every 2.5 s from a seed, and stay in their original order under reduced motion. The shuffle only ever reads the fixed `WEREWOLF_WORDS` list; clause text is never touched. The ghost has wolf ears, a snout and a wolf profile. About 10.4k triangles.
+- Each room has its own e2e file (`tests/e2e/game-room-*.test.ts`, 0 requests to each API route) that enters the room, checks the HUD shows the boss quote exactly and saves a screenshot, plus a clearance unit test.
+- Final full run: six WebGL files now run in the `chromium-webgl` project, and with all six at once SwiftShader starved them, so five of six missed the 15 s Summoning → Choice step. `playwright.config.ts` now caps that project at 2 workers. Alone, those six files take about 1 minute.
+- Final checks: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npx vitest run` exit 0 (96 files, 1085 tests); `npm run build` exit 0 (no error or warning naming `three`, `@react-three/*`, `window` or `document`); `npx playwright test` exit 0 (44 passed). E2E request budget: `/api/analyze` 5 of 10, `/api/madame-clause` 1 of 10. `tsconfig.json` and `next-env.d.ts` unchanged. Nothing left listening on ports 3000 or 3100.
+**Kiro features used:** Four spec-task-execution sub-agents in parallel against a frozen costume contract (`costume.ts`); Playwright screenshots as the AI's eyes, so each agent looked at its own room and tuned it; the orchestrator inspected all four screenshots; steering; fast-check and unit tests.
+**How the parallel build went:**
+- What worked:
+  - The frozen contract plus clearance numbers (the ghost circle, the parchment, the plaques, the glide corridor and the wall-text band) meant no agent touched a shared file. `RoomShell.tsx`, `costume.ts`, `costumes.ts`, `Scene.tsx` and `Hud.tsx` are unchanged.
+  - Each agent wrote clearance unit tests modelled on `vampireRoom.test.ts`.
+  - All four screenshots were right on the first or second try.
+- What was rough:
+  - All four agents shared one Playwright dev-server port (3100). The orchestrator had them run `--project=chromium-webgl --no-deps` and wait and retry while the port was busy.
+  - One ESLint run crashed because another agent's Playwright run was deleting `test-results/`.
+  - Each agent saw lint errors in another agent's half-finished file (`react-hooks/immutability` in WerewolfRoom, an inline-function rule in MummyRoom). Both were gone once all four had finished.
+  - One agent made its own git commit (`8270c7c feat(game): add Zombie cellar costume`), against the "user commits" workflow.
+  - Two agents (Phantom and Mummy) copied the ghost's body outline, because `Ghost.tsx` doesn't export it. That is a small gap in the contract.
+  - Three agents put props against the back wall, which the contract's "keep 0.5 m clear" comment discourages. No clauses live there, so nothing is hidden.
+**Anything surprising:**
+- The solid-ghost problem was optical, not a numbers problem. Lowering the opacity did little, because two stacked sheets over a black room still read as solid. Making the middle faint and the edges glow is what made it look like a ghost.
+- Each room's e2e file passed alone, but the six 3D files together broke the full suite through CPU starvation, the same lesson as Batch 4A one level up.

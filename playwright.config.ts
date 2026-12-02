@@ -14,7 +14,10 @@ const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable
 // The e2e files that drive the real 3D scene. SwiftShader draws every frame on
 // the CPU, nonstop, so two of these pages running beside the other files
 // starve them (the flow tests time their page changes in milliseconds). They
-// run in their own project, after every other file has finished.
+// run in their own project, after every other file has finished, and at most
+// WEBGL_WORKERS at a time: six of them at once starve each other too (the
+// Summoning → Choice step missed its 15 s limit in five of six files).
+const WEBGL_WORKERS = 2;
 const WEBGL_TESTS = ["**/game-hollow-pines.test.ts", "**/game-spectresocial.test.ts", "**/game-room-*.test.ts"];
 
 export default defineConfig({
@@ -38,6 +41,7 @@ export default defineConfig({
       name: "chromium-webgl",
       testMatch: WEBGL_TESTS,
       dependencies: ["chromium"],
+      workers: WEBGL_WORKERS,
       use: {
         ...devices["Desktop Chrome"],
         launchOptions: { args: SWIFTSHADER_ARGS },

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // "Read the walls" (Requirements 15.3, 15.4, 15.6): the full quote of every
 // wall clause, with monster icon and severity label, and the 😉 Wink_Marker
-// plus "(easter egg)" on easter eggs.
+// plus "(easter egg)" (and no severity label) on easter eggs.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -84,6 +84,23 @@ describe("ReadTheWalls", () => {
     expect(entry.querySelector('[aria-hidden="true"]')?.textContent).toBe(WINK_MARKER);
     expect(entry.textContent).toContain(EASTER_EGG_TEXT);
     expect(entry.querySelector('[data-testid="wall-clause-quote"]')?.textContent).toBe(egg?.quote);
+  });
+
+  it("leaves the severity label off the easter egg but keeps it on real findings", () => {
+    const egg = getSample("spectresocial").level.hallwayFindings.find((f) => f.monsterType === "easter-egg");
+    const real = getSample("hollow-pines").level.rooms[0].wallFindings[0];
+    expect(egg).toBeDefined();
+    expect(real).toBeDefined();
+    renderWalls([egg as Finding, real]);
+    act(() => toggle().click());
+
+    const [eggEntry, realEntry] = entries();
+    const header = (entry: HTMLElement) => entry.querySelector("p")?.textContent ?? "";
+    for (const label of ["Haunting", "Curse", "Killer"]) {
+      expect(header(eggEntry)).not.toContain(label);
+    }
+    expect(header(eggEntry)).toContain(EASTER_EGG_TEXT);
+    expect(header(realEntry)).toContain(real.severity);
   });
 
   it("says nothing is written when the place has no wall clauses", () => {

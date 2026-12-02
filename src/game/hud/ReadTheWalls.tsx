@@ -7,7 +7,8 @@
 // monster icon (decorative, so aria-hidden, with the monster name as screen
 // reader text), its severity label and its FULL quote, even when the wall in
 // the 3D scene cuts it at 240 characters. Easter eggs get the 😉 Wink_Marker
-// and the words "(easter egg)" so the marker is never the only cue.
+// and the words "(easter egg)" so the marker is never the only cue, and no
+// severity label (as on the Reckoning's ClauseCard: it means nothing there).
 //
 // A place with no wall clauses still offers the button (Requirement 15.4 asks
 // for the list in every Hallway and Room); opening it says "Nothing is written here."
@@ -91,7 +92,8 @@ function WallEntry({ finding }: { finding: Finding }) {
             <span className="sr-only">{monster.name}</span>
           </>
         )}
-        <span className="font-semibold">{SEVERITY_LABELS[finding.severity].label}</span>
+        {/* Same rule as the Reckoning's ClauseCard: a severity means nothing on the joke clause. */}
+        {!egg && <span className="font-semibold">{SEVERITY_LABELS[finding.severity].label}</span>}
       </p>
       <p className="text-lg" data-testid="wall-clause-quote">
         {finding.quote}

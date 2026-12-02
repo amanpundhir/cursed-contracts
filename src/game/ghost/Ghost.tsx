@@ -3,7 +3,9 @@
 // Ghost: the Boss_Ghost apparition (Requirements 13.1, 13.3–13.6, 14.1, 14.6,
 // 14.7, 22.2, 22.4). A translucent low-poly sheet-ghost (a lathe body with a
 // tattered hem and dark-hole eyes, PG-13) with an emissive material in the
-// Monster_Colour. The costume's GhostFeature (fangs, limbs, eyes, bandages,
+// Monster_Colour. A small fresnel shader tweak keeps it see-through under the
+// bloom: the middle of the body is a faint veil and the outline glows (no
+// depth writes, a darkened lit colour). The costume's GhostFeature (fangs, limbs, eyes, bandages,
 // wolf) is mounted inside the same group, at the ghost's local origin
 // (see GHOST_SHAPE for that frame), so it rises, floats and fades with the body.
 //
@@ -20,9 +22,9 @@
 // Disposal: all geometry and materials are declarative JSX, so R3F disposes
 // them. BODY_PROFILE holds plain Vector2 points (no GPU resources).
 
-import { useRef, type FC } from "react";
+import { useMemo, useRef, type FC } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, MeshStandardMaterial, Vector2, type Group, type Material, type Object3D } from "three";
+import { Color, DoubleSide, MeshStandardMaterial, Vector2, type Group, type Material, type Object3D } from "three";
 import { KILLER_PULSE_HZ } from "@/game/logic/severityGlow";
 import type { RoomCostumeContext } from "@/game/rooms/costume";
 import type { EncounterPhase } from "@/game/state/encounter";
@@ -37,11 +39,36 @@ export interface GhostProps {
   phaseDurationSec: number;
 }
 
-/** Body opacity when fully visible: see-through, but clearly there. */
+/**
+ * Body opacity when fully visible, at the silhouette edges. The fresnel below
+ * thins the body where it faces the camera, so the middle is far more
+ * see-through than this (see FRESNEL_CENTRE_ALPHA).
+ */
 const BODY_OPACITY = 0.55;
 const EYE_OPACITY = 0.92;
-/** Body emissive intensity per unit of severityGlow. */
-const BODY_EMISSIVE_PER_GLOW = 1.2;
+/**
+ * Body emissive intensity per unit of severityGlow, before the fresnel shading.
+ * Severity order (Haunting < Curse < Killer) is kept because the fresnel
+ * multiplies every ghost the same way.
+ */
+const BODY_EMISSIVE_PER_GLOW = 0.9;
+/**
+ * Fresnel ("glowing edges"): f = (1 − |n·v|)^POWER is 0 where the surface
+ * faces the camera and 1 at the silhouette. Opacity is scaled by
+ * mix(CENTRE_ALPHA, 1, f) and light by mix(CENTRE_GLOW, RIM_GLOW, f), so the
+ * middle of the body is a faint veil (0.55 × 0.3 ≈ 0.17 per sheet, ≈ 0.30 for
+ * the front and back sheets together) and the outline glows.
+ */
+const FRESNEL_POWER = 2.0;
+const FRESNEL_CENTRE_ALPHA = 0.3;
+const FRESNEL_CENTRE_GLOW = 0.55;
+const FRESNEL_RIM_GLOW = 1.6;
+/**
+ * The body's lit (diffuse) colour is the Monster_Colour darkened to this
+ * fraction, so room light adds little and the glow, not a lit surface, gives
+ * the ghost its colour. The emissive keeps the full Monster_Colour.
+ */
+const BODY_COLOUR_VALUE = 0.3;
 /** Killer pulse depth: the glow swings ±35 % at KILLER_PULSE_HZ. */
 const PULSE_DEPTH = 0.35;
 /** Normal rise starts with the whole ghost below the floor. */
@@ -268,11 +295,39 @@ export function Ghost({ ctx, Feature, phase, phaseDurationSec }: GhostProps) {
   );
 }
 
+/** A GLSL float literal (always with a decimal point). */
+function glslFloat(x: number): string {
+  return x.toFixed(4);
+}
+
+/**
+ * Adds the fresnel to MeshStandardMaterial's fragment shader, just before the
+ * final colour is written. `normal` is already flipped for back faces
+ * (DoubleSide) and `vViewPosition` points from the surface to the camera.
+ * `diffuseColor.a` is still the material opacity, so the per-frame fades keep
+ * working. Module-level and stable, so every ghost body shares one program.
+ */
+const FRESNEL_GLSL = /* glsl */ `
+  float ghostFacing = abs(dot(normal, normalize(vViewPosition)));
+  float ghostFresnel = pow(1.0 - ghostFacing, ${glslFloat(FRESNEL_POWER)});
+  outgoingLight *= mix(${glslFloat(FRESNEL_CENTRE_GLOW)}, ${glslFloat(FRESNEL_RIM_GLOW)}, ghostFresnel);
+  diffuseColor.a *= mix(${glslFloat(FRESNEL_CENTRE_ALPHA)}, 1.0, ghostFresnel);
+  #include <opaque_fragment>`;
+
+function addGhostFresnel(shader: { fragmentShader: string }): void {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", FRESNEL_GLSL);
+}
+
+function ghostFresnelCacheKey(): string {
+  return "ghost-body-fresnel";
+}
+
 function GhostBodyMaterial({ colour }: { colour: string }) {
   // opacity and emissiveIntensity are driven every frame by Ghost's useFrame.
+  const bodyColour = useMemo(() => new Color(colour).multiplyScalar(BODY_COLOUR_VALUE), [colour]);
   return (
     <meshStandardMaterial
-      color={colour}
+      color={bodyColour}
       emissive={colour}
       emissiveIntensity={0}
       transparent
@@ -282,6 +337,8 @@ function GhostBodyMaterial({ colour }: { colour: string }) {
       roughness={0.9}
       metalness={0}
       userData={BODY_DATA}
+      onBeforeCompile={addGhostFresnel}
+      customProgramCacheKey={ghostFresnelCacheKey}
     />
   );
 }

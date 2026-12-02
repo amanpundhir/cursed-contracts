@@ -156,6 +156,8 @@ test("SpectreSocial: the hallway has three doors and the easter egg on its wall,
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("😉");
   await expect(entry).toContainText("(easter egg)");
+  // No severity label on the joke clause (same rule as the Reckoning's ClauseCard).
+  for (const label of ["Haunting", "Curse", "Killer"]) await expect(entry).not.toContainText(label);
 
   // Point the flashlight at the easter egg on the 3D wall: the first hallway
   // wall place, so it must be the first hallway finding.
