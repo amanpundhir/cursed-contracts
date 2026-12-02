@@ -27,11 +27,22 @@
 //   swinging shut behind them (Requirements 17.1, 17.3). Keyed "exit", so it
 //   unmounts cleanly when the run ends.
 // - Always: the GuidedCamera, which glides (or, under reduced motion, cuts)
-//   to the fixed viewpoint of each Beat / Room and adds the clamped mouse
-//   look (Requirements 9.1–9.6, 22.3, 22.4). See camera/viewpoints.ts.
-// - Atmosphere (Requirements 10.1–10.3): distance fog per Beat (effects/Fog)
-//   and, in every haunted-house Beat, the Flashlight aimed under the pointer.
-//   GuidedCamera and the Flashlight share one pointer (`pointerRef`).
+//   to the spawn viewpoint of each Beat / Room and then hands the camera to
+//   the player: WASD / arrow walking inside the space's walkable box, pointer
+//   lock look, and hover / drag look without the lock (Requirements 9.3, 9.6,
+//   22.3, 22.4, 31.3–31.5). See camera/viewpoints.ts and camera/walk.ts.
+// - Always: the AimProbe (camera/AimProbe.tsx), which finds the interactive
+//   object under the crosshair (or the pointer), reports its prompt and runs
+//   it on E (Requirement 31.6).
+// - Atmosphere (Requirements 10.1–10.3, 31.7): distance fog per Beat
+//   (effects/Fog) and, in every haunted-house Beat, the Flashlight aimed under
+//   the pointer, or down the view while locked. GuidedCamera, AimProbe and the
+//   Flashlight share one pointer (`pointerRef`) and one look state (`lookRef`).
+//
+// Pointer Lock (Requirement 31.5): a click that hits no interactive object
+// (R3F onPointerMissed) asks for the lock. While locked, the Canvas event
+// `compute` raycasts from the screen centre, so a click and the hover glows hit
+// what the crosshair shows, and the same onClick handlers run as before.
 //
 // Quality_Setting (Requirements 10.4, 11.1–11.3, Decision D4): `quality`
 // comes from GameRoot's state. qualitySettings(quality) gives the Canvas
@@ -44,11 +55,25 @@
 // <Selection> wraps everything so <NoBloom> meshes (parchment, plaques) can
 // register themselves with the bloom; on Low it only holds that list.
 //
-// Tone mapping is off (`flat`) on both qualities. The EffectComposer forces
-// NoToneMapping while it is mounted, and ACES inside the composer would pull
-// the parchment's Mummy ink below 4.5:1 (about 4.47:1 on the darkest stop).
-// With `flat` on Low too, High and Low show the same colours and the monster
-// colours appear as designed (ACES washed the red ghost out to salmon).
+// Tone mapping (effects/toneMapping.ts): the haunted house uses ACES filmic
+// at MANOR_EXPOSURE. On Low the renderer applies it per material; on High the
+// EffectComposer forces NoToneMapping and its ToneMapping effect applies ACES
+// to the frame instead, so both qualities match. Readable parchment and
+// plaques keep toneMapped={false}, and their inks are checked for 4.5:1 after
+// ACES as well. The sunrise path stays `flat` (no tone mapping), as designed.
+// A playthrough is either all haunted-house beats or all sunrise beats, so the
+// choice is fixed for the canvas (R3F applies `flat` only when it changes).
+//
+// Environment: a very dim procedural environment (effects/ManorEnvironment: a few soft light panels,
+// no HDR file, rendered once) gives brass, wood grain and normal maps faint
+// real reflections in the dark.
+//
+// Assets (effects/manorAssets.ts): textures and glTF models load through
+// Suspense. Each place, the hand-held Flashlight and the FirstFrameSignal sit
+// inside one <Suspense>, so the Scene_Ready_Signal for a place fires only
+// after its assets are drawn. The camera stays outside it and glides on while
+// a place loads. The Arrival and Hallway assets are preloaded at mount, and
+// everything is disposed when the Scene unmounts.
 //
 // Room lifetime (Requirement 28.3): the room subtree is keyed by room index,
 // so entering a room creates its meshes and leaving it unmounts them. R3F then
@@ -72,20 +97,32 @@
 //   and the canvas is removed, so R3F disposes the renderer and calls
 //   forceContextLoss() (see releaseCanvas below). Re-shown: a fresh canvas.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
-import { Canvas, addAfterEffect, useFrame, useThree, type RootState } from "@react-three/fiber";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
+import {
+  Canvas,
+  addAfterEffect,
+  events as createPointerEvents,
+  useFrame,
+  useThree,
+  type RootState,
+} from "@react-three/fiber";
 import { Selection } from "@react-three/postprocessing";
 import type { LevelDescription, RoomPlan } from "@/lib/types";
 import type { Preferences } from "@/lib/session";
 import { DARK_THEME } from "@/lib/theme";
+import AimProbe from "@/game/camera/AimProbe";
 import GuidedCamera from "@/game/camera/GuidedCamera";
-import type { PointerSample } from "@/game/camera/mouseLook";
+import type { LookState, PointerSample } from "@/game/camera/mouseLook";
+import { isPointerLockedTo, requestPointerLockSafely } from "@/game/camera/pointerLock";
 import { ARRIVAL_VIEWPOINT, DEFAULT_FOV, viewpointFor } from "@/game/camera/viewpoints";
-import { hasFlashlight, isSunriseBeat } from "@/game/effects/atmosphere";
+import { MANOR_NIGHT, hasFlashlight, isSunriseBeat } from "@/game/effects/atmosphere";
 import Effects from "@/game/effects/Effects";
 import Flashlight from "@/game/effects/Flashlight";
 import Fog from "@/game/effects/Fog";
+import ManorEnvironment from "@/game/effects/ManorEnvironment";
+import { disposeManorAssets, preloadManorAssets } from "@/game/effects/manorAssets";
 import { qualitySettings } from "@/game/effects/quality";
+import { MANOR_EXPOSURE } from "@/game/effects/toneMapping";
 import {
   TRIANGLE_COUNTER_PRIORITY,
   shouldPublishTriangles,
@@ -133,7 +170,37 @@ export interface SceneProps {
    * and sip, are played by GameRoot (so the text-only house hears them too).
    */
   sound?: GameSound;
+  /** The aimed object's prompt (e.g. "Enter the Vampire room"), or null. Called on change only. */
+  onAimChange?: (prompt: string | null) => void;
+  /** Called when the pointer lock starts (true) or ends (false). */
+  onLockChange?: (locked: boolean) => void;
+  /** Called once, the first time the player walks, drags or locks the pointer. */
+  onEngage?: () => void;
+  /** Called with the wall-place index when the player activates a wall clause in the current place. */
+  onReadWall?: (index: number) => void;
 }
+
+type PointerEventsFactory = typeof createPointerEvents;
+
+/**
+ * R3F's pointer events, except that while the pointer is locked to the canvas
+ * every event raycasts from the screen centre (the crosshair). Unlocked, the
+ * default compute (the pointer's offset in the canvas) runs as before.
+ */
+const crosshairEvents: PointerEventsFactory = (store) => {
+  const base = createPointerEvents(store);
+  return {
+    ...base,
+    compute(event, state, previous) {
+      if (isPointerLockedTo(state.gl.domElement)) {
+        state.pointer.set(0, 0);
+        state.raycaster.setFromCamera(state.pointer, state.camera);
+        return;
+      }
+      base.compute?.(event, state, previous);
+    },
+  };
+};
 
 export default function Scene(props: SceneProps) {
   const { state, level, prefs, dispatch, encounter = null, running, quality, sound = SILENT_SOUND } = props;
@@ -141,11 +208,16 @@ export default function Scene(props: SceneProps) {
   const reducedMotion = useReducedMotion();
   const settings = qualitySettings(quality);
 
-  // The pointer over the canvas: written by GuidedCamera, read by the Flashlight.
+  // The pointer over the canvas: written by GuidedCamera, read by the Flashlight and AimProbe.
   const pointerRef = useRef<PointerSample | null>(null);
+  // Pointer Lock on or off: written by GuidedCamera, read by the Flashlight and AimProbe.
+  const lookRef = useRef<LookState>({ locked: false });
 
   const roomIndex = state.beat === "room" ? state.currentRoomIndex : null;
   const room = roomIndex === null ? undefined : level.rooms[roomIndex];
+  // Fixed for the whole playthrough: the haunted house or the sunrise bedroom.
+  const manorLook = state.path !== "sunrise";
+  const viewpoint = viewpointFor(state);
 
   // Bumped whenever the Scene is hidden or torn down, so the next show gets a
   // brand-new <Canvas> (and a brand-new WebGL context) instead of the released one.
@@ -156,12 +228,20 @@ export default function Scene(props: SceneProps) {
     onFirstFrame: props.onFirstFrame,
     onContextLost: props.onContextLost,
     onGlideChange: props.onGlideChange,
+    onAimChange: props.onAimChange,
+    onLockChange: props.onLockChange,
+    onEngage: props.onEngage,
+    onReadWall: props.onReadWall,
   });
   useLayoutEffect(() => {
     callbacksRef.current = {
       onFirstFrame: props.onFirstFrame,
       onContextLost: props.onContextLost,
       onGlideChange: props.onGlideChange,
+      onAimChange: props.onAimChange,
+      onLockChange: props.onLockChange,
+      onEngage: props.onEngage,
+      onReadWall: props.onReadWall,
     };
   });
 
@@ -180,12 +260,51 @@ export default function Scene(props: SceneProps) {
     rootRef.current = root;
   }, []);
 
+  // The exposure only matters with tone mapping on (the haunted house); the
+  // flat sunrise canvas ignores it.
+  const manorLookRef = useRef(manorLook);
+  const handleCreatedWithExposure = useCallback(
+    (root: RootState) => {
+      root.gl.toneMappingExposure = manorLookRef.current ? MANOR_EXPOSURE : 1;
+      handleCreated(root);
+    },
+    [handleCreated],
+  );
+
+  // Start downloading the Arrival and Hallway assets at once, so "Skip intro"
+  // finds the hallway cached (the sunrise path uses none of them).
+  useEffect(() => {
+    if (!manorLookRef.current) return;
+    preloadManorAssets("arrival");
+    preloadManorAssets("hallway");
+  }, []);
+
   const handleFirstFrame = useCallback((key: string) => {
     callbacksRef.current.onFirstFrame?.(key);
   }, []);
 
   const handleGlideChange = useCallback((gliding: boolean) => {
     callbacksRef.current.onGlideChange?.(gliding);
+  }, []);
+  const handleAimChange = useCallback((prompt: string | null) => {
+    callbacksRef.current.onAimChange?.(prompt);
+  }, []);
+  const handleLockChange = useCallback((locked: boolean) => {
+    callbacksRef.current.onLockChange?.(locked);
+  }, []);
+  const handleEngage = useCallback(() => {
+    callbacksRef.current.onEngage?.();
+  }, []);
+  const handleReadWall = useCallback((index: number) => {
+    callbacksRef.current.onReadWall?.(index);
+  }, []);
+
+  // A left click on empty scene (no interactive object hit) asks for the pointer lock.
+  const handlePointerMissed = useCallback((event: MouseEvent) => {
+    if (event.type !== "click" || event.button !== 0) return;
+    const canvas = rootRef.current?.gl.domElement;
+    if (!canvas || isPointerLockedTo(canvas)) return;
+    requestPointerLockSafely(canvas);
   }, []);
 
   // Runs on unmount AND when <Activity> hides the page (React runs layout
@@ -200,6 +319,8 @@ export default function Scene(props: SceneProps) {
       rootRef.current = null;
       // 3. Swap in a new canvas key (releaseCanvas).
       setCanvasGeneration((g) => g + 1);
+      // 4. Free the cached models and textures; a new canvas loads them again.
+      disposeManorAssets();
     };
   }, []);
 
@@ -210,24 +331,43 @@ export default function Scene(props: SceneProps) {
       aria-hidden="true"
       frameloop={running ? "always" : "never"}
       dpr={settings.dpr}
-      shadows={settings.shadows}
-      flat
+      shadows={settings.shadows ? "percentage" : false}
+      flat={!manorLook}
       gl={{ antialias: true }}
-      camera={{ position: [...ARRIVAL_VIEWPOINT.position], fov: DEFAULT_FOV, near: 0.1, far: 100 }}
-      onCreated={handleCreated}
+      camera={{ position: [...ARRIVAL_VIEWPOINT.position], fov: DEFAULT_FOV, near: 0.05, far: 100 }}
+      events={crosshairEvents}
+      onCreated={handleCreatedWithExposure}
+      onPointerMissed={handlePointerMissed}
     >
       <Selection>
-        <color attach="background" args={[DARK_THEME.page]} />
+        <color attach="background" args={[manorLook ? MANOR_BACKGROUND : DARK_THEME.page]} />
         <Fog beat={state.beat} />
+        {manorLook && <ManorEnvironment />}
         <GuidedCamera
-          viewpoint={viewpointFor(state)}
+          viewpoint={viewpoint}
           viewKey={frameKey}
+          beat={state.beat}
           reducedMotion={reducedMotion}
           onGlideChange={handleGlideChange}
           pointerRef={pointerRef}
+          lookRef={lookRef}
+          onLockChange={handleLockChange}
+          onEngage={handleEngage}
         />
-        {/* After GuidedCamera, so it aims from this frame's camera pose. */}
-        {hasFlashlight(state.beat) && <Flashlight pointerRef={pointerRef} reducedMotion={reducedMotion} />}
+        {/* After GuidedCamera, so both aim from this frame's camera pose. */}
+        <AimProbe pointerRef={pointerRef} lookRef={lookRef} onAimChange={handleAimChange} />
+        {/* Everything that may load assets, and the ready signal that waits for them. */}
+        <Suspense fallback={null}>
+        {hasFlashlight(state.beat) && (
+          <Flashlight
+            pointerRef={pointerRef}
+            lookRef={lookRef}
+            reducedMotion={reducedMotion}
+            space={viewpoint.space}
+            shadows={settings.shadows}
+            dust={settings.composer && !reducedMotion}
+          />
+        )}
         {state.beat === "arrival" && (
           <FrontDoor
             key="arrival"
@@ -248,6 +388,7 @@ export default function Scene(props: SceneProps) {
             quality={quality}
             dispatch={dispatch}
             sound={sound}
+            onReadWall={handleReadWall}
           />
         )}
         {roomIndex !== null && room && (
@@ -261,6 +402,7 @@ export default function Scene(props: SceneProps) {
             encounter={encounter}
             dispatch={dispatch}
             sound={sound}
+            onReadWall={handleReadWall}
           />
         )}
         {state.beat === "exit" && (
@@ -285,15 +427,18 @@ export default function Scene(props: SceneProps) {
             quality={quality}
           />
         )}
-        {/* High only. Mounting / unmounting builds / disposes the composer; the Canvas stays. */}
-        {settings.composer && <Effects />}
         <FirstFrameSignal frameKey={frameKey} onFirstFrame={handleFirstFrame} />
+        </Suspense>
+        {/* High only. Mounting / unmounting builds / disposes the composer; the Canvas stays. */}
+        {settings.composer && <Effects toneMapping={manorLook} />}
         <TriangleCounter frameKey={frameKey} />
       </Selection>
     </Canvas>
   );
 }
 
+/** The colour beyond the fog in the haunted house (the fog fades into it). */
+const MANOR_BACKGROUND = MANOR_NIGHT;
 interface RoomStageProps {
   roomIndex: number;
   room: RoomPlan;
@@ -303,6 +448,7 @@ interface RoomStageProps {
   encounter: EncounterView | null;
   dispatch: Dispatch<GameAction>;
   sound: GameSound;
+  onReadWall: (index: number) => void;
 }
 
 /**
@@ -311,7 +457,17 @@ interface RoomStageProps {
  * belongs to this room, the ghost encounter in the shell's ghost slot.
  * Keyed by room index in the Scene, so each room gets fresh meshes.
  */
-function RoomStage({ roomIndex, room, reducedScares, reducedMotion, quality, encounter, dispatch, sound }: RoomStageProps) {
+function RoomStage({
+  roomIndex,
+  room,
+  reducedScares,
+  reducedMotion,
+  quality,
+  encounter,
+  dispatch,
+  sound,
+  onReadWall,
+}: RoomStageProps) {
   const costume = costumeFor(room.monsterType);
   const severity = room.bossFinding.severity;
   // Rebuilt when a comfort setting or the quality changes, so live toggles
@@ -325,7 +481,14 @@ function RoomStage({ roomIndex, room, reducedScares, reducedMotion, quality, enc
   const showParchment = active !== null && active.phase !== "rising";
 
   return (
-    <RoomShell room={room} costume={costume} ctx={ctx} showParchment={showParchment} sound={sound}>
+    <RoomShell
+      room={room}
+      costume={costume}
+      ctx={ctx}
+      showParchment={showParchment}
+      sound={sound}
+      onReadWall={onReadWall}
+    >
       {active && (
         <Encounter
           boss={room.bossFinding}

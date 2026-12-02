@@ -183,11 +183,16 @@ test("a sample card goes to Summoning, then to /choice within 1,500 ms with no A
   page,
   apiCalls,
 }) => {
-  // The dev server compiles a route on its first visit, which can take seconds.
-  // Warm both routes up first so the 1,500 ms check measures our redirect, not
-  // the compiler. These are page requests, not /api calls.
-  await page.request.get("/summoning");
-  await page.request.get("/choice");
+  // The dev server compiles a route on its first visit, which can take seconds:
+  // the server render on the first request, and the route's browser chunks on
+  // the first visit in a browser. Warm both routes up first, in the browser,
+  // so the 1,500 ms check measures our redirect, not the compiler (without a
+  // session both pages show their Recovery_Screen). These are page loads, not
+  // /api calls.
+  for (const route of ["/summoning", "/choice"]) {
+    await page.goto(route);
+    await page.waitForLoadState("networkidle");
+  }
 
   await openLanding(page);
   await page

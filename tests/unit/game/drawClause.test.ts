@@ -8,14 +8,18 @@ import {
   fontStackFromVar,
   glowFor,
   inkColour,
+  NOTICE_PAPER_DARK,
   PARCHMENT_DARK,
+  sealGlowBlur,
+  WALL_INK,
+  WALL_NOTE_INK,
   resolveBodyFontStack,
   SYSTEM_FONT_STACK,
   WINK_MARKER,
   type ClauseContext,
   type DrawClauseOptions,
 } from "@/game/text/drawClause";
-import { DARK_THEME, contrastRatio } from "@/lib/theme";
+import { contrastRatio } from "@/lib/theme";
 import { MONSTER_TYPES, type Severity } from "@/lib/types";
 
 interface FillCall {
@@ -51,6 +55,14 @@ function fakeContext(): { ctx: ClauseContext; calls: FillCall[] } {
     strokeRect: () => undefined,
     createLinearGradient: () => gradient,
     createRadialGradient: () => gradient,
+    beginPath: () => undefined,
+    moveTo: () => undefined,
+    lineTo: () => undefined,
+    closePath: () => undefined,
+    arc: () => undefined,
+    fill: () => undefined,
+    stroke: () => undefined,
+    clip: () => undefined,
     measureText: (t: string) => ({ width: Array.from(t).length * fontPx() * 0.5 }) as TextMetrics,
     fillText: (text: string, x: number, y: number) => {
       calls.push({
@@ -94,19 +106,32 @@ describe("drawClause", () => {
     expect(result.lines.join(" ")).toBe(base.text);
   });
 
-  it("colours wall text with the dark-theme monster colour and uses the given font", () => {
+  it("writes wall notices in plain sepia ink, with no glow, in the given font", () => {
     const { calls } = draw({ monsterType: "Zombie" });
     for (const c of calls) {
-      expect(c.fillStyle).toBe(DARK_THEME.monsters.Zombie);
+      expect(c.fillStyle).toBe(WALL_INK);
+      expect(c.shadowBlur).toBe(0);
       expect(c.font).toContain("Atkinson Hyperlegible Next");
     }
+    expect(inkColour("Vampire", "wall")).toBe(WALL_INK);
   });
 
-  it("glows more for worse severities", () => {
-    const blur = (severity: Severity) => draw({ severity }).calls[0].shadowBlur;
+  it("parchment text glows more for worse severities", () => {
+    const blur = (severity: Severity) => draw({ severity, style: "parchment" }).calls[0].shadowBlur;
     expect(blur("Haunting")).toBeGreaterThan(0);
     expect(blur("Haunting")).toBeLessThan(blur("Curse"));
     expect(blur("Curse")).toBeLessThan(blur("Killer"));
+  });
+
+  it("a wall notice's wax seal glows more for worse severities (its Severity_Glow)", () => {
+    expect(sealGlowBlur("Haunting", 600)).toBeGreaterThan(0);
+    expect(sealGlowBlur("Haunting", 600)).toBeLessThan(sealGlowBlur("Curse", 600));
+    expect(sealGlowBlur("Curse", 600)).toBeLessThan(sealGlowBlur("Killer", 600));
+  });
+
+  it("notice ink keeps 4.5:1 contrast on the darkest notice paper, and so does the note", () => {
+    expect(contrastRatio(WALL_INK, NOTICE_PAPER_DARK)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(WALL_NOTE_INK, NOTICE_PAPER_DARK)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("draws the 😉 wink after the last line with the emoji font, only for easter eggs", () => {

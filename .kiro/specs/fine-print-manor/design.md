@@ -536,6 +536,12 @@ Because the HUD lists every clickable object's name as text (Requirement 20.6) a
 - `Fog` applies distance fog in every haunted-house beat (Requirement 10.1).
 - `Effects` builds an `EffectComposer` with Bloom + Vignette + Noise **only when quality is High**; Low mounts no composer, caps device pixel ratio at 1 and disables shadows (Requirements 10.4, 11.2). Quality changes apply within 1 s without restarting the run (Requirement 11.3).
 
+- **First-person upgrade (Requirement 31, Pass 1).** The bullets above describe the first release. Since Pass 1:
+  - Each viewpoint is the **spawn** of its space. `GuidedCamera` still plans glides with `planGlide`, then hands over to a player pose (position, yaw, pitch).
+  - `src/game/camera/walk.ts` (pure) holds one walkable box per space and the WASD / arrow movement maths at 3.2 m/s.
+  - Clicking empty scene requests Pointer Lock (360° look, Esc releases). Without it, hover look (`mouseLook.ts`) and drag look apply.
+  - `AimProbe` raycasts from the crosshair (or the pointer when unlocked) against the R3F interactive objects. It reads the `ccInteraction` tag (`src/game/camera/aim.ts`) for the prompt and the E key. While locked, the Canvas `events.compute` raycasts from the screen centre, so clicks hit what the crosshair shows.
+  - The Flashlight points down the view while locked.
 ### Session integration
 
 `GameClient` reads `useSessionState()`:

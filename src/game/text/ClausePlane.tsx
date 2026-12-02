@@ -15,11 +15,16 @@
 //   disposes them itself on unmount and when `args` change (it rebuilds the
 //   object and disposes the old one). Material.dispose() does not touch its
 //   map, which is why the texture is ours to dispose.
+//
+// Wall clauses with `onActivate` are interactive (Requirement 31.6): a click,
+// or E with the crosshair on them, opens "Read the walls" at this clause. The
+// mesh carries the ccInteraction tag (camera/aim.ts) that AimProbe reads.
 
-import { useLayoutEffect, useMemo } from "react";
-import { useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from "three";
 import type { MonsterType, Severity } from "@/lib/types";
+import { READ_WALL_PROMPT, interactionUserData } from "@/game/camera/aim";
 import NoBloom from "@/game/effects/NoBloom";
 import { severityGlow } from "@/game/logic/severityGlow";
 import {
@@ -48,13 +53,24 @@ export interface ClausePlaneProps {
   pixelsPerMetre?: number;
   /** Mesh name, for debugging and tests. */
   name?: string;
+  /** Wall style only: makes the clause interactive (opens "Read the walls" at it). */
+  onActivate?: () => void;
 }
 
 const DEFAULT_PX_PER_METRE = 512;
 const MAX_CANVAS_PX = 2048;
 const MAX_ANISOTROPY = 8;
-/** Wall text emissive strength per unit of severityGlow: faint in the dark, clear in the flashlight. */
-const WALL_EMISSIVE_PER_GLOW = 0.12;
+/** Notice emissive strength per unit of severityGlow: a faint shape in the dark, read by the flashlight. */
+const WALL_EMISSIVE_PER_GLOW = 0.025;
+/** Largest tilt of a pinned notice, in radians (about 1.4°). */
+const MAX_NOTICE_TILT = 0.025;
+
+/** A small fixed tilt per notice (from its text), so a row of notices looks pinned by hand. */
+function noticeTilt(text: string): number {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return ((((h >>> 0) % 1000) / 1000) * 2 - 1) * MAX_NOTICE_TILT;
+}
 
 function canvasSide(metres: number, pxPerMetre: number): number {
   return Math.min(MAX_CANVAS_PX, Math.max(16, Math.round(metres * pxPerMetre)));
@@ -109,6 +125,7 @@ export default function ClausePlane({
   rotation,
   pixelsPerMetre = DEFAULT_PX_PER_METRE,
   name,
+  onActivate,
 }: ClausePlaneProps) {
   const wink = isEasterEgg ?? monsterType === "easter-egg";
   const pxW = canvasSide(width, pixelsPerMetre);
@@ -148,21 +165,61 @@ export default function ClausePlane({
 
   const glow = severityGlow(severity);
 
+  // The pointer cursor while hovered; given back on pointer out and on unmount.
+  const cursorSetRef = useRef(false);
+  useEffect(() => {
+    const cursorSet = cursorSetRef;
+    return () => {
+      if (cursorSet.current) document.body.style.cursor = "";
+    };
+  }, []);
+  const setPointer = (on: boolean) => {
+    cursorSetRef.current = on;
+    document.body.style.cursor = on ? "pointer" : "";
+  };
+
   if (style === "wall") {
+    const interactive =
+      onActivate === undefined
+        ? {}
+        : {
+            userData: interactionUserData({ prompt: READ_WALL_PROMPT, activate: onActivate }),
+            onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+              e.stopPropagation();
+              setPointer(true);
+            },
+            onPointerOut: (e: ThreeEvent<PointerEvent>) => {
+              e.stopPropagation();
+              setPointer(false);
+            },
+            onClick: (e: ThreeEvent<MouseEvent>) => {
+              e.stopPropagation();
+              onActivate();
+            },
+          };
+    // A weathered paper notice pinned to the wall: lit by the scene (it reads
+    // under the flashlight), its torn edge cut out with alphaTest (opaque and
+    // depth-writing, so it takes shadows and can be kept out of the bloom),
+    // hung with a slight tilt. A faint emissive, growing with severity, keeps
+    // a Killer notice just visible in the dark.
     return (
-      <mesh name={name} position={position} rotation={rotation}>
-        <planeGeometry args={[width, height]} />
-        <meshStandardMaterial
-          map={texture}
-          emissiveMap={texture}
-          emissive="#ffffff"
-          emissiveIntensity={WALL_EMISSIVE_PER_GLOW * glow}
-          transparent
-          depthWrite={false}
-          roughness={1}
-          metalness={0}
-        />
-      </mesh>
+      <NoBloom>
+        <group position={position} rotation={rotation}>
+          <mesh name={name} rotation={[0, 0, noticeTilt(text)]} receiveShadow {...interactive}>
+            <planeGeometry args={[width, height]} />
+            <meshStandardMaterial
+              map={texture}
+              emissiveMap={texture}
+              emissive="#ffffff"
+              emissiveIntensity={WALL_EMISSIVE_PER_GLOW * glow}
+              alphaTest={0.5}
+              roughness={0.92}
+              metalness={0}
+              envMapIntensity={0.6}
+            />
+          </mesh>
+        </group>
+      </NoBloom>
     );
   }
 

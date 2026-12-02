@@ -69,6 +69,7 @@ import {
 } from "three";
 import { DARK_THEME } from "@/lib/theme";
 import { BEDROOM_DIM_VIEWPOINT } from "@/game/camera/viewpoints";
+import { interactionUserData } from "@/game/camera/aim";
 import NoBloom from "@/game/effects/NoBloom";
 import type { Quality } from "@/game/rooms/costume";
 import type { GameAction } from "@/game/state/actions";
@@ -193,6 +194,8 @@ function lerp(a: number, b: number, k: number): number {
 // ── Clickable objects (Requirement 20.5) ───────────────────────────
 
 interface ClickHandlers {
+  /** The ccInteraction tag (camera/aim.ts): crosshair prompt and E key (Requirement 31.6). */
+  userData?: Record<string, unknown>;
   onPointerOver?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
@@ -203,7 +206,11 @@ interface ClickHandlers {
  * `active` is false the object has no handlers and shows no hover; the cursor
  * is restored as soon as it stops being active, and on unmount.
  */
-function useClickable(active: boolean, onSelect: () => void): { hovered: boolean; handlers: ClickHandlers } {
+function useClickable(
+  active: boolean,
+  prompt: string,
+  onSelect: () => void,
+): { hovered: boolean; handlers: ClickHandlers } {
   const [hovered, setHovered] = useState(false);
   const cursorSetRef = useRef(false);
 
@@ -226,6 +233,7 @@ function useClickable(active: boolean, onSelect: () => void): { hovered: boolean
   return {
     hovered,
     handlers: {
+      userData: interactionUserData({ prompt, activate: onSelect }),
       onPointerOver: (e) => {
         e.stopPropagation();
         setHovered(true);
@@ -384,10 +392,10 @@ export default function SunriseEnding({
   const { beat, curtainsOpen, coffeeDrunk } = state;
 
   // ── Clickables ──
-  const curtains = useClickable(beat === "bedroomDim", () => dispatch({ type: "open-curtains" }));
+  const curtains = useClickable(beat === "bedroomDim", "Open the curtains", () => dispatch({ type: "open-curtains" }));
   const atBedside = beat === "bedroomDim" || beat === "bedroomLit";
-  const mug = useClickable(atBedside && !coffeeDrunk, () => dispatch({ type: "drink-coffee" }));
-  const computer = useClickable(atBedside, () => dispatch({ type: "go-to-computer" }));
+  const mug = useClickable(atBedside && !coffeeDrunk, "Drink the coffee", () => dispatch({ type: "drink-coffee" }));
+  const computer = useClickable(atBedside, "Go to the computer", () => dispatch({ type: "go-to-computer" }));
 
   // ── Animated parts ──
   const anim = useRef<Anim>({ openSec: curtainsOpen ? Number.POSITIVE_INFINITY : 0, clockSec: 0, idleSec: 0 });
@@ -1153,7 +1161,7 @@ function YesPlaque({
   position: [number, number, number];
   onSelect: () => void;
 }) {
-  const { hovered, handlers } = useClickable(true, onSelect);
+  const { hovered, handlers } = useClickable(true, "[YES]", onSelect);
   return (
     <NoBloom>
       <mesh name={`approve-yes-${index + 1}`} position={position} scale={hovered ? 1.1 : 1} {...handlers}>

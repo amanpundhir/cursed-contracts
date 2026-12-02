@@ -70,17 +70,22 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   │   ├── layoutClause.ts     #     Wall-clause word wrap and 240-char truncation
 │   │   │   └── doorSwing.ts        #     Front-door swing timing
 │   │   ├── hud/                    #   HTML overlay (no Three.js)
-│   │   │   ├── Hud.tsx             #     Subtitles, announcements, a button for every action
+│   │   │   ├── Hud.tsx             #     Full-screen overlay (or text-only page): subtitles, crosshair, a button for every action
 │   │   │   ├── hudTheme.ts         #     HUD colours from DARK_THEME
 │   │   │   ├── ReadTheWalls.tsx    #     Full text of the wall clauses in this place
 │   │   │   └── QualityToggle.tsx   #     High / Low quality switch
 │   │   ├── camera/
-│   │   │   ├── viewpoints.ts       #     Pure: fixed viewpoints and glide plans
-│   │   │   ├── mouseLook.ts        #     Pure: small clamped mouse look
-│   │   │   └── GuidedCamera.tsx    #     Moves the camera along glide plans
+│   │   │   ├── viewpoints.ts       #     Pure: spawn viewpoints per space and glide plans
+│   │   │   ├── mouseLook.ts        #     Pure: hover look (pointer free) and the shared LookState type
+│   │   │   ├── walk.ts             #     Pure: walkable box per space, WASD / arrow movement, heading maths
+│   │   │   ├── aim.ts              #     Pure: ccInteraction tags, reach, crosshair hit picking
+│   │   │   ├── pointerLock.ts      #     Browser helpers: Pointer Lock, "focus owns the keys"
+│   │   │   ├── GuidedCamera.tsx    #     Glides to each spawn, then first-person walking and look
+│   │   │   └── AimProbe.tsx        #     Crosshair raycast: HUD prompt and the E key
 │   │   ├── hallway/
-│   │   │   ├── FrontDoor.tsx       #     House front with the swinging door (Arrival and Exit)
-│   │   │   ├── Door.tsx            #     One room's glowing door
+│   │   │   ├── FrontDoor.tsx       #     Stone house front with the castle double door (Arrival and Exit)
+│   │   │   ├── Door.tsx            #     One room's dark oak door, brass nameplate, light leaking from the gap
+│   │   │   ├── doorMist.ts         #     Floor-mist and light-sliver shaders for waiting doors
 │   │   │   ├── Hallway.tsx         #     Corridor, doors, wall clauses, following ghosts
 │   │   │   ├── hallwayPlaces.ts    #     Pure: corridor layout and wall places
 │   │   │   ├── ExitScene.tsx       #     Leaving the house with the following ghosts
@@ -101,11 +106,18 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   │   ├── bedroomLayout.ts    #     Pure: bedroom layout
 │   │   │   └── sunriseLight.ts     #     Pure: curtains, light and fading ghosts over time
 │   │   ├── effects/
-│   │   │   ├── Fog.tsx, Flashlight.tsx       # Distance fog; the player's spotlight
-│   │   │   ├── Effects.tsx         #     High-quality bloom, vignette, film grain
+│   │   │   ├── manorAssets.ts      #     The ONLY loader of public/models + public/textures (useGLTF, PBR maps, preload, dispose)
+│   │   │   ├── PbrMaterial.tsx     #     meshStandardMaterial in one CC0 PBR texture set
+│   │   │   ├── ManorEnvironment.tsx #    Very dim procedural environment map (PMREM, no HDR file)
+│   │   │   ├── Fog.tsx             #     Distance fog
+│   │   │   ├── Flashlight.tsx      #     Hand-held vintage_flashlight model, spotlight + light cone from its lens
+│   │   │   ├── DustMotes.tsx       #     Dust in the air that lights up in the beam (High, no reduced motion)
+│   │   │   ├── Effects.tsx         #     High-quality bloom, ACES tone mapping, vignette, film grain
 │   │   │   ├── NoBloom.tsx         #     Keeps readable surfaces out of the bloom
 │   │   │   ├── quality.ts          #     Pure: what High / Low changes
-│   │   │   ├── atmosphere.ts       #     Pure: fog and flashlight per beat
+│   │   │   ├── atmosphere.ts       #     Pure: fog, night colour and flashlight per beat
+│   │   │   ├── toneMapping.ts      #     Pure: ACES maths and exposure (ink contrast checks)
+│   │   │   ├── handRig.ts          #     Pure: head bob, wall distance, hand pull-back
 │   │   │   ├── flashlightAim.ts    #     Pure: where the flashlight points
 │   │   │   └── triangleCount.ts    #     Pure: triangle budget probe for the e2e check
 │   │   ├── text/
@@ -142,7 +154,7 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   ├── graveyard-shift/
 │   │   └── sunny-side/
 │   │
-│   ├── assets/                     # Static assets (empty .gitkeep folders: the game's geometry, sound and text are procedural)
+│   ├── assets/                     # Imported assets (empty .gitkeep folders; sound and wall text are procedural)
 │   │   ├── models/
 │   │   ├── textures/
 │   │   ├── sounds/
@@ -161,6 +173,12 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │       ├── format.ts               #   formatPlayTime()
 │       ├── rateLimit.ts            #   In-memory rate limiters for both API routes
 │       └── raw-imports.d.ts        #   Types for `*.txt?raw` imports
+│
+├── public/
+│   ├── models/<id>/                # CC0 Poly Haven glTF models (1K): <id>_1k.gltf, *.bin, textures/
+│   └── textures/<id>/              # CC0 Poly Haven PBR textures (1K): diff, nor_gl, rough .jpg
+├── scripts/
+│   └── fetch-polyhaven-assets.mjs  # Downloads (MD5-checked) the Poly Haven assets above
 │
 ├── tests/
 │   ├── unit/                       # Vitest unit tests
@@ -230,6 +248,7 @@ Neither the game nor The Reckoning imports from `src/analysis/` directly. Everyt
 - **One exception:** the Landing upload form (`src/app/_components/UploadForm.tsx`) imports the browser-only Extractor (`src/analysis/extract.ts`, plus its error type) so PDFs are read in the browser. No other page or component imports `src/analysis/`.
 - `src/reckoning/` imports only from `src/lib/`. It never imports `src/app/`: `ThemedLoading` and `RecoveryScreen` are passed to `ReckoningView` as props by `src/app/reckoning/page.tsx`.
 - `/game` renders `GameClient.tsx`, the only `src/app/` file that reaches `src/game/`, and only through `next/dynamic(() => import("@/game/GameRoot"), { ssr: false })`. Its other imports come from `src/lib/` and sibling components. `GameRoot` in turn lazy-loads `Scene` with `React.lazy`, so the 3D chunk loads last.
+- Models and textures load only through `src/game/effects/manorAssets.ts`: no other file names an asset loader (`useGLTF`, `useLoader`, `TextureLoader`, …), and `hud/`, `state/`, `logic/`, `sound/` and the pure helpers never reach it.
 - `src/game/` imports only from `src/lib/` and `src/game/`, and never `next` or `next/*` (navigation stays in `GameClient`). Three.js packages (`three`, `@react-three/*`, `postprocessing`) are imported only under `src/game/`, and never reached from `hud/`, `state/`, `logic/`, `sound/` or the pure helpers (the `PURE_HELPERS` list in the test). `src/game/` imports no audio or font files.
 - After the sessionStorage round trip, findings are copies. The game finds a room's boss in `allFindings` with `findFindingIndex` (`src/game/logic/findFinding.ts`), matching `startIndex` + `endIndex` + `quote`, never with `indexOf` or object identity.
 

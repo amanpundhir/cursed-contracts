@@ -53,6 +53,14 @@ export type ClauseContext = Pick<
   | "measureText"
   | "createLinearGradient"
   | "createRadialGradient"
+  | "beginPath"
+  | "moveTo"
+  | "lineTo"
+  | "closePath"
+  | "arc"
+  | "fill"
+  | "stroke"
+  | "clip"
 >;
 
 export interface DrawClauseOptions {
@@ -85,6 +93,7 @@ export interface DrawClauseResult {
 
 const LINE_HEIGHT = 1.3;
 const PADDING_RATIO = 0.08;
+const NOTICE_PADDING_RATIO = 0.13;
 const MAX_FONT_RATIO = 0.16;
 const MIN_FONT_RATIO = 0.055;
 const MIN_FONT_PX = 12;
@@ -101,12 +110,181 @@ export const PARCHMENT_DARK = "#E6D6B2";
 const PARCHMENT_BURN = "rgba(92, 62, 24, 0.38)";
 const PARCHMENT_EDGE = "rgba(92, 62, 24, 0.55)";
 
+/**
+ * Parchment inks: the reading-mode monster colours (made for light paper),
+ * except two that drop under 4.5:1 once ACES tone mapping darkens the paper
+ * less than the ink (see effects/toneMapping.ts): they are a shade darker.
+ */
+const PARCHMENT_INKS: Readonly<Record<MonsterType, string>> = {
+  ...READING_THEME.monsters,
+  Phantom: "#09506F",
+  Mummy: "#574730",
+};
+
+/** Weathered notice paper pinned to the hallway and room walls (darker and more stained than the boss parchment). */
+export const NOTICE_PAPER_LIGHT = "#DCCDA8";
+export const NOTICE_PAPER_DARK = "#BBA77C";
+/** Iron-gall sepia: every wall notice is written in it, so it reads at 4.5:1 or more on the darkest paper. */
+export const WALL_INK = "#2A1D10";
+/** The small overflow note on a wall notice. */
+export const WALL_NOTE_INK = "#3B2D1C";
+
 /** The text colour of a clause in a given style. */
 export function inkColour(monsterType: MonsterType, style: ClauseStyle): string {
-  // Wall text glows in the dark theme colour. On light parchment the dark-theme
-  // colours (bone white, moon silver) would vanish, so ink uses the
-  // reading-mode colours, which are made for light backgrounds.
-  return style === "wall" ? DARK_THEME.monsters[monsterType] : READING_THEME.monsters[monsterType];
+  // Wall notices are all written in the same dark sepia; the monster colour
+  // shows in their wax seal. On the light boss parchment the dark-theme
+  // colours (bone white, moon silver) would vanish, so ink uses the darker
+  // reading-mode colours.
+  return style === "wall" ? WALL_INK : PARCHMENT_INKS[monsterType];
+}
+
+/** Radius of a wall notice's wax seal, as a share of the canvas height. */
+const SEAL_RADIUS_RATIO = 0.07;
+
+/**
+ * The wax seal's glow (shadow blur in pixels) for a severity, on a canvas
+ * `height` pixels tall: the wall notice's Severity_Glow. Grows with severity.
+ */
+export function sealGlowBlur(severity: Severity, height: number): number {
+  return height * SEAL_RADIUS_RATIO * 0.9 * severityGlow(severity);
+}
+
+/** A small deterministic hash of the text, so each notice tears and stains the same way every visit. */
+function textSeed(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function seededRandom(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * A weathered notice: torn edges (fully transparent outside, so the mesh's
+ * alphaTest cuts them out), aged paper, damp stains, foxing, a fold, two
+ * nails at the top and a wax seal in the monster colour at the bottom right.
+ */
+function paintNotice(ctx: ClauseContext, w: number, h: number, opts: DrawClauseOptions): void {
+  const rand = seededRandom(textSeed(opts.text) ^ (w * 31 + h));
+  const margin = Math.min(w, h) * 0.035;
+  const tear = Math.min(w, h) * 0.018;
+
+  // Torn outline: jittered points along each edge.
+  const steps = 26;
+  const outline: [number, number][] = [];
+  const edge = (x0: number, y0: number, x1: number, y1: number) => {
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      outline.push([x0 + (x1 - x0) * t + (rand() - 0.5) * tear, y0 + (y1 - y0) * t + (rand() - 0.5) * tear]);
+    }
+  };
+  edge(margin, margin, w - margin, margin);
+  edge(w - margin, margin, w - margin, h - margin);
+  edge(w - margin, h - margin, margin, h - margin);
+  edge(margin, h - margin, margin, margin);
+  const tracePaper = () => {
+    ctx.beginPath();
+    outline.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.closePath();
+  };
+
+  ctx.save();
+  tracePaper();
+  const paper = ctx.createLinearGradient(0, 0, w, h);
+  paper.addColorStop(0, NOTICE_PAPER_LIGHT);
+  paper.addColorStop(1, NOTICE_PAPER_DARK);
+  ctx.fillStyle = paper;
+  ctx.fill();
+  ctx.clip();
+
+  // Damp stains and foxing, mostly towards the edges.
+  for (let i = 0; i < 7; i++) {
+    const x = rand() < 0.5 ? rand() * w * 0.3 : w - rand() * w * 0.3;
+    const y = rand() * h;
+    const r = Math.min(w, h) * (0.12 + rand() * 0.25);
+    const stain = ctx.createRadialGradient(x, y, r * 0.2, x, y, r);
+    stain.addColorStop(0, "rgba(110, 78, 38, 0.16)");
+    stain.addColorStop(0.85, "rgba(96, 64, 28, 0.22)");
+    stain.addColorStop(1, "rgba(96, 64, 28, 0)");
+    ctx.fillStyle = stain;
+    ctx.fillRect(0, 0, w, h);
+  }
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = `rgba(120, 80, 40, ${0.08 + rand() * 0.14})`;
+    ctx.beginPath();
+    ctx.arc(rand() * w, rand() * h, 1 + rand() * Math.min(w, h) * 0.006, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Aged, darker rim.
+  const cx = w / 2;
+  const cy = h / 2;
+  const rim = ctx.createRadialGradient(cx, cy, Math.min(cx, cy) * 0.7, cx, cy, Math.hypot(cx, cy));
+  rim.addColorStop(0, "rgba(70, 46, 18, 0)");
+  rim.addColorStop(1, "rgba(70, 46, 18, 0.45)");
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, w, h);
+  // A horizontal fold a third of the way down: a dark crease with a light lip.
+  const foldY = h * (0.3 + rand() * 0.08);
+  ctx.lineWidth = Math.max(1, h * 0.003);
+  ctx.strokeStyle = "rgba(60, 40, 16, 0.22)";
+  ctx.beginPath();
+  ctx.moveTo(margin, foldY);
+  ctx.lineTo(w - margin, foldY + (rand() - 0.5) * h * 0.01);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255, 246, 220, 0.25)";
+  ctx.beginPath();
+  ctx.moveTo(margin, foldY + ctx.lineWidth * 1.5);
+  ctx.lineTo(w - margin, foldY + ctx.lineWidth * 1.5);
+  ctx.stroke();
+  ctx.restore();
+
+  // Two nails through the top corners.
+  const nailR = Math.max(3, h * 0.016);
+  for (const x of [margin * 2.4, w - margin * 2.4]) {
+    const y = margin * 2.4;
+    ctx.fillStyle = "rgba(20, 14, 8, 0.35)";
+    ctx.beginPath();
+    ctx.arc(x + nailR * 0.4, y + nailR * 0.5, nailR * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2b2622";
+    ctx.beginPath();
+    ctx.arc(x, y, nailR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(220, 210, 190, 0.45)";
+    ctx.beginPath();
+    ctx.arc(x - nailR * 0.3, y - nailR * 0.3, nailR * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Wax seal in the monster colour; its glow grows with severity.
+  const sealR = h * SEAL_RADIUS_RATIO;
+  const sx = w - margin - sealR * 1.6;
+  const sy = h - margin - sealR * 1.6;
+  const colour = DARK_THEME.monsters[opts.monsterType];
+  ctx.save();
+  ctx.shadowColor = rgba(colour, 0.6);
+  ctx.shadowBlur = sealGlowBlur(opts.severity, h);
+  const wax = ctx.createRadialGradient(sx - sealR * 0.3, sy - sealR * 0.3, sealR * 0.1, sx, sy, sealR);
+  wax.addColorStop(0, rgba(colour, 0.95));
+  wax.addColorStop(1, rgba(READING_THEME.monsters[opts.monsterType], 0.95));
+  ctx.fillStyle = wax;
+  ctx.beginPath();
+  ctx.arc(sx, sy, sealR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "rgba(20, 10, 4, 0.35)";
+  ctx.lineWidth = Math.max(1, sealR * 0.12);
+  ctx.beginPath();
+  ctx.arc(sx, sy, sealR * 0.62, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 /** Shadow (glow) settings for a severity at a font size. Grows with severityGlow. */
@@ -156,21 +334,15 @@ export function resolveBodyFontStack(read: (name: string) => string = readCssVar
   return fontStackFromVar(read(BODY_FONT_VAR), SYSTEM_FONT_STACK);
 }
 
-function paintBackground(ctx: ClauseContext, w: number, h: number, style: ClauseStyle): void {
+function paintBackground(ctx: ClauseContext, w: number, h: number, opts: DrawClauseOptions): void {
   ctx.clearRect(0, 0, w, h);
+  if (opts.style === "wall") {
+    paintNotice(ctx, w, h, opts);
+    return;
+  }
   const cx = w / 2;
   const cy = h / 2;
   const outer = Math.hypot(cx, cy);
-  if (style === "wall") {
-    // A soft dark smudge so the glow reads over any wall colour; fades to clear.
-    const smudge = ctx.createRadialGradient(cx, cy, 0, cx, cy, outer);
-    smudge.addColorStop(0, rgba(DARK_THEME.page, 0.55));
-    smudge.addColorStop(0.7, rgba(DARK_THEME.page, 0.35));
-    smudge.addColorStop(1, rgba(DARK_THEME.page, 0));
-    ctx.fillStyle = smudge;
-    ctx.fillRect(0, 0, w, h);
-    return;
-  }
   const paper = ctx.createLinearGradient(0, 0, w, h);
   paper.addColorStop(0, PARCHMENT_LIGHT);
   paper.addColorStop(1, PARCHMENT_DARK);
@@ -219,9 +391,11 @@ function fitText(
 }
 
 /**
- * Paints the clause: background, word-wrapped lines in the monster colour with
- * a glow that grows with severity, the 😉 Wink_Marker after the last line for
- * easter eggs, and the optional note at the bottom. Wall text is cut at 240
+ * Paints the clause: the background (boss parchment, or a weathered wall
+ * notice with a wax seal whose glow grows with severity), word-wrapped lines
+ * (parchment: monster-colour ink with a severity glow; notice: sepia ink),
+ * the 😉 Wink_Marker after the last line for easter eggs, and the optional
+ * note at the bottom. Wall text is cut at 240
  * characters with "…" (Requirement 15.3); parchment text is not, but either
  * style ends with "…" if it still does not fit at the smallest font size.
  */
@@ -231,9 +405,11 @@ export function drawClause(ctx: ClauseContext, opts: DrawClauseOptions): DrawCla
   const emojiFamily = opts.emojiFontFamily ?? EMOJI_FONT_STACK;
 
   ctx.save();
-  paintBackground(ctx, w, h, opts.style);
+  paintBackground(ctx, w, h, opts);
 
-  const pad = Math.round(Math.min(w, h) * PADDING_RATIO);
+  const wall = opts.style === "wall";
+  // Notices keep their text clear of the torn edge, the nails and the seal.
+  const pad = Math.round(Math.min(w, h) * (wall ? NOTICE_PADDING_RATIO : PADDING_RATIO));
   const innerW = w - pad * 2;
   const innerH = h - pad * 2;
   const maxFont = Math.max(MIN_FONT_PX, Math.round(h * MAX_FONT_RATIO));
@@ -241,7 +417,8 @@ export function drawClause(ctx: ClauseContext, opts: DrawClauseOptions): DrawCla
 
   const note = opts.note?.trim() ?? "";
   const noteSize = Math.max(MIN_FONT_PX, Math.round(maxFont * NOTE_FONT_RATIO));
-  const noteBlock = note === "" ? 0 : noteSize * LINE_HEIGHT * 1.4;
+  const sealBlock = wall ? h * SEAL_RADIUS_RATIO * 1.6 : 0;
+  const noteBlock = Math.max(note === "" ? 0 : noteSize * LINE_HEIGHT * 1.4, sealBlock);
 
   // Room for the wink on every line, so it always fits after the last one.
   const winkSpace = opts.isEasterEgg ? maxFont * 1.4 : 0;
@@ -255,7 +432,8 @@ export function drawClause(ctx: ClauseContext, opts: DrawClauseOptions): DrawCla
   const rows = Math.max(fit.lines.length, opts.isEasterEgg ? 1 : 0);
   const top = pad + Math.max(0, (textH - rows * lineH) / 2);
 
-  const glow = glowFor(opts.monsterType, opts.severity, size);
+  // Parchment text glows in the monster colour; notice ink is plain sepia (the seal carries the glow).
+  const glow = wall ? { blur: 0, colour: "rgba(0, 0, 0, 0)" } : glowFor(opts.monsterType, opts.severity, size);
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   ctx.font = fontSpec(size, opts.fontFamily);
@@ -265,8 +443,8 @@ export function drawClause(ctx: ClauseContext, opts: DrawClauseOptions): DrawCla
 
   let lastRight = pad;
   fit.lines.forEach((line, i) => {
-    // Wall text wobbles a little, like a hand scrawl. Fixed per line, no randomness.
-    const jitter = opts.style === "wall" ? (((i * 7) % 3) - 1) * size * 0.08 : 0;
+    // Notice text wobbles a little, like a hand-inked bill. Fixed per line, no randomness.
+    const jitter = wall ? (((i * 7) % 3) - 1) * size * 0.06 : 0;
     const x = pad + Math.max(0, jitter);
     ctx.fillText(line, x, top + i * lineH, textW);
     lastRight = x + Math.min(ctx.measureText(line).width, textW);
@@ -281,7 +459,7 @@ export function drawClause(ctx: ClauseContext, opts: DrawClauseOptions): DrawCla
 
   if (note !== "") {
     ctx.font = fontSpec(noteSize, opts.fontFamily);
-    ctx.fillStyle = opts.style === "wall" ? DARK_THEME.muted : READING_THEME.muted;
+    ctx.fillStyle = wall ? WALL_NOTE_INK : READING_THEME.muted;
     ctx.shadowBlur = 0;
     ctx.fillText(note, pad, h - pad - noteSize * LINE_HEIGHT, innerW);
   }

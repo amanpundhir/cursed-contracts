@@ -1,105 +1,125 @@
 "use client";
 
 // Door: one room's door in the Hallway (Requirements 8.1, 8.3, 8.4, 13.3,
-// 13.4, 20.5, 20.6, 22.4).
+// 13.4, 20.5, 20.6, 22.4), built as a heavy, dark, real door.
 //
 // Local frame: origin on the floor at the bottom centre of the doorway, on the
 // wall surface; +y up; +z points out of the wall into the corridor. The
 // Hallway places and turns each door (hallwayPlaces.ts).
 //
+// Look (no emojis, no neon outline, no glowing panel):
+// - A heavy frame and a four-panel leaf in dark oak (the CC0 dark_wooden_planks
+//   PBR set), iron hinges and a tarnished brass knob.
+// - An engraved, tarnished brass nameplate above the frame: VAMPIRE WING,
+//   ZOMBIE CELLAR, … (DOOR_NAMEPLATES). It is lit metal, so it reads under
+//   the flashlight; the name is a text cue besides the colour (Requirement 20.6).
+// - Behind the leaf: a pitch-dark void.
+//
 // Two states:
-// - Open (room not visited): the leaf stands ajar, and a panel in the
-//   Monster_Colour behind it glows through the gap and around the leaf's edges
-//   like light leaking from the room. A small point light in the same colour
-//   spills onto the floor and walls in front of it. Glow strength is the boss's
-//   Severity_Glow; a Killer pulses at KILLER_PULSE_HZ unless reduced motion is
-//   on. Hovering brightens the glow and shows a pointer cursor; clicking sends
-//   { type: "enter-room", roomIndex } through the shared dispatcher, the same
-//   action as the HUD's "Enter the … room" button (Requirement 6.2).
-// - Closed (room finished or skipped): the leaf is shut, nothing glows, there
+// - Open (room not visited): the leaf stands ajar on the void. Faint,
+//   low-intensity light in the Monster_Colour (pulled towards grey, eerieTint)
+//   leaks out: a thin sliver in the gap, low floor mist and a weak spill
+//   light. Their strength follows the boss's Severity_Glow; a Killer pulses
+//   gently at KILLER_PULSE_HZ unless reduced motion is on (the mist's drift
+//   stops then too). Hovering stirs the mist a little and shows a pointer
+//   cursor; clicking sends { type: "enter-room", roomIndex } through the
+//   shared dispatcher, the same action as the HUD's "Enter the … room" button
+//   (Requirement 6.2). The crosshair prompt is "Enter the … room" (E).
+// - Closed (room finished or skipped): the leaf is shut, nothing leaks, there
 //   is no light and no pointer handlers, so it cannot be clicked.
 //
-// The plaque above the door shows the monster icon and name as text, so the
-// colour is never the only cue (Requirement 20.6). It is a CanvasTexture drawn
-// with the page font and the system emoji font (no font downloads), made in
-// useMemo and disposed in an effect cleanup. Everything else is declarative
-// JSX, so R3F disposes it when the Hallway unmounts.
+// GPU objects: the PBR materials come from usePbrMaterial (disposed with the
+// door), the mist materials and the nameplate's CanvasTexture are made here
+// and disposed in effect cleanups. Geometry is declarative JSX, so R3F
+// disposes it when the Hallway unmounts.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type Dispatch } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { CanvasTexture, LinearFilter, SRGBColorSpace, type MeshStandardMaterial, type PointLight } from "three";
+import { CanvasTexture, LinearFilter, SRGBColorSpace, ShaderMaterial, type Mesh, type PointLight } from "three";
 import { monsterDisplay } from "@/lib/monsters";
-import { DARK_THEME, type HexColour } from "@/lib/theme";
+import { DARK_THEME } from "@/lib/theme";
 import type { RoomMonsterType, Severity } from "@/lib/types";
+import { interactionUserData } from "@/game/camera/aim";
+import { usePbrMaterial } from "@/game/effects/manorAssets";
 import NoBloom from "@/game/effects/NoBloom";
 import { isPulsing, KILLER_PULSE_HZ, severityGlow } from "@/game/logic/severityGlow";
 import type { GameAction } from "@/game/state/actions";
-import { EMOJI_FONT_STACK, resolveBodyFontStack } from "@/game/text/drawClause";
+import { createDoorCrack, createDoorMist, eerieTint } from "@/game/hallway/doorMist";
 import {
   DOOR_FRAME_THICKNESS,
   DOOR_LEAF_HEIGHT,
   DOOR_LEAF_WIDTH,
+  DOOR_NAMEPLATES,
   DOOR_PLAQUE_HEIGHT,
   DOOR_PLAQUE_WIDTH,
   DOOR_PLAQUE_Y,
+  NAMEPLATE_BRASS_DARK,
+  NAMEPLATE_BRASS_LIGHT,
+  NAMEPLATE_INK,
 } from "@/game/hallway/hallwayPlaces";
 
 export interface DoorProps {
   roomIndex: number;
   monsterType: RoomMonsterType;
-  /** Severity of the room's boss finding: sets the glow. */
+  /** Severity of the room's boss finding: sets how strongly the light leaks. */
   severity: Severity;
-  /** True while the room is not visited (glowing, ajar, clickable); false once finished or skipped. */
+  /** True while the room is not visited (ajar, leaking light, clickable); false once finished or skipped. */
   open: boolean;
   /** Which local x edge carries the hinge (+1 = local +x). */
   hingeSide: 1 | -1;
   position: [number, number, number];
   rotation: [number, number, number];
-  /** prefers-reduced-motion: the Killer glow stays steady. */
+  /** prefers-reduced-motion: the Killer pulse and the mist drift stay still. */
   reducedMotion: boolean;
   /** The same (GameRoot-wrapped) dispatcher the HUD uses. */
   dispatch: Dispatch<GameAction>;
 }
 
-const LEAF_THICKNESS = 0.05;
-/** The leaf hangs just in front of the glow panel. */
-const LEAF_Z = 0.04;
+const LEAF_THICKNESS = 0.055;
+/** The closed leaf sits just in front of the void. */
+const LEAF_Z = 0.045;
 /** How far an unvisited door stands ajar, in radians (about 13°). */
 const AJAR_ANGLE = 0.22;
-const FRAME_DEPTH = 0.12;
-/** The glow panel is a little larger than the leaf, so its edges glow around it. */
-const PANEL_MARGIN = 0.05;
-const PANEL_Z = 0.006;
+const FRAME_DEPTH = 0.16;
+const HEADER_HEIGHT = 0.2;
+/** The void and the light sliver, just in front of the wall's wainscot and chair rail. */
+const VOID_Z = 0.03;
+const CRACK_Z = 0.034;
+/** Width of the light sliver plane, from the opening edge inwards. */
+const CRACK_WIDTH = 0.42;
+/** Floor mist plane in front of the door. */
+const MIST_WIDTH = 1.7;
+const MIST_DEPTH = 1.3;
 
-/** Emissive strength per unit of severityGlow. */
-const PANEL_EMISSIVE_PER_GLOW = 1.6;
-const LEAF_EMISSIVE_PER_GLOW = 0.06;
-/** Hover: the leaf itself lights up in the monster colour, per unit of severityGlow. */
-const LEAF_EMISSIVE_HOVER_PER_GLOW = 0.3;
+/** Leak strength per unit of severityGlow (Haunting 0.4, Curse 0.8, Killer 1.4). */
+const CRACK_PER_GLOW = 0.38;
+const MIST_PER_GLOW = 0.14;
 /** Spill light: candela per unit of severityGlow, plus a base. */
-const LIGHT_BASE = 1.2;
-const LIGHT_PER_GLOW = 1.8;
-const LIGHT_DISTANCE = 4.5;
-const LIGHT_POSITION: [number, number, number] = [0, 1.0, 0.8];
-/** Killer pulse depth: the glow swings ±35 % (same as the Boss_Ghost). */
-const PULSE_DEPTH = 0.35;
-/** Hover: the glow brightens by this factor. */
-const HOVER_BOOST = 1.6;
+const LIGHT_BASE = 0.1;
+const LIGHT_PER_GLOW = 0.2;
+const LIGHT_DISTANCE = 3.2;
+/** Killer pulse depth: the leak swings ±30 %. */
+const PULSE_DEPTH = 0.3;
+/** Hover: the leak stirs a little brighter. */
+const HOVER_BOOST = 1.35;
 const MAX_DELTA_SEC = 0.1;
 
-/** Lighter than the walls' shadows, so a shut, unlit door still shows its outline in the dark. */
-const WOOD_COLOUR = "#4e3226";
-const FRAME_COLOUR = "#35261e";
-const BRASS = "#8a6d34";
-const PLAQUE_BACKGROUND = "#120e18";
-const UNLIT_INK = "#5a5363";
+const OAK = "#8a7058";
+const OAK_FRAME = "#705a48";
+const IRON = "#2a2521";
+const BRASS = "#7d6438";
 
-const PLAQUE_PX_PER_METRE = 600;
-const PLAQUE_EMISSIVE_LIT = 0.9;
-const PLAQUE_EMISSIVE_UNLIT = 0.35;
+const PLAQUE_PX_PER_METRE = 1100;
+/** The plate is screwed to the wall (the wall surface is HALLWAY_WALL_INSET behind the door's origin). */
+const PLAQUE_Z = -0.02;
+const PLAQUE_CATCHLIGHT = 0.05;
+/** Serif system fonts only: no font download, and they read as engraving. */
+const ENGRAVING_FONT = 'Georgia, "Times New Roman", "Liberation Serif", serif';
 
 /** Hit area in front of the door (also covers the ajar leaf), so the whole doorway is one target. */
 const HIT_Z = 0.32;
+
+const noRaycast = () => undefined;
 
 export default function Door({
   roomIndex,
@@ -112,26 +132,47 @@ export default function Door({
   reducedMotion,
   dispatch,
 }: DoorProps) {
-  const colour = DARK_THEME.monsters[monsterType];
+  const tint = eerieTint(DARK_THEME.monsters[monsterType]);
   const glow = severityGlow(severity);
   const pulsing = isPulsing(severity) && !reducedMotion;
 
-  const panelRef = useRef<MeshStandardMaterial>(null);
-  const leafRef = useRef<MeshStandardMaterial>(null);
+  const oak = usePbrMaterial("dark_wooden_planks", [0.6, 1.3], { color: OAK, roughness: 0.9, normalScale: 0.9 });
+  const frameWood = usePbrMaterial("dark_wooden_planks", [0.15, 1.4], { color: OAK_FRAME, roughness: 0.95 });
+
+  // The opening edge, across the mist plane and across the sliver plane (0 … 1).
+  const openingX = -hingeSide * (DOOR_LEAF_WIDTH / 2);
+  const mist = useMemo(() => createDoorMist(tint, 0.5 + openingX / MIST_WIDTH), [tint, openingX]);
+  const crack = useMemo(() => createDoorCrack(tint, hingeSide > 0 ? 0 : 1), [tint, hingeSide]);
+  useEffect(
+    () => () => {
+      mist.dispose();
+      crack.dispose();
+    },
+    [mist, crack],
+  );
+
   const lightRef = useRef<PointLight>(null);
+  const mistMeshRef = useRef<Mesh>(null);
+  const crackMeshRef = useRef<Mesh>(null);
   const hoveredRef = useRef(false);
   const timeRef = useRef(0);
-  const [hovered, setHovered] = useState(false);
   const cursorSetRef = useRef(false);
 
   useFrame((_, delta) => {
-    timeRef.current += Math.min(MAX_DELTA_SEC, Math.max(0, delta));
-    const pulse = pulsing ? 1 + PULSE_DEPTH * Math.sin(timeRef.current * Math.PI * 2 * KILLER_PULSE_HZ) : 1;
+    const dt = Math.min(MAX_DELTA_SEC, Math.max(0, delta));
+    if (!reducedMotion) timeRef.current += dt;
+    const t = timeRef.current;
+    const pulse = pulsing ? 1 + PULSE_DEPTH * Math.sin(t * Math.PI * 2 * KILLER_PULSE_HZ) : 1;
     const boost = open && hoveredRef.current ? HOVER_BOOST : 1;
     const k = open ? glow * pulse * boost : 0;
-    if (panelRef.current) panelRef.current.emissiveIntensity = PANEL_EMISSIVE_PER_GLOW * k;
-    if (leafRef.current) {
-      leafRef.current.emissiveIntensity = (boost > 1 ? LEAF_EMISSIVE_HOVER_PER_GLOW : LEAF_EMISSIVE_PER_GLOW) * k;
+    for (const [mesh, perGlow] of [
+      [mistMeshRef.current, MIST_PER_GLOW],
+      [crackMeshRef.current, CRACK_PER_GLOW],
+    ] as const) {
+      const m = mesh?.material;
+      if (!(m instanceof ShaderMaterial)) continue;
+      m.uniforms.uStrength.value = perGlow * k;
+      m.uniforms.uTime.value = t;
     }
     if (lightRef.current) lightRef.current.intensity = open ? (LIGHT_BASE + LIGHT_PER_GLOW * glow) * pulse * boost : 0;
   });
@@ -157,230 +198,273 @@ export default function Door({
   const display = monsterDisplay(monsterType);
   const leafAngle = open ? hingeSide * AJAR_ANGLE : 0;
   const outerHeight = DOOR_LEAF_HEIGHT + DOOR_FRAME_THICKNESS;
-  const jambX = DOOR_LEAF_WIDTH / 2 + DOOR_FRAME_THICKNESS / 2;
+  const jambW = DOOR_FRAME_THICKNESS + 0.04;
+  const jambX = DOOR_LEAF_WIDTH / 2 + jambW / 2;
+  const frameW = DOOR_LEAF_WIDTH + jambW * 2;
 
+  const enter = () => dispatch({ type: "enter-room", roomIndex });
   const handlers = open
     ? {
+        // The crosshair prompt and the E key (Requirement 31.6), same action as the click.
+        userData: interactionUserData({ prompt: `Enter the ${display.name} room`, activate: enter }),
         onPointerOver: (e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
           hoveredRef.current = true;
-          setHovered(true);
           setPointer(true);
         },
         onPointerOut: (e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
           hoveredRef.current = false;
-          setHovered(false);
           setPointer(false);
         },
         onClick: (e: ThreeEvent<MouseEvent>) => {
           e.stopPropagation();
-          dispatch({ type: "enter-room", roomIndex });
+          enter();
         },
       }
     : {};
 
   return (
-    <group
-      name={`hallway-door-${monsterType}`}
-      userData={{ roomIndex, open }}
-      position={position}
-      rotation={rotation}
-    >
-      {/* Frame: two jambs and a header */}
+    <group name={`hallway-door-${monsterType}`} userData={{ roomIndex, open }} position={position} rotation={rotation}>
+      {/* Heavy frame: two jambs, a deep header and a small cornice */}
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * jambX, outerHeight / 2, FRAME_DEPTH / 2]}>
-          <boxGeometry args={[DOOR_FRAME_THICKNESS, outerHeight, FRAME_DEPTH]} />
-          <meshStandardMaterial color={FRAME_COLOUR} roughness={0.85} metalness={0} />
+        <mesh key={side} position={[side * jambX, outerHeight / 2, FRAME_DEPTH / 2]} material={frameWood} castShadow receiveShadow>
+          <boxGeometry args={[jambW, outerHeight, FRAME_DEPTH]} />
         </mesh>
       ))}
-      <mesh position={[0, DOOR_LEAF_HEIGHT + DOOR_FRAME_THICKNESS / 2, FRAME_DEPTH / 2]}>
-        <boxGeometry args={[DOOR_LEAF_WIDTH + DOOR_FRAME_THICKNESS * 2, DOOR_FRAME_THICKNESS, FRAME_DEPTH]} />
-        <meshStandardMaterial color={FRAME_COLOUR} roughness={0.85} metalness={0} />
+      <mesh position={[0, DOOR_LEAF_HEIGHT + HEADER_HEIGHT / 2, FRAME_DEPTH / 2]} material={frameWood} castShadow receiveShadow>
+        <boxGeometry args={[frameW, HEADER_HEIGHT, FRAME_DEPTH]} />
+      </mesh>
+      <mesh position={[0, DOOR_LEAF_HEIGHT + HEADER_HEIGHT + 0.03, FRAME_DEPTH / 2 + 0.02]} material={frameWood} castShadow receiveShadow>
+        <boxGeometry args={[frameW + 0.1, 0.06, FRAME_DEPTH + 0.04]} />
       </mesh>
 
-      {/* The room's light behind the leaf, seen through the gap and around the edges */}
-      <mesh name="door-glow" position={[0, DOOR_LEAF_HEIGHT / 2, PANEL_Z]} visible={open}>
-        <planeGeometry args={[DOOR_LEAF_WIDTH + PANEL_MARGIN, DOOR_LEAF_HEIGHT + PANEL_MARGIN / 2]} />
-        <meshStandardMaterial
-          ref={panelRef}
-          color="#000000"
-          emissive={colour}
-          emissiveIntensity={0}
-          toneMapped={false}
-          roughness={1}
-          metalness={0}
-        />
+      {/* The dark beyond the door */}
+      <mesh name="door-void" position={[0, DOOR_LEAF_HEIGHT / 2, VOID_Z]} raycast={noRaycast}>
+        <planeGeometry args={[DOOR_LEAF_WIDTH, DOOR_LEAF_HEIGHT]} />
+        <meshBasicMaterial color="#000000" />
       </mesh>
 
       {/* The leaf, hinged on its far edge; ajar towards the corridor while the room waits */}
       <group position={[hingeSide * (DOOR_LEAF_WIDTH / 2), 0, LEAF_Z]} rotation={[0, leafAngle, 0]}>
         <group position={[-hingeSide * (DOOR_LEAF_WIDTH / 2), 0, 0]}>
-          <mesh name="door-leaf" position={[0, DOOR_LEAF_HEIGHT / 2, 0]}>
+          <mesh name="door-leaf" position={[0, DOOR_LEAF_HEIGHT / 2, 0]} material={oak} castShadow receiveShadow>
             <boxGeometry args={[DOOR_LEAF_WIDTH - 0.02, DOOR_LEAF_HEIGHT - 0.02, LEAF_THICKNESS]} />
-            <meshStandardMaterial
-              ref={leafRef}
-              color={WOOD_COLOUR}
-              emissive={colour}
-              emissiveIntensity={0}
-              roughness={0.8}
-              metalness={0}
-            />
           </mesh>
-          {/* Two sunken panels on the face */}
-          {[0.6, 1.55].map((y) => (
-            <mesh key={y} position={[0, y, LEAF_THICKNESS / 2 + 0.008]}>
-              <boxGeometry args={[DOOR_LEAF_WIDTH * 0.62, y < 1 ? 0.7 : 0.85, 0.016]} />
-              <meshStandardMaterial color={FRAME_COLOUR} roughness={0.85} metalness={0} />
+          {/* Four raised panels on the corridor face */}
+          {[0.55, 1.5].map((y) =>
+            [-1, 1].map((col) => (
+              <mesh
+                key={`${y}-${col}`}
+                position={[col * 0.22, y, LEAF_THICKNESS / 2 + 0.01]}
+                material={oak}
+                castShadow
+                receiveShadow
+              >
+                <boxGeometry args={[0.34, y < 1 ? 0.68 : 0.92, 0.02]} />
+              </mesh>
+            )),
+          )}
+          {/* Iron hinges on the hinge edge */}
+          {[0.3, 1.1, 1.9].map((y) => (
+            <mesh key={y} position={[hingeSide * (DOOR_LEAF_WIDTH / 2 - 0.05), y, LEAF_THICKNESS / 2 + 0.006]}>
+              <boxGeometry args={[0.1, 0.12, 0.01]} />
+              <meshStandardMaterial color={IRON} roughness={0.55} metalness={0.8} />
             </mesh>
           ))}
-          {/* Handle, on the opening edge */}
-          <mesh position={[-hingeSide * (DOOR_LEAF_WIDTH / 2 - 0.12), 1.0, LEAF_THICKNESS / 2 + 0.035]}>
-            <sphereGeometry args={[0.04, 10, 8]} />
-            <meshStandardMaterial color={BRASS} roughness={0.45} metalness={0.7} />
-          </mesh>
+          {/* Tarnished brass knob and back plate, on the opening edge */}
+          <group position={[-hingeSide * (DOOR_LEAF_WIDTH / 2 - 0.11), 1.0, LEAF_THICKNESS / 2]}>
+            <mesh position={[0, 0, 0.006]}>
+              <boxGeometry args={[0.06, 0.18, 0.012]} />
+              <meshStandardMaterial color={BRASS} roughness={0.45} metalness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.02, 0.045]} castShadow>
+              <sphereGeometry args={[0.032, 16, 12]} />
+              <meshStandardMaterial color={BRASS} roughness={0.32} metalness={0.95} />
+            </mesh>
+          </group>
         </group>
       </group>
 
-      {/* Name plaque: icon + monster name, so colour is never the only cue */}
-      <DoorPlaque icon={display.icon} name={display.name} colour={colour} lit={open} hovered={hovered} />
+      {/* Engraved brass nameplate: the room's name */}
+      <Nameplate text={DOOR_NAMEPLATES[monsterType]} />
 
       {open && (
-        <pointLight
-          ref={lightRef}
-          color={colour}
-          intensity={0}
-          distance={LIGHT_DISTANCE}
-          decay={2}
-          position={LIGHT_POSITION}
-        />
-      )}
-
-      {/* One invisible click target over the whole doorway (only while the room waits) */}
-      {open && (
-        <mesh name="door-hit" position={[0, outerHeight / 2, HIT_Z]} {...handlers}>
-          <planeGeometry args={[DOOR_LEAF_WIDTH + DOOR_FRAME_THICKNESS * 2, outerHeight]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-        </mesh>
+        <>
+          {/* A sliver of the room's light in the gap, and low mist creeping out under the door */}
+          <mesh
+            ref={crackMeshRef}
+            name="door-crack"
+            position={[openingX + hingeSide * (CRACK_WIDTH / 2), DOOR_LEAF_HEIGHT / 2, CRACK_Z]}
+            material={crack}
+            raycast={noRaycast}
+          >
+            <planeGeometry args={[CRACK_WIDTH, DOOR_LEAF_HEIGHT]} />
+          </mesh>
+          <mesh
+            ref={mistMeshRef}
+            name="door-mist"
+            position={[0, 0.012, VOID_Z + MIST_DEPTH / 2]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            material={mist}
+            raycast={noRaycast}
+          >
+            <planeGeometry args={[MIST_WIDTH, MIST_DEPTH]} />
+          </mesh>
+          <pointLight
+            ref={lightRef}
+            color={tint}
+            intensity={0}
+            distance={LIGHT_DISTANCE}
+            decay={2}
+            position={[openingX * 0.8, 0.35, 0.3]}
+          />
+          {/* One invisible click target over the whole doorway (only while the room waits) */}
+          <mesh name="door-hit" position={[0, outerHeight / 2, HIT_Z]} {...handlers}>
+            <planeGeometry args={[DOOR_LEAF_WIDTH + DOOR_FRAME_THICKNESS * 2, outerHeight]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+        </>
       )}
     </group>
   );
 }
 
-interface PlaqueTexture {
-  texture: CanvasTexture;
-  paint(icon: string, name: string, colour: HexColour, lit: boolean): void;
-  dispose(): void;
-}
-
-function createPlaqueTexture(pxW: number, pxH: number): PlaqueTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = pxW;
-  canvas.height = pxH;
-  const g = canvas.getContext("2d");
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.minFilter = LinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.generateMipmaps = false;
-  return {
-    texture,
-    paint(icon, name, colour, lit) {
-      if (!g) return; // No 2D context: a blank plaque; the HUD button still names the room.
-      const border = Math.max(3, Math.round(pxH * 0.06));
-      const ink = lit ? DARK_THEME.text : UNLIT_INK;
-      const edge = lit ? colour : UNLIT_INK;
-      g.clearRect(0, 0, pxW, pxH);
-      g.fillStyle = PLAQUE_BACKGROUND;
-      g.fillRect(0, 0, pxW, pxH);
-      g.strokeStyle = edge;
-      g.lineWidth = border;
-      g.strokeRect(border, border, pxW - border * 2, pxH - border * 2);
-
-      const size = Math.round(pxH * 0.52);
-      const body = resolveBodyFontStack();
-      g.textBaseline = "middle";
-      g.textAlign = "left";
-      g.font = `600 ${size}px ${body}`;
-      const nameW = g.measureText(name).width;
-      g.font = `${size}px ${EMOJI_FONT_STACK}`;
-      const iconW = g.measureText(icon).width;
-      const gap = size * 0.35;
-      const start = Math.max(border * 2, (pxW - (iconW + gap + nameW)) / 2);
-      const y = pxH / 2 + size * 0.04;
-
-      // The emoji keeps its own colours; dim it on an unlit door.
-      g.globalAlpha = lit ? 1 : 0.35;
-      g.fillText(icon, start, y);
-      g.globalAlpha = 1;
-
-      g.font = `600 ${size}px ${body}`;
-      g.fillStyle = ink;
-      g.shadowColor = lit ? colour : "transparent";
-      g.shadowBlur = lit ? size * 0.35 : 0;
-      g.fillText(name, start + iconW + gap, y, pxW - (start + iconW + gap) - border * 2);
-      g.shadowBlur = 0;
-      texture.needsUpdate = true;
-    },
-    dispose() {
-      texture.dispose();
-    },
+/** Mulberry32: deterministic scratches and tarnish, the same on every visit. */
+function seeded(seed: number): () => number {
+  let s = seed;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-function DoorPlaque({
-  icon,
-  name,
-  colour,
-  lit,
-  hovered,
-}: {
-  icon: string;
-  name: string;
-  colour: HexColour;
-  lit: boolean;
-  hovered: boolean;
-}) {
+/** Paints a tarnished brass plate with the name engraved in it. */
+function paintNameplate(g: CanvasRenderingContext2D, w: number, h: number, text: string): void {
+  const rand = seeded(text.length * 7919 + text.charCodeAt(0));
+  g.clearRect(0, 0, w, h);
+  // Brushed brass: a vertical sheen between the two checked stops.
+  const base = g.createLinearGradient(0, 0, 0, h);
+  base.addColorStop(0, NAMEPLATE_BRASS_LIGHT);
+  base.addColorStop(0.55, NAMEPLATE_BRASS_DARK);
+  base.addColorStop(1, NAMEPLATE_BRASS_LIGHT);
+  g.fillStyle = base;
+  g.fillRect(0, 0, w, h);
+  // Fine horizontal brushing and a few scratches.
+  for (let i = 0; i < 90; i++) {
+    const y = rand() * h;
+    g.strokeStyle = rand() < 0.5 ? "rgba(255, 240, 200, 0.06)" : "rgba(40, 28, 10, 0.07)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(rand() * w * 0.3, y);
+    g.lineTo(w * (0.6 + rand() * 0.4), y + (rand() - 0.5) * 2);
+    g.stroke();
+  }
+  // Tarnish: dark green-brown blotches, kept to the rim so the letters stay clear.
+  for (let i = 0; i < 9; i++) {
+    const nearLeft = rand() < 0.5;
+    const x = nearLeft ? rand() * w * 0.14 : w - rand() * w * 0.14;
+    const y = rand() * h;
+    const r = h * (0.25 + rand() * 0.45);
+    const spot = g.createRadialGradient(x, y, 0, x, y, r);
+    spot.addColorStop(0, "rgba(38, 44, 26, 0.45)");
+    spot.addColorStop(1, "rgba(38, 44, 26, 0)");
+    g.fillStyle = spot;
+    g.fillRect(0, 0, w, h);
+  }
+  // Bevelled edge: light top-left, dark bottom-right.
+  const bevel = Math.max(3, Math.round(h * 0.06));
+  g.lineWidth = bevel;
+  g.strokeStyle = "rgba(255, 236, 190, 0.35)";
+  g.strokeRect(bevel / 2, bevel / 2, w - bevel, h - bevel);
+  g.strokeStyle = "rgba(30, 20, 8, 0.55)";
+  g.beginPath();
+  g.moveTo(w - bevel / 2, bevel / 2);
+  g.lineTo(w - bevel / 2, h - bevel / 2);
+  g.lineTo(bevel / 2, h - bevel / 2);
+  g.stroke();
+  // Screw heads at both ends.
+  for (const x of [h * 0.42, w - h * 0.42]) {
+    g.fillStyle = NAMEPLATE_INK;
+    g.beginPath();
+    g.arc(x, h / 2, h * 0.1, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "rgba(255, 236, 190, 0.4)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x - h * 0.07, h / 2);
+    g.lineTo(x + h * 0.07, h / 2);
+    g.stroke();
+  }
+  // Engraved letters: a light lower lip, then the dark cut.
+  const size = Math.round(h * 0.46);
+  g.font = `600 ${size}px ${ENGRAVING_FONT}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const withSpacing = g as CanvasRenderingContext2D & { letterSpacing?: string };
+  if ("letterSpacing" in withSpacing) withSpacing.letterSpacing = `${Math.round(size * 0.16)}px`;
+  const maxW = w - h * 1.4;
+  g.fillStyle = "rgba(255, 238, 196, 0.45)";
+  g.fillText(text, w / 2 + 1, h / 2 + 2, maxW);
+  g.fillStyle = NAMEPLATE_INK;
+  g.fillText(text, w / 2, h / 2, maxW);
+}
+
+function Nameplate({ text }: { text: string }) {
   const invalidate = useThree((s) => s.invalidate);
   const pxW = Math.round(DOOR_PLAQUE_WIDTH * PLAQUE_PX_PER_METRE);
   const pxH = Math.round(DOOR_PLAQUE_HEIGHT * PLAQUE_PX_PER_METRE);
-  const plaque = useMemo(() => createPlaqueTexture(pxW, pxH), [pxW, pxH]);
+  const plate = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = pxW;
+    canvas.height = pxH;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.minFilter = LinearFilter;
+    texture.magFilter = LinearFilter;
+    texture.generateMipmaps = false;
+    texture.anisotropy = 4;
+    return {
+      texture,
+      /** Paints the plate and flags the texture for upload; false without a 2D context. */
+      paint(name: string): boolean {
+        const g = canvas.getContext("2d");
+        if (!g) return false;
+        paintNameplate(g, pxW, pxH, name);
+        texture.needsUpdate = true;
+        return true;
+      },
+    };
+  }, [pxW, pxH]);
 
   // Dispose the texture when it is replaced or the door unmounts.
-  useEffect(() => () => plaque.dispose(), [plaque]);
+  useEffect(() => () => plate.texture.dispose(), [plate]);
 
-  // Paint now, then again once the page fonts have loaded.
   useLayoutEffect(() => {
-    let alive = true;
-    const paint = () => {
-      if (!alive) return;
-      plaque.paint(icon, name, colour, lit);
-      invalidate();
-    };
-    paint();
-    document.fonts?.ready.then(paint, () => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [plaque, icon, name, colour, lit, invalidate]);
+    // No 2D context: a plain plate; the HUD button still names the room.
+    if (plate.paint(text)) invalidate();
+  }, [plate, text, invalidate]);
 
-  const emissive = lit ? PLAQUE_EMISSIVE_LIT * (hovered ? 1.25 : 1) : PLAQUE_EMISSIVE_UNLIT;
-
-  // Kept out of the bloom, so the room name stays crisp (see NoBloom). The
-  // glow panel behind the leaf does bloom.
+  // Lit metal, so it shows only where light falls on it. Kept out of the
+  // bloom so a flashlight highlight never smears the letters.
   return (
     <NoBloom>
-      <mesh name="door-plaque" position={[0, DOOR_PLAQUE_Y, FRAME_DEPTH / 2]}>
-        <planeGeometry args={[DOOR_PLAQUE_WIDTH, DOOR_PLAQUE_HEIGHT]} />
+      <mesh name="door-plaque" position={[0, DOOR_PLAQUE_Y, PLAQUE_Z]} receiveShadow>
+        <boxGeometry args={[DOOR_PLAQUE_WIDTH, DOOR_PLAQUE_HEIGHT, 0.008]} />
+        {/* A whisper of emissive: the brass catches the corridor's faint light, so the
+            name is just legible in the dark and clear under the flashlight. No glow. */}
         <meshStandardMaterial
-          color="#000000"
-          map={plaque.texture}
-          emissiveMap={plaque.texture}
+          map={plate.texture}
+          emissiveMap={plate.texture}
           emissive="#ffffff"
-          emissiveIntensity={emissive}
-          toneMapped={false}
-          roughness={1}
-          metalness={0}
+          emissiveIntensity={PLAQUE_CATCHLIGHT}
+          color="#ffffff"
+          roughness={0.42}
+          metalness={0.55}
+          envMapIntensity={1.6}
         />
       </mesh>
     </NoBloom>

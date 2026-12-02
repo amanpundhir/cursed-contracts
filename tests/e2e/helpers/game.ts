@@ -113,3 +113,66 @@ export function guardNetwork(page: Page, baseURL: string): NetworkGuard {
     },
   };
 }
+
+// ── Hallway pointer maths ──────────────────────────────────────────
+
+export type Vec3 = readonly [number, number, number];
+
+// Written out from src/game (e2e files never import the app):
+// - HALLWAY_VIEWPOINT in camera/viewpoints.ts: the hallway spawn, where the
+//   camera rests after the glide and before the player walks.
+// - The hover-look limits in camera/mouseLook.ts and the Scene's fov.
+const HALLWAY_CAMERA: { position: Vec3; target: Vec3 } = { position: [0, 1.6, 3], target: [0, 1.4, -6] };
+const MAX_YAW_DEG = 20;
+const MAX_PITCH_DEG = 10;
+const FOV_DEG = 60;
+/**
+ * The pointer position (normalised device coordinates of the canvas) that
+ * keeps a hallway point under the pointer once mouse look has settled, with
+ * the player still at the hallway spawn (no walking or dragging yet).
+ *
+ * Mouse look turns the camera towards the pointer (x × 20° yaw, y × 10°
+ * pitch), which slides the scene under it, so the right spot is a fixed point:
+ * project the point with the turn that spot would cause, and repeat. Each step
+ * moves the answer by less than half the previous step, so a dozen are plenty.
+ * The camera maths match GuidedCamera: lookAt, then rotateY(-yaw), then rotateX(pitch).
+ */
+export function hallwayPointerNdcFor(point: Vec3, aspect: number): { x: number; y: number } {
+  const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a: Vec3, b: Vec3): Vec3 => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const norm = (a: Vec3): Vec3 => {
+    const l = Math.hypot(a[0], a[1], a[2]);
+    return [a[0] / l, a[1] / l, a[2] / l];
+  };
+  const mix = (a: Vec3, ka: number, b: Vec3, kb: number): Vec3 => [
+    a[0] * ka + b[0] * kb,
+    a[1] * ka + b[1] * kb,
+    a[2] * ka + b[2] * kb,
+  ];
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+
+  const forward = norm(sub(HALLWAY_CAMERA.target, HALLWAY_CAMERA.position));
+  const right = norm(cross(forward, [0, 1, 0]));
+  const up = cross(right, forward);
+  const d = sub(point, HALLWAY_CAMERA.position);
+  const tanHalf = Math.tan(rad(FOV_DEG / 2));
+
+  let ndc = { x: 0, y: 0 };
+  for (let i = 0; i < 12; i++) {
+    const yaw = rad(ndc.x * MAX_YAW_DEG);
+    const pitch = rad(ndc.y * MAX_PITCH_DEG);
+    // Yaw right about the camera's up axis, then pitch up about its new right axis.
+    const f1 = mix(forward, Math.cos(yaw), right, Math.sin(yaw));
+    const r1 = mix(right, Math.cos(yaw), forward, -Math.sin(yaw));
+    const f2 = mix(f1, Math.cos(pitch), up, Math.sin(pitch));
+    const u2 = mix(up, Math.cos(pitch), f1, -Math.sin(pitch));
+    const depth = dot(d, f2);
+    ndc = { x: dot(d, r1) / (depth * tanHalf * aspect), y: dot(d, u2) / (depth * tanHalf) };
+  }
+  return ndc;
+}

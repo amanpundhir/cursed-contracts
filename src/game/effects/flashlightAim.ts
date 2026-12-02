@@ -5,6 +5,8 @@
 // (camera/mouseLook.ts): the pointer is forgotten at each new viewpoint and
 // when it leaves the canvas, and it counts as idle after POINTER_IDLE_MS
 // without moving. In all those cases the beam points at the centre of the view.
+// While Pointer Lock holds the cursor (Requirement 31.7) the beam points
+// straight down the view, where the crosshair is.
 
 import { activePointer, type PointerNdc, type PointerSample } from "@/game/camera/mouseLook";
 
@@ -22,9 +24,10 @@ function clampUnit(v: number): number {
 /**
  * The point the beam should aim at now: the pointer (clamped to the canvas,
  * NaN counts as the centre), or the centre when there is no pointer, it is
- * outside the canvas, or it has been idle.
+ * outside the canvas, it has been idle, or the pointer is locked (`locked`).
  */
-export function flashlightAimNdc(sample: PointerSample | null, nowMs: number): PointerNdc {
+export function flashlightAimNdc(sample: PointerSample | null, nowMs: number, locked = false): PointerNdc {
+  if (locked) return { ...AIM_CENTRE };
   const pointer = activePointer(sample, nowMs);
   if (pointer === null) return { ...AIM_CENTRE };
   return { x: clampUnit(pointer.x), y: clampUnit(pointer.y) };

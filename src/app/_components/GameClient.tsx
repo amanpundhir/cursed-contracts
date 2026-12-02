@@ -18,11 +18,17 @@
 //
 // GameRoot calls markGamePlayed() itself when the run ends, then onFinished;
 // this wrapper only does the navigation.
+//
+// Full screen (fine-print-manor Requirement 31.2): while the 3D house runs it
+// covers the site header, so this wrapper hands GameRoot the Comfort_Controls
+// as a slot. GameRoot shows them in its top bar; src/game/ still never
+// imports src/app/.
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { sessionStatus } from "@/lib/session";
 import { useSessionState } from "@/lib/useSession";
+import ComfortControls from "./ComfortControls";
 import RecoveryScreen from "./RecoveryScreen";
 import ThemedLoading from "./ThemedLoading";
 
@@ -44,5 +50,5 @@ export default function GameClient() {
   if (session === null) return <ThemedLoading />;
   if (sessionStatus(session) !== "active" || session.level === null) return <RecoveryScreen />;
 
-  return <GameRoot level={session.level} onFinished={handleFinished} />;
+  return <GameRoot level={session.level} onFinished={handleFinished} comfortControls={<ComfortControls />} />;
 }

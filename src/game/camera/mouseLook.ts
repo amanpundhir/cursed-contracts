@@ -41,6 +41,21 @@ export interface MouseLookAngles {
   pitchDeg: number;
 }
 
+/**
+ * How the player is looking right now, shared by GuidedCamera (writes it),
+ * the Flashlight and AimProbe (read it): `locked` while Pointer Lock holds the
+ * cursor (360° look, crosshair aim); false means hover / drag look with the
+ * pointer free (Requirement 31.5).
+ */
+export interface LookState {
+  locked: boolean;
+  /**
+   * True on frames where the player's own walking moved them (not a glide).
+   * GuidedCamera writes it; the flashlight's head bob reads it.
+   */
+  walking?: boolean;
+}
+
 export interface MouseLookOptions {
   /** Reduced_Motion: mouse look is off (Requirement 22.4). */
   reducedMotion: boolean;

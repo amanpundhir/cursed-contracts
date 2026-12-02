@@ -31,6 +31,7 @@ import {
   type EncounterMenuEffect,
   type EncounterPhase,
 } from "@/game/state/encounter";
+import { interactionUserData } from "@/game/camera/aim";
 import NoBloom from "@/game/effects/NoBloom";
 import { resolveBodyFontStack } from "@/game/text/drawClause";
 import { Ghost } from "@/game/ghost/Ghost";
@@ -248,6 +249,8 @@ function ChoicePlaque({
     <NoBloom>
       <mesh
         name={`encounter-choice-${label}`}
+        // The crosshair prompt and the E key (Requirement 31.6), same as the click.
+        userData={interactionUserData({ prompt: label, activate: onSelect })}
         position={position}
         scale={hovered ? PLAQUE_HOVER_SCALE : 1}
         onPointerOver={(e: ThreeEvent<PointerEvent>) => {

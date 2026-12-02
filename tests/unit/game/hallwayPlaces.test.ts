@@ -8,8 +8,11 @@ import { GHOST_SHAPE } from "@/game/ghost/shape";
 import {
   DOOR_LEAF_HEIGHT,
   DOOR_OUTER_WIDTH,
+  DOOR_NAMEPLATES,
   DOOR_PLAQUE_Y,
   FOLLOWING_GHOST_SCALE,
+  HALLWAY_CLOCK_POSITION,
+  hallwaySconces,
   HALLWAY_DOOR_SLOT_COUNT,
   HALLWAY_LAYOUT,
   HALLWAY_WALL_PLACE_COUNT,
@@ -95,6 +98,46 @@ describe("hallwayWallPlaces", () => {
     expect(out[out.length - 1].note).toBe(overflowNote(2));
     expect(out.slice(0, -1).every((a) => a.note === undefined)).toBe(true);
     expect(assignWallPlaces(["only"], PLACES)).toEqual([{ place: PLACES[0], finding: "only" }]);
+  });
+});
+
+describe("door nameplates", () => {
+  it("engrave every room monster's name, in capitals", () => {
+    expect(DOOR_NAMEPLATES).toEqual({
+      Vampire: "VAMPIRE WING",
+      Zombie: "ZOMBIE CELLAR",
+      Phantom: "PHANTOM GALLERY",
+      Mummy: "MUMMY CRYPT",
+      Werewolf: "WEREWOLF ARCHIVE",
+    });
+    for (const [type, plate] of Object.entries(DOOR_NAMEPLATES)) expect(plate).toContain(type.toUpperCase());
+  });
+});
+
+describe("corridor props", () => {
+  it("hangs every sconce high on a side wall, above any notice and clear of every door", () => {
+    const sconces = hallwaySconces();
+    expect(sconces.length).toBeGreaterThan(0);
+    for (const s of sconces) {
+      expect(Math.abs(s.position[0])).toBeCloseTo(HALLWAY_LAYOUT.halfWidth);
+      const sameWall = PLACES.filter((p) => p.side === s.side);
+      expect(s.position[1]).toBeGreaterThan(Math.max(...sameWall.map((p) => p.position[1] + p.height / 2)));
+      expect(s.position[1] + 0.35).toBeLessThan(HALLWAY_LAYOUT.height);
+      for (const d of ALL_DOORS.filter((door) => door.side === s.side)) {
+        expect(Math.abs(d.position[2] - s.position[2])).toBeGreaterThan(DOOR_OUTER_WIDTH / 2);
+      }
+      expect(Math.sign(Math.sin(s.yaw))).toBe(-Math.sign(s.position[0]));
+    }
+  });
+
+  it("stands the clock against the end wall, beside the end notice, not in front of it", () => {
+    const [x, , z] = HALLWAY_CLOCK_POSITION;
+    const end = PLACES.find((p) => p.side === "end")!;
+    const clockHalfWidth = 0.32;
+    expect(x - clockHalfWidth).toBeGreaterThan(end.position[0] + end.width / 2);
+    expect(x + clockHalfWidth).toBeLessThan(HALLWAY_LAYOUT.halfWidth);
+    expect(z).toBeGreaterThan(HALLWAY_LAYOUT.farZ);
+    expect(z - HALLWAY_LAYOUT.farZ).toBeLessThan(0.3);
   });
 });
 

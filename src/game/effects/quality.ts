@@ -9,11 +9,10 @@
 //   the shadow map is off. Costumes also get ctx.quality "Low" and drop their
 //   extra lights (for example vampireLightSpots("Low")).
 //
-// No light in the game casts shadows today (the flashlight sits at the eye, so
-// its shadows would hide behind the objects that cast them, and point-light
-// shadows cost six extra renders per light). `shadows` still drives the
-// Canvas shadow map, so Low is guaranteed shadow-free if a later task adds a
-// shadow-casting light.
+// The one shadow-casting light is the hand-held flashlight (its lens sits low
+// and to the right of the eye, so its soft shadows are visible). `shadows`
+// drives the Canvas shadow map and the flashlight's castShadow, so Low draws
+// no shadow map at all. Low also skips the dust motes (they need the composer).
 //
 // The setting lives in GameRoot's state only. It starts at High on every
 // visit and is never written to the session (Decision D4).

@@ -20,6 +20,11 @@ describe("flashlightAimNdc", () => {
     expect(flashlightAimNdc(sample, POINTER_IDLE_MS)).toEqual({ x: 0, y: 0 });
   });
 
+  it("points straight down the view (the crosshair) while the pointer is locked (Requirement 31.7)", () => {
+    expect(flashlightAimNdc({ x: 0.4, y: -0.25, movedAtMs: 1000 }, 1500, true)).toEqual({ x: 0, y: 0 });
+    expect(flashlightAimNdc(null, 1500, true)).toEqual({ x: 0, y: 0 });
+  });
+
   it("clamps to the canvas and treats NaN as the centre", () => {
     expect(flashlightAimNdc({ x: 3, y: -Infinity, movedAtMs: 0 }, 0)).toEqual({ x: 1, y: -1 });
     expect(flashlightAimNdc({ x: Number.NaN, y: 0.5, movedAtMs: 0 }, 0)).toEqual({ x: 0, y: 0.5 });

@@ -21,6 +21,9 @@
 
 import type { Beat } from "@/game/state/playthrough";
 
+/** Near-black, slightly warm: the haunted house's background and fog colour. */
+export const MANOR_NIGHT = "#050406";
+
 export interface FogDistances {
   /** Distance in metres where the fog starts. */
   near: number;

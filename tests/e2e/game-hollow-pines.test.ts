@@ -84,8 +84,8 @@ test("Hollow Pines: the Vampire room renders in 3D, the ghost rises, and banishi
   baseURL,
 }) => {
   test.setTimeout(WEBGL_TEST_TIMEOUT_MS);
-  // The ghost and the HUD are both inside a 60vh canvas box; a taller window
-  // makes the screenshots easier to read.
+  // The game fills the window with the HUD over the canvas; a taller window
+  // gives the HUD room below the ghost.
   await page.setViewportSize({ width: 1280, height: 900 });
   const network = guardNetwork(page, baseURL ?? "http://localhost:3100");
 

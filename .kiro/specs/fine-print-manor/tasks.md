@@ -461,6 +461,13 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
 - [x] 18. Final checkpoint
   - Ensure all tests pass (`npx tsc --noEmit`, `npx vitest run`, `npm run build`, `npx playwright test`), ask the user if questions arise.
 
+- [x] 19. First-person upgrade, Pass 1: full screen, overlaid HUD, walking, pointer lock, crosshair interaction
+  - `/game` fills the viewport while the 3D house runs (`fixed inset-0 z-40 h-dvh w-screen`); the site header is hidden behind it so the Comfort_Controls render once, in the game's top bar (passed in by `GameClient` as a slot, so `src/game/` still never imports `src/app/`).
+  - HUD overlaid on the canvas: reticle and aim prompt in the centre, place name, subtitles, boss quote and compact choice buttons at the bottom, a top bar with "Read the walls" (a drawer), "Leave house early" / "Skip to The Reckoning", Quality and Comfort. Same accessible names as before.
+  - New pure helper `src/game/camera/walk.ts` (walk bounds per space, WASD / arrow movement, heading maths) and `src/game/camera/aim.ts` (interaction tags, reach, hit picking), both in `PURE_HELPERS`.
+  - `GuidedCamera` glides to each space's spawn, then hands over: walking, pointer-lock look, hover / drag fallback. `AimProbe` raycasts from the crosshair for the prompt and the E key. R3F pointer events raycast from the screen centre while locked.
+  - _Requirements: 31_
+
 ## Notes
 
 - Tasks marked `*` are optional test tasks. Skipping them leaves parts of Requirement 29.1 untested, so run them if time allows.

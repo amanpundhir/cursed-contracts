@@ -25,6 +25,11 @@ const WEBGL_TESTS = [
   "**/game-room-*.test.ts",
   "**/game-keyboard.test.ts",
   "**/game-performance.test.ts",
+  "**/game-first-person.test.ts",
+  // It plays through the real 3D house too. Since the PBR rebuild (CC0 models,
+  // textures, shadows) its SwiftShader frames starved flow-sample's 1,500 ms
+  // Summoning check when the two ran side by side.
+  "**/flow-upload.test.ts",
 ];
 
 export default defineConfig({

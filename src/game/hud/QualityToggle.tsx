@@ -18,28 +18,27 @@ export interface QualityToggleProps {
   onChange: (quality: Quality) => void;
 }
 
-const BUTTON_CLASS = "flex min-h-12 min-w-16 items-center justify-center rounded-md border px-4 py-2 text-lg hover:brightness-125";
+// Quiet text controls in the full-screen top band (Requirement 31.1): no
+// boxes; the chosen option is bright and underlined, the other one muted.
+const BUTTON_CLASS =
+  "cc-body flex min-h-8 min-w-8 items-center justify-center border-b px-1 py-1 text-xs uppercase tracking-[0.18em] transition-colors hover:text-[#ECE6D9]";
 
 export default function QualityToggle({ quality, onChange }: QualityToggleProps) {
   const labelId = useId();
   return (
-    <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-2">
-      <span id={labelId} className="cc-body text-base" style={{ color: HUD_THEME.subtitleText }}>
+    <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-1.5">
+      <span
+        id={labelId}
+        className="cc-body text-[11px] uppercase tracking-[0.18em]"
+        style={{ color: HUD_THEME.muted }}
+      >
         {QUALITY_GROUP_LABEL}
       </span>
       {QUALITY_OPTIONS.map((option) => {
         const pressed = option === quality;
         const style: CSSProperties = pressed
-          ? {
-              color: HUD_THEME.highlight,
-              borderColor: HUD_THEME.highlight,
-              backgroundColor: HUD_THEME.subtitleBackground,
-            }
-          : {
-              color: HUD_THEME.buttonText,
-              borderColor: "rgb(255 255 255 / 0.25)",
-              backgroundColor: HUD_THEME.buttonBackground,
-            };
+          ? { color: HUD_THEME.subtitleText, borderColor: HUD_THEME.subtitleText, backgroundColor: "transparent" }
+          : { color: HUD_THEME.muted, borderColor: "transparent", backgroundColor: "transparent" };
         return (
           <button
             key={option}

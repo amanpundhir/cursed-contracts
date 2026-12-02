@@ -376,6 +376,8 @@ function soundViolations(project: Project): string[] {
 const PURE_HELPERS = [
   "game/camera/viewpoints.ts",
   "game/camera/mouseLook.ts",
+  "game/camera/walk.ts",
+  "game/camera/aim.ts",
   "game/effects/quality.ts",
   "game/effects/atmosphere.ts",
   "game/effects/flashlightAim.ts",
@@ -387,7 +389,36 @@ const PURE_HELPERS = [
   "game/sunrise/sunriseLight.ts",
   "game/sunrise/bedroomLayout.ts",
   "game/ghost/shape.ts",
+  "game/effects/toneMapping.ts",
+  "game/effects/handRig.ts",
 ];
+
+/**
+ * The local CC0 models and textures load only through
+ * src/game/effects/manorAssets.ts (Pass A of the PC-horror rebuild):
+ * - no other file names a three.js / drei asset loader (useGLTF, useLoader,
+ *   useTexture, GLTFLoader, TextureLoader, …);
+ * - the HUD, state, logic, sound and the pure helpers never reach
+ *   manorAssets.ts (directly or through other modules), so they stay
+ *   loadable without the 3D chunk and never start a download.
+ */
+const MANOR_ASSETS = "game/effects/manorAssets.ts";
+const LOADER_NAMES = /\b(useGLTF|useLoader|useTexture|useFBX|useKTX2|GLTFLoader|TextureLoader|ImageBitmapLoader|DRACOLoader)\b/;
+
+function assetLoaderViolations(project: Project, pureHelpers: string[] = PURE_HELPERS): string[] {
+  const out = new Set<string>();
+  for (const f of filesIn(project, "game")) {
+    if (f.key === MANOR_ASSETS) continue;
+    if (LOADER_NAMES.test(stripComments(f.source))) out.add(`${f.key} names an asset loader`);
+  }
+  const starts = [...filesIn(project, ...LIGHT_GAME_AREAS, SOUND_AREA).map((f) => f.key), ...pureHelpers];
+  for (const start of starts) {
+    for (const key of reachableIn(project, start)) {
+      if (key === MANOR_ASSETS) out.add(`${start} reaches ${MANOR_ASSETS}`);
+    }
+  }
+  return [...out];
+}
 const reactPkg = (t: Target) => isPackage(t, "react") || isPackage(t, "react-dom");
 
 function pureHelperViolations(project: Project, helpers: string[] = PURE_HELPERS): string[] {
@@ -721,6 +752,13 @@ describe("game: src/game/ and its client-only loading (fine-print-manor Req 2.5,
     expect(gameAssetViolations(PROJECT)).toEqual([]);
   });
 
+  it("loads models and textures only through effects/manorAssets.ts, never reached from HUD, state, logic, sound or pure helpers", () => {
+    expect(assetLoaderViolations(PROJECT)).toEqual([]);
+    // Not vacuous: manorAssets.ts uses the loaders, and the Scene reaches it.
+    expect(LOADER_NAMES.test(BY_KEY.get(MANOR_ASSETS)?.source ?? "")).toBe(true);
+    expect(reachable("game/Scene.tsx").has(MANOR_ASSETS)).toBe(true);
+  });
+
   it("is reached from src/app/ only by GameClient.tsx, and only through dynamic import() (3.3)", () => {
     expect(gameClientViolations(PROJECT)).toEqual([]);
   });
@@ -783,6 +821,8 @@ describe("game rules fail when broken (fine-print-manor Req 3.4)", () => {
   /** The pure-helper rule on the synthetic tree's one helper. */
   const syntheticPure: Rule = (project) => pureHelperViolations(project, ["game/camera/viewpoints.ts"]);
   const VIEWPOINTS = "game/camera/viewpoints.ts";
+  /** The asset-loader rule with the synthetic tree's one pure helper. */
+  const syntheticLoaders: Rule = (project) => assetLoaderViolations(project, [VIEWPOINTS]);
   const RULES: Record<string, Rule> = {
     gameDependencyViolations,
     threeOutsideGameViolations,
@@ -792,6 +832,7 @@ describe("game rules fail when broken (fine-print-manor Req 3.4)", () => {
     pureHelperViolations: syntheticPure,
     gameNextViolations,
     gameAssetViolations,
+    assetLoaderViolations: syntheticLoaders,
   };
 
   it("the clean synthetic tree passes every rule", () => {
@@ -853,6 +894,12 @@ describe("game rules fail when broken (fine-print-manor Req 3.4)", () => {
     { name: "game imports a .woff2 with a query", rule: gameAssetViolations, files: { "game/Scene.tsx": `import font from "../assets/fonts/hand.woff2?url";` } },
     { name: "game has a side-effect import of a .ttf", rule: gameAssetViolations, files: { "game/hud/Hud.tsx": `import "./hand.TTF";` } },
     { name: "game references a .wav by new URL()", rule: gameAssetViolations, files: { "game/sound/soundHost.ts": `const u = new URL("./sip.wav", import.meta.url);` } },
+    // Asset loaders only in effects/manorAssets.ts
+    { name: "a room uses useGLTF directly", rule: syntheticLoaders, files: { "game/rooms/VampireRoom.tsx": `import { useGLTF } from "@react-three/drei";\nexport const vampireCostume = {};` } },
+    { name: "the Scene makes its own TextureLoader", rule: syntheticLoaders, files: { "game/Scene.tsx": `import { TextureLoader } from "three";` } },
+    { name: "the HUD reaches manorAssets.ts", rule: syntheticLoaders, files: { "game/hud/Hud.tsx": `import { modelUrl } from "@/game/effects/manorAssets";`, [MANOR_ASSETS]: `export const modelUrl = 1;` } },
+    { name: "sound reaches manorAssets.ts", rule: syntheticLoaders, files: { "game/sound/soundHost.ts": `import { x } from "../effects/manorAssets";`, [MANOR_ASSETS]: `export const x = 1;` } },
+    { name: "a pure helper reaches manorAssets.ts through logic", rule: syntheticLoaders, files: { "game/logic/f.ts": `import { x } from "@/game/effects/manorAssets";`, [MANOR_ASSETS]: `export const x = 1;` } },
   ];
 
   it.each(BROKEN)("$name", ({ rule, files }) => {

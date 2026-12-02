@@ -8,8 +8,7 @@
 // A new Beat with different distances rebuilds the THREE.Fog (new `args`);
 // materials keep their compiled shaders, since the fog type stays the same.
 
-import { DARK_THEME } from "@/lib/theme";
-import { fogFor } from "@/game/effects/atmosphere";
+import { MANOR_NIGHT, fogFor } from "@/game/effects/atmosphere";
 import type { Beat } from "@/game/state/playthrough";
 
 export interface FogProps {
@@ -19,5 +18,5 @@ export interface FogProps {
 export default function Fog({ beat }: FogProps) {
   const fog = fogFor(beat);
   if (fog === null) return null;
-  return <fog attach="fog" args={[DARK_THEME.page, fog.near, fog.far]} />;
+  return <fog attach="fog" args={[MANOR_NIGHT, fog.near, fog.far]} />;
 }

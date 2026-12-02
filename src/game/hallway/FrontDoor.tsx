@@ -1,39 +1,41 @@
 "use client";
 
-// FrontDoor: the front of Fine Print Manor at night, with a hinged door that
-// swings open (Requirements 7.1, 10.5). Mounted by the Scene for the Arrival;
-// the Exit (task 13) reuses it with `variant="exit"`.
+// FrontDoor: the front of Fine Print Manor at night, with a heavy double door
+// that swings open (Requirements 7.1, 10.5). Mounted by the Scene for the
+// Arrival; the Exit reuses it with `variant="exit"`.
 //
 // Frame ("entrance" space, see camera/viewpoints.ts): origin on the ground at
 // the foot of the façade, +y up, the façade's front face in the plane z = 0
-// facing +z (towards the camera), the house interior at z < 0. The door is
+// facing +z (towards the camera), the house interior at z < 0. The doorway is
 // centred at x = 0. The Arrival camera stands at (0, 1.6, 6) looking at
 // (0, 1.5, 0), fov 60; the Exit camera backs out from (0, 1.6, 1.4) to
-// (0, 1.65, 5.2) (see EXIT_VIEWPOINT and hallway/ExitScene.tsx). Everything that
-// matters sits inside that view: the façade is 8.4 m wide, its gable peaks at
-// 4.5 m (just under the top of the Arrival view), the moon and stars hang in
-// the sky above the left eave.
+// (0, 1.65, 5.2) (EXIT_VIEWPOINT and hallway/ExitScene.tsx).
 //
-// Low-poly, built in code only (boxes, planes, cylinders, spheres, one
-// extruded triangle): no model files. Geometry and materials are declarative
-// JSX, so R3F disposes them when the FrontDoor unmounts. The module-level
-// Shape and star positions are plain data (no GPU resources).
+// Built from real CC0 assets (effects/manorAssets.ts):
+// - Façade and gable in old_stone_wall, a dark_brick_wall plinth, a
+//   flagstone path and porch, dark oak window frames on black glass.
+// - The door is the large_castle_door glTF model: its frame stays put and its
+//   two leaves swing inwards about their outer hinges.
+// - Two industrial_wall_sconce models beside the door, dim and warm.
+// - Behind the door, a short entrance hall in old_wood_floor and
+//   decrepit_wallpaper, lit by a warm light that grows as the door opens.
+// - Bare trees, a pale moon and a few dim stars.
 //
 // Animation (useFrame, on refs, no React state per frame):
-// - The door swings about its left hinge, into the house, eased out over
-//   DOOR_SWING_SEC (logic/doorSwing.ts). `open="auto"` starts the swing
-//   DOOR_AUTO_OPEN_DELAY_SEC after mount.
+// - The leaves swing over DOOR_SWING_SEC, eased (logic/doorSwing.ts).
+//   `open="auto"` starts the swing DOOR_AUTO_OPEN_DELAY_SEC after mount.
 // - Reduced motion: no swing. The door is shown at its target (open), a cut.
-// - The warm light from inside grows with how far the door is open.
-// - The porch lanterns flicker gently (never a flash). Off under reduced
-//   scares or reduced motion. Comfort flags are read on every frame, so a
-//   toggle applies at once.
+// - The sconces flicker gently (dimming only, never a flash). Off under
+//   reduced scares or reduced motion. Comfort flags are read on every frame.
 // Sound: the door creaks once at the start of each swing (open or shut),
 // through the optional `sound` prop (GameRoot's sound host).
+//
+// The textures and models suspend while loading (the Scene's <Suspense>).
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, Shape, type Group, type MeshStandardMaterial, type PointLight } from "three";
+import { Mesh, MeshStandardMaterial, Shape, type Object3D, type PointLight } from "three";
+import { tileRepeat, useManorModel, usePbrMaterial } from "@/game/effects/manorAssets";
 import {
   DOOR_OPEN_ANGLE,
   openFraction,
@@ -52,7 +54,7 @@ export interface FrontDoorProps {
   open: boolean | "auto";
   /** Reduced_Motion: no swing (the door is cut to its target) and no flicker. */
   reducedMotion: boolean;
-  /** Reduced_Scares: no lantern flicker. */
+  /** Reduced_Scares: no sconce flicker. */
   reducedScares: boolean;
   /** Called once each time the door finishes opening (at once if it starts open). */
   onOpened?: () => void;
@@ -70,78 +72,51 @@ export interface FrontDoorProps {
 const FACADE_W = 8.4;
 const HALF_W = FACADE_W / 2;
 /** Height of the eave line where the gable starts. */
-const WALL_H = 3.4;
-const GABLE_APEX = 4.5;
-const WALL_T = 0.3;
-
+const WALL_H = 3.9;
+const GABLE_APEX = 4.95;
+const WALL_T = 0.32;
 /** Threshold height: the house floor sits on a low plinth, reached by the porch. */
 const FLOOR_Y = 0.3;
-const DOOR_W = 1.15;
-const DOOR_H = 2.2;
-const DOOR_TOP = FLOOR_Y + DOOR_H;
-/** The doorway opening includes the transom window above the door. */
-const OPENING_TOP = 3.0;
-const TRANSOM_BAR = 0.1;
-/** The door hangs this far back in the wall thickness (z), hinged at its left edge. */
-const DOOR_Z = -0.2;
-const DOOR_LEAF_T = 0.06;
 
-const WINDOW_X = 2.5;
-const WINDOW_Y = 1.75;
+/** The castle door model's frame spans x -1.050 … 0.962 and y 0 … 2.935 (from the glTF). */
+const DOOR_MODEL_SHIFT_X = 0.044;
+const OPENING_W = 2.04;
+const OPENING_TOP = FLOOR_Y + 2.95;
+/** The model sits this far back in the wall thickness. */
+const DOOR_Z = -0.07;
+
+const WINDOW_X = 2.75;
+const WINDOW_Y = 2.0;
 const WINDOW_W = 1.0;
-const WINDOW_H = 1.4;
+const WINDOW_H = 1.5;
 
-/** Centre of the round attic window in the gable. */
-const ATTIC_Y = 3.88;
+const SCONCE_X = 1.5;
+const SCONCE_Y = 2.25;
 
-const LANTERN_X = 0.98;
-const LANTERN_Y = 2.25;
-
-/** Interior behind the doorway: a short warm entrance hall. */
-const HALL_W = 2.4;
-const HALL_D = 3.2;
+/** Interior behind the doorway: a short, dim entrance hall. */
+const HALL_W = 2.8;
+const HALL_D = 3.6;
 const HALL_H = 3.6;
 
-/** Clapboard lines across the façade. */
-const BOARD_ROWS = [0.75, 1.2, 1.65, 2.1, 2.55, 3.0] as const;
+// ── Colours and lights ─────────────────────────────────────────────
 
-// ── Colours ────────────────────────────────────────────────────────
+const GROUND_COLOUR = "#0b0a0c";
+const TREE_COLOUR = "#0c0a0d";
+const MOON_COLOUR = "#b9bfc9";
+const STAR_COLOUR = "#7d859c";
+const WARM_LIGHT = "#ffa85a";
 
-const WALL_COLOUR = "#4a4152";
-const BOARD_COLOUR = "#2f2834";
-const TRIM_COLOUR = "#2a222c";
-const PLINTH_COLOUR = "#3a3540";
-const ROOF_COLOUR = "#1f1b24";
-const DOOR_COLOUR = "#5c2c22";
-const DOOR_PANEL_COLOUR = "#4a221b";
-const BRASS = "#b08a3e";
-const GLASS_COLOUR = "#0d1020";
-const GROUND_COLOUR = "#1b1720";
-const PATH_COLOUR = "#2e2a34";
-const STEP_COLOUR = "#3e3944";
-const TREE_COLOUR = "#221d27";
-const MOON_COLOUR = "#ece6d2";
-const MOON_HALO = "#9fb0d8";
-const STAR_COLOUR = "#cfd6ee";
-const WARM_LIGHT = "#ffb060";
-const LANTERN_GLASS = "#ffcf8a";
-const HALL_COLOUR = "#3a2418";
-const HALL_GLOW = "#d9822b";
-const ATTIC_GLOW = "#c9772a";
-
-// ── Lights ─────────────────────────────────────────────────────────
-
-const AMBIENT_COLOUR = "#8a86a8";
-const AMBIENT_INTENSITY = 0.35;
-const SKY_COLOUR = "#5a6a9a";
-const GROUND_BOUNCE = "#1a1410";
-const HEMI_INTENSITY = 0.7;
-const MOON_LIGHT_COLOUR = "#a8b8e0";
-const MOON_LIGHT_INTENSITY = 1.1;
-const LANTERN_INTENSITY = 3;
-const LANTERN_GLASS_EMISSIVE = 2.2;
+const AMBIENT_COLOUR = "#6f7898";
+const AMBIENT_INTENSITY = 0.06;
+const SKY_COLOUR = "#3a4664";
+const GROUND_BOUNCE = "#0c0a08";
+const HEMI_INTENSITY = 0.22;
+const MOON_LIGHT_COLOUR = "#9fb0d8";
+const MOON_LIGHT_INTENSITY = 0.35;
+const SCONCE_INTENSITY = 2.2;
+const BULB_EMISSIVE = 4;
 /** The light from inside at a fully open door. */
-const HALL_LIGHT_INTENSITY = 7;
+const HALL_LIGHT_INTENSITY = 3.5;
 
 /** A long pause (tab switch) must not make the door jump. */
 const MAX_DELTA_SEC = 0.1;
@@ -160,7 +135,7 @@ const BARGE_LENGTH = Math.hypot(HALF_W, GABLE_APEX - WALL_H) + 0.5;
 
 /** Star positions on a far shell behind the house. Fixed seed: the sky is the same every visit. */
 const STAR_POSITIONS: Float32Array = (() => {
-  const count = 170;
+  const count = 90;
   const out = new Float32Array(count * 3);
   let seed = 0x5eed;
   const rand = () => {
@@ -179,9 +154,32 @@ const STAR_POSITIONS: Float32Array = (() => {
   return out;
 })();
 
-/** Gentle lantern flicker multiplier, 0.76 … 1.0. Never a flash. */
-function lanternFlicker(t: number, phase: number): number {
-  return 0.88 + 0.07 * Math.sin(t * 7.3 + phase) + 0.05 * Math.sin(t * 13.1 + phase * 2.1);
+/** Gentle sconce flicker multiplier, 0.8 … 1.0. Never a flash. */
+function sconceFlicker(t: number, phase: number): number {
+  return Math.min(1, 0.92 + 0.05 * Math.sin(t * 2.7 + phase) + 0.03 * Math.sin(t * 6.3 + phase * 2.1));
+}
+
+/** Each sconce gets its own emissive copy of the bulb material. */
+function lightBulb(root: Object3D): void {
+  root.traverse((o) => {
+    if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial)) return;
+    if (!o.material.name.endsWith("_bulb")) return;
+    const bulb = o.material.clone();
+    bulb.emissive.set(WARM_LIGHT);
+    bulb.emissiveIntensity = BULB_EMISSIVE;
+    bulb.name = "front-sconce-bulb";
+    o.material = bulb;
+  });
+}
+
+function bulbOf(root: Object3D): MeshStandardMaterial | null {
+  let found: MeshStandardMaterial | null = null;
+  root.traverse((o) => {
+    if (o instanceof Mesh && o.material instanceof MeshStandardMaterial && o.material.name === "front-sconce-bulb") {
+      found = o.material;
+    }
+  });
+  return found;
 }
 
 interface DoorAnim {
@@ -202,10 +200,50 @@ export default function FrontDoor({
   variant = "arrival",
   sound = SILENT_SOUND,
 }: FrontDoorProps) {
-  const hingeRef = useRef<Group>(null);
+  const door = useManorModel("large_castle_door", { castShadow: true });
+  const sconceLeft = useManorModel("industrial_wall_sconce", { prepare: lightBulb });
+  const sconceRight = useManorModel("industrial_wall_sconce", { prepare: lightBulb });
+  // The parts the frame loop moves: both leaves and the two bulbs (found once per clone).
+  const partsRef = useRef<{ left: Object3D | null; right: Object3D | null; bulbs: (MeshStandardMaterial | null)[] }>({
+    left: null,
+    right: null,
+    bulbs: [],
+  });
+  useEffect(() => {
+    partsRef.current = {
+      left: door.getObjectByName("large_castle_door_left") ?? null,
+      right: door.getObjectByName("large_castle_door_right") ?? null,
+      bulbs: [bulbOf(sconceLeft), bulbOf(sconceRight)],
+    };
+  }, [door, sconceLeft, sconceRight]);
+
+  const sidePanelW = HALF_W - OPENING_W / 2;
+  const stone = usePbrMaterial("old_stone_wall", tileRepeat("old_stone_wall", sidePanelW, WALL_H, 0.9), {
+    color: "#8c8680",
+    roughness: 1,
+  });
+  const stoneLintel = usePbrMaterial("old_stone_wall", tileRepeat("old_stone_wall", OPENING_W, WALL_H - OPENING_TOP, 0.9), {
+    color: "#8c8680",
+    roughness: 1,
+  });
+  // Extruded shapes take their UVs from x / y in metres, so one tile per 1.8 m.
+  const stoneGable = usePbrMaterial("old_stone_wall", [1 / 1.8, 1 / 1.8], { color: "#8c8680", roughness: 1 });
+  const brick = usePbrMaterial("dark_brick_wall", tileRepeat("dark_brick_wall", FACADE_W, 0.35), { color: "#6e6460" });
+  const flagstones = usePbrMaterial("old_stone_wall", tileRepeat("old_stone_wall", 1.6, 7, 0.6), { color: "#6a6560" });
+  const porchStone = usePbrMaterial("old_stone_wall", tileRepeat("old_stone_wall", 3.4, 1.3, 0.6), { color: "#6a6560" });
+  const trim = usePbrMaterial("dark_wooden_planks", [1, 1], { color: "#3a2e26", roughness: 0.9 });
+  const roofEdge = usePbrMaterial("dark_wooden_planks", [4, 0.2], { color: "#2a221d", roughness: 0.9 });
+  const hallFloor = usePbrMaterial("old_wood_floor", tileRepeat("old_wood_floor", HALL_W, HALL_D, 0.6), { color: "#7d6e60" });
+  const hallWall = usePbrMaterial("decrepit_wallpaper", tileRepeat("decrepit_wallpaper", HALL_D, HALL_H, 0.8), {
+    color: "#9a8c7c",
+  });
+  const hallBack = usePbrMaterial("decrepit_wallpaper", tileRepeat("decrepit_wallpaper", HALL_W, HALL_H, 0.8), {
+    color: "#9a8c7c",
+  });
+  const plaster = usePbrMaterial("damaged_plaster", tileRepeat("damaged_plaster", HALL_W, HALL_D), { color: "#4d4740" });
+
   const hallLightRef = useRef<PointLight>(null);
-  const lanternLightRefs = useRef<(PointLight | null)[]>([]);
-  const lanternGlassRefs = useRef<(MeshStandardMaterial | null)[]>([]);
+  const sconceLightRefs = useRef<(PointLight | null)[]>([]);
 
   const startAngle = variant === "exit" ? DOOR_OPEN_ANGLE : 0;
   const animRef = useRef<DoorAnim>({
@@ -236,7 +274,10 @@ export default function FrontDoor({
     // Reduced motion switched on mid-swing: finish it as a cut.
     if (reducedMotion) a.swingElapsedSec = a.swing.durationSec;
     a.angle = swingAngleAt(a.swing, a.swingElapsedSec);
-    if (hingeRef.current) hingeRef.current.rotation.y = a.angle;
+    // Both leaves swing inwards (-z): the left one about its left hinge, the right one about its right hinge.
+    const parts = partsRef.current;
+    if (parts.left) parts.left.rotation.set(0, a.angle, 0);
+    if (parts.right) parts.right.rotation.set(0, -a.angle, 0);
 
     const fullyOpen = a.angle >= DOOR_OPEN_ANGLE - 1e-4;
     if (fullyOpen && !a.reportedOpen) {
@@ -249,323 +290,183 @@ export default function FrontDoor({
     // Warm light from inside, growing as the door opens.
     if (hallLightRef.current) hallLightRef.current.intensity = HALL_LIGHT_INTENSITY * openFraction(a.angle);
 
-    // Lantern flicker (steady under reduced scares / reduced motion).
+    // Sconce flicker (steady under reduced scares / reduced motion).
     const steady = reducedScares || reducedMotion;
     if (!steady) a.flickerSec += dt;
     for (let i = 0; i < 2; i++) {
-      const k = steady ? 1 : lanternFlicker(a.flickerSec, i * 2.3);
-      const light = lanternLightRefs.current[i];
-      if (light) light.intensity = LANTERN_INTENSITY * k;
-      const glass = lanternGlassRefs.current[i];
-      if (glass) glass.emissiveIntensity = LANTERN_GLASS_EMISSIVE * k;
+      const k = steady ? 1 : sconceFlicker(a.flickerSec, i * 2.3);
+      const light = sconceLightRefs.current[i];
+      if (light) light.intensity = SCONCE_INTENSITY * k;
+      const bulb = parts.bulbs[i];
+      if (bulb) bulb.emissiveIntensity = BULB_EMISSIVE * k;
     }
   });
 
-  const sidePanelW = HALF_W - DOOR_W / 2;
-  const sidePanelX = DOOR_W / 2 + sidePanelW / 2;
+  const sidePanelX = OPENING_W / 2 + sidePanelW / 2;
   const wallZ = -WALL_T / 2;
 
   return (
     <group name={`front-door-${variant}`}>
-      {/* Night light: a little ambient, a cold sky / dark ground, and the moon. */}
+      {/* Night light: a little cold ambient, a dark sky / ground, and a weak moon. */}
       <ambientLight color={AMBIENT_COLOUR} intensity={AMBIENT_INTENSITY} />
       <hemisphereLight args={[SKY_COLOUR, GROUND_BOUNCE, HEMI_INTENSITY]} />
       <directionalLight color={MOON_LIGHT_COLOUR} intensity={MOON_LIGHT_INTENSITY} position={[-8, 10, 8]} />
 
-      {/* Sky: moon with a faint halo, and stars. Unfogged, so they read at any distance. */}
-      {/* Flat discs facing the camera: a sphere this far off-axis would stretch into an ellipse. */}
+      {/* Sky: a pale moon and dim stars. Unfogged, so they read at any distance. */}
       <mesh name="moon" position={[-19, 12.5, -20]}>
-        <circleGeometry args={[1.5, 24]} />
-        <meshBasicMaterial color={MOON_COLOUR} fog={false} toneMapped={false} />
-      </mesh>
-      <mesh position={[-19, 12.5, -20.1]}>
-        <circleGeometry args={[2.6, 24]} />
-        <meshBasicMaterial
-          color={MOON_HALO}
-          transparent
-          opacity={0.08}
-          depthWrite={false}
-          blending={AdditiveBlending}
-          fog={false}
-        />
+        <circleGeometry args={[1.1, 32]} />
+        <meshBasicMaterial color={MOON_COLOUR} fog={false} />
       </mesh>
       <points name="stars">
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[STAR_POSITIONS, 3]} />
         </bufferGeometry>
-        <pointsMaterial color={STAR_COLOUR} size={1.6} sizeAttenuation={false} fog={false} />
+        <pointsMaterial color={STAR_COLOUR} size={1.2} sizeAttenuation={false} fog={false} />
       </points>
 
-      {/* Ground and the path up to the porch */}
-      <mesh name="ground" rotation={[-HALF_PI, 0, 0]} position={[0, 0, 10]}>
+      {/* Ground and the flagstone path up to the porch */}
+      <mesh name="ground" rotation={[-HALF_PI, 0, 0]} position={[0, 0, 10]} receiveShadow>
         <planeGeometry args={[80, 60]} />
         <meshStandardMaterial color={GROUND_COLOUR} roughness={1} metalness={0} />
       </mesh>
-      <mesh name="path" rotation={[-HALF_PI, 0, 0]} position={[0, 0.005, 5]}>
-        <planeGeometry args={[1.3, 7]} />
-        <meshStandardMaterial color={PATH_COLOUR} roughness={1} metalness={0} />
+      <mesh name="path" rotation={[-HALF_PI, 0, 0]} position={[0, 0.006, 5]} material={flagstones} receiveShadow>
+        <planeGeometry args={[1.6, 7]} />
       </mesh>
 
-      {/* Bare trees either side, low-poly silhouettes */}
-      <DeadTree position={[-6.2, 0, -1.6]} scale={1} />
-      <DeadTree position={[6.7, 0, -2.6]} scale={1.15} mirrored />
+      {/* Bare trees either side, dark silhouettes */}
+      <DeadTree position={[-6.4, 0, -1.6]} scale={1.1} />
+      <DeadTree position={[6.9, 0, -2.6]} scale={1.25} mirrored />
 
       {/* ── Façade (front face at z = 0) ── */}
       <group name="facade">
-        {/* Plinth */}
-        <mesh position={[0, 0.175, wallZ + 0.03]}>
-          <boxGeometry args={[FACADE_W + 0.12, 0.35, WALL_T + 0.08]} />
-          <meshStandardMaterial color={PLINTH_COLOUR} roughness={0.95} metalness={0} />
+        <mesh position={[0, 0.175, wallZ + 0.04]} material={brick} receiveShadow>
+          <boxGeometry args={[FACADE_W + 0.14, 0.35, WALL_T + 0.08]} />
         </mesh>
-        {/* Wall either side of the doorway, and the lintel above it */}
-        <mesh position={[-sidePanelX, WALL_H / 2, wallZ]}>
-          <boxGeometry args={[sidePanelW, WALL_H, WALL_T]} />
-          <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
+        {/* Stone wall either side of the doorway, and above it */}
+        {[-1, 1].map((side) => (
+          <mesh key={side} position={[side * sidePanelX, WALL_H / 2, wallZ]} material={stone} receiveShadow castShadow>
+            <boxGeometry args={[sidePanelW, WALL_H, WALL_T]} />
+          </mesh>
+        ))}
+        <mesh position={[0, (OPENING_TOP + WALL_H) / 2, wallZ]} material={stoneLintel} receiveShadow>
+          <boxGeometry args={[OPENING_W, WALL_H - OPENING_TOP, WALL_T]} />
         </mesh>
-        <mesh position={[sidePanelX, WALL_H / 2, wallZ]}>
-          <boxGeometry args={[sidePanelW, WALL_H, WALL_T]} />
-          <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-        </mesh>
-        <mesh position={[0, (OPENING_TOP + WALL_H) / 2, wallZ]}>
-          <boxGeometry args={[DOOR_W, WALL_H - OPENING_TOP, WALL_T]} />
-          <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-        </mesh>
-        {/* Gable */}
-        <mesh position={[0, 0, -WALL_T]}>
+        <mesh position={[0, 0, -WALL_T]} material={stoneGable} receiveShadow>
           <extrudeGeometry args={[GABLE_SHAPE, GABLE_EXTRUDE]} />
-          <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
         </mesh>
         {/* Barge boards along the roof edges */}
-        <mesh
-          position={[-HALF_W / 2 - 0.12, (WALL_H + GABLE_APEX) / 2 + 0.1, 0.06]}
-          rotation={[0, 0, BARGE_ANGLE]}
-        >
-          <boxGeometry args={[BARGE_LENGTH, 0.24, 0.16]} />
-          <meshStandardMaterial color={ROOF_COLOUR} roughness={0.9} metalness={0} />
-        </mesh>
-        <mesh
-          position={[HALF_W / 2 + 0.12, (WALL_H + GABLE_APEX) / 2 + 0.1, 0.06]}
-          rotation={[0, 0, -BARGE_ANGLE]}
-        >
-          <boxGeometry args={[BARGE_LENGTH, 0.24, 0.16]} />
-          <meshStandardMaterial color={ROOF_COLOUR} roughness={0.9} metalness={0} />
-        </mesh>
-        {/* Corner boards */}
         {[-1, 1].map((side) => (
-          <mesh key={side} position={[side * (HALF_W - 0.09), WALL_H / 2, wallZ + 0.03]}>
-            <boxGeometry args={[0.18, WALL_H, WALL_T + 0.06]} />
-            <meshStandardMaterial color={TRIM_COLOUR} roughness={0.9} metalness={0} />
+          <mesh
+            key={side}
+            position={[side * (HALF_W / 2 + 0.12), (WALL_H + GABLE_APEX) / 2 + 0.1, 0.06]}
+            rotation={[0, 0, -side * BARGE_ANGLE]}
+            material={roofEdge}
+          >
+            <boxGeometry args={[BARGE_LENGTH, 0.26, 0.18]} />
           </mesh>
         ))}
-        {/* Clapboard lines */}
-        {BOARD_ROWS.map((y) =>
-          [-1, 1].map((side) => (
-            <mesh key={`${y}-${side}`} position={[side * sidePanelX, y, 0.01]}>
-              <boxGeometry args={[sidePanelW - 0.2, 0.035, 0.02]} />
-              <meshStandardMaterial color={BOARD_COLOUR} roughness={1} metalness={0} />
-            </mesh>
-          )),
-        )}
-
-        {/* Ground-floor windows, dark */}
-        <FacadeWindow x={-WINDOW_X} />
-        <FacadeWindow x={WINDOW_X} />
-        {/* Round attic window in the gable, faintly lit from within */}
-        <mesh position={[0, ATTIC_Y, 0.02]}>
-          <circleGeometry args={[0.26, 16]} />
-          <meshStandardMaterial
-            color={GLASS_COLOUR}
-            emissive={ATTIC_GLOW}
-            emissiveIntensity={0.35}
-            roughness={0.3}
-            metalness={0.2}
-          />
-        </mesh>
-        <mesh position={[0, ATTIC_Y, 0.04]}>
-          <torusGeometry args={[0.28, 0.045, 6, 20]} />
-          <meshStandardMaterial color={TRIM_COLOUR} roughness={0.8} metalness={0} />
-        </mesh>
+        {/* Corner quoins */}
+        {[-1, 1].map((side) => (
+          <mesh key={side} position={[side * (HALF_W - 0.11), WALL_H / 2, wallZ + 0.03]} material={brick}>
+            <boxGeometry args={[0.22, WALL_H, WALL_T + 0.06]} />
+          </mesh>
+        ))}
+        <FacadeWindow x={-WINDOW_X} trim={trim} />
+        <FacadeWindow x={WINDOW_X} trim={trim} />
       </group>
 
-      {/* ── Doorway ── */}
-      <group name="doorway">
-        {/* Casing: two jambs and a header with a little cornice */}
-        {[-1, 1].map((side) => (
-          <mesh key={side} position={[side * (DOOR_W / 2 + 0.08), (FLOOR_Y + OPENING_TOP) / 2, 0.04]}>
-            <boxGeometry args={[0.16, OPENING_TOP - FLOOR_Y, 0.1]} />
-            <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
-          </mesh>
-        ))}
-        <mesh position={[0, OPENING_TOP + 0.1, 0.05]}>
-          <boxGeometry args={[DOOR_W + 0.5, 0.2, 0.14]} />
-          <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
-        </mesh>
-        {/* Transom bar and the transom window, glowing from the hall */}
-        <mesh position={[0, DOOR_TOP + TRANSOM_BAR / 2, DOOR_Z]}>
-          <boxGeometry args={[DOOR_W, TRANSOM_BAR, 0.1]} />
-          <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
-        </mesh>
-        <mesh position={[0, (DOOR_TOP + TRANSOM_BAR + OPENING_TOP) / 2, DOOR_Z]}>
-          <planeGeometry args={[DOOR_W, OPENING_TOP - DOOR_TOP - TRANSOM_BAR]} />
-          <meshStandardMaterial
-            color={GLASS_COLOUR}
-            emissive={HALL_GLOW}
-            emissiveIntensity={0.45}
-            roughness={0.3}
-            metalness={0.2}
-          />
-        </mesh>
+      {/* ── Doorway: the castle door, its two leaves hinged at the outer edges ── */}
+      <primitive object={door} name="front-door-model" position={[DOOR_MODEL_SHIFT_X, FLOOR_Y, DOOR_Z]} />
+      {/* A deep stone lintel and step over the threshold */}
+      <mesh position={[0, OPENING_TOP + 0.1, 0.07]} material={brick} castShadow>
+        <boxGeometry args={[OPENING_W + 0.5, 0.2, 0.16]} />
+      </mesh>
 
-        {/* The door, hinged at its left edge; swings into the house (+rotation.y) */}
-        <group ref={hingeRef} name="front-door-hinge" position={[-DOOR_W / 2, FLOOR_Y, DOOR_Z]} rotation={[0, startAngle, 0]}>
-          <mesh name="front-door-leaf" position={[DOOR_W / 2, DOOR_H / 2, 0]}>
-            <boxGeometry args={[DOOR_W - 0.02, DOOR_H - 0.02, DOOR_LEAF_T]} />
-            <meshStandardMaterial color={DOOR_COLOUR} roughness={0.75} metalness={0} />
-          </mesh>
-          {/* Four raised panels */}
-          {[0.62, 1.6].map((y) =>
-            [-1, 1].map((side) => (
-              <mesh key={`${y}-${side}`} position={[DOOR_W / 2 + side * 0.24, y, DOOR_LEAF_T / 2 + 0.012]}>
-                <boxGeometry args={[0.38, y < 1 ? 0.72 : 0.78, 0.024]} />
-                <meshStandardMaterial color={DOOR_PANEL_COLOUR} roughness={0.8} metalness={0} />
-              </mesh>
-            )),
-          )}
-          {/* Knob and knocker */}
-          <mesh position={[DOOR_W - 0.12, 1.02, DOOR_LEAF_T / 2 + 0.04]}>
-            <sphereGeometry args={[0.045, 10, 8]} />
-            <meshStandardMaterial color={BRASS} roughness={0.4} metalness={0.7} />
-          </mesh>
-          <mesh position={[DOOR_W / 2, 1.12, DOOR_LEAF_T / 2 + 0.03]}>
-            <torusGeometry args={[0.08, 0.014, 6, 14]} />
-            <meshStandardMaterial color={BRASS} roughness={0.4} metalness={0.7} />
-          </mesh>
-        </group>
-
-        {/* The hall behind the door: warm, dim, seen only once the door opens */}
-        <group name="entrance-hall" position={[0, 0, -WALL_T]}>
-          <pointLight
-            ref={hallLightRef}
-            color={WARM_LIGHT}
-            intensity={HALL_LIGHT_INTENSITY * openFraction(startAngle)}
-            distance={9}
-            decay={2}
-            position={[0, 2.0, -1.2]}
-          />
-          <mesh rotation={[-HALF_PI, 0, 0]} position={[0, FLOOR_Y, -HALL_D / 2]}>
-            <planeGeometry args={[HALL_W, HALL_D]} />
-            <meshStandardMaterial color={HALL_COLOUR} emissive={HALL_GLOW} emissiveIntensity={0.12} roughness={1} metalness={0} />
-          </mesh>
-          <mesh position={[0, HALL_H / 2, -HALL_D]}>
-            <planeGeometry args={[HALL_W, HALL_H]} />
-            <meshStandardMaterial color={HALL_COLOUR} emissive={HALL_GLOW} emissiveIntensity={0.3} roughness={1} metalness={0} />
-          </mesh>
-          <mesh rotation={[0, HALF_PI, 0]} position={[-HALL_W / 2, HALL_H / 2, -HALL_D / 2]}>
-            <planeGeometry args={[HALL_D, HALL_H]} />
-            <meshStandardMaterial color={HALL_COLOUR} emissive={HALL_GLOW} emissiveIntensity={0.2} roughness={1} metalness={0} />
-          </mesh>
-          <mesh rotation={[0, -HALF_PI, 0]} position={[HALL_W / 2, HALL_H / 2, -HALL_D / 2]}>
-            <planeGeometry args={[HALL_D, HALL_H]} />
-            <meshStandardMaterial color={HALL_COLOUR} emissive={HALL_GLOW} emissiveIntensity={0.2} roughness={1} metalness={0} />
-          </mesh>
-          <mesh rotation={[HALF_PI, 0, 0]} position={[0, HALL_H, -HALL_D / 2]}>
-            <planeGeometry args={[HALL_W, HALL_D]} />
-            <meshStandardMaterial color={HALL_COLOUR} emissive={HALL_GLOW} emissiveIntensity={0.08} roughness={1} metalness={0} />
-          </mesh>
-        </group>
-
-        {/* Lanterns either side of the door */}
-        {[-1, 1].map((side, i) => (
-          <group key={side} position={[side * LANTERN_X, LANTERN_Y, 0]}>
-            {/* Wall bracket */}
-            <mesh position={[0, 0.2, 0.06]}>
-              <boxGeometry args={[0.04, 0.04, 0.12]} />
-              <meshStandardMaterial color={TRIM_COLOUR} roughness={0.6} metalness={0.4} />
-            </mesh>
-            {/* Cap, glass, base */}
-            <mesh position={[0, 0.2, 0.16]} rotation={[0, Math.PI / 4, 0]}>
-              <coneGeometry args={[0.12, 0.12, 4]} />
-              <meshStandardMaterial color={TRIM_COLOUR} roughness={0.6} metalness={0.4} />
-            </mesh>
-            <mesh position={[0, 0.04, 0.16]}>
-              <boxGeometry args={[0.13, 0.2, 0.13]} />
-              <meshStandardMaterial
-                ref={(m) => {
-                  lanternGlassRefs.current[i] = m;
-                }}
-                color={LANTERN_GLASS}
-                emissive={WARM_LIGHT}
-                emissiveIntensity={LANTERN_GLASS_EMISSIVE}
-                roughness={0.4}
-                metalness={0}
-              />
-            </mesh>
-            <mesh position={[0, -0.08, 0.16]}>
-              <boxGeometry args={[0.16, 0.04, 0.16]} />
-              <meshStandardMaterial color={TRIM_COLOUR} roughness={0.6} metalness={0.4} />
-            </mesh>
+      {/* Sconces either side of the door */}
+      {[sconceLeft, sconceRight].map((model, i) => {
+        const x = (i === 0 ? -1 : 1) * SCONCE_X;
+        return (
+          <group key={i} position={[x, SCONCE_Y, 0]}>
+            <primitive object={model} />
             <pointLight
               ref={(l) => {
-                lanternLightRefs.current[i] = l;
+                sconceLightRefs.current[i] = l;
               }}
               color={WARM_LIGHT}
-              intensity={LANTERN_INTENSITY}
-              distance={7}
+              intensity={SCONCE_INTENSITY}
+              distance={6}
               decay={2}
-              position={[0, 0.04, 0.35]}
+              position={[0, 0.2, 0.32]}
             />
           </group>
-        ))}
+        );
+      })}
+
+      {/* The hall behind the door: dim and warm, seen only once the door opens */}
+      <group name="entrance-hall" position={[0, 0, -WALL_T]}>
+        <pointLight
+          ref={hallLightRef}
+          color={WARM_LIGHT}
+          intensity={HALL_LIGHT_INTENSITY * openFraction(startAngle)}
+          distance={8}
+          decay={2}
+          position={[0.3, 2.4, -2.2]}
+        />
+        <mesh rotation={[-HALF_PI, 0, 0]} position={[0, FLOOR_Y, -HALL_D / 2]} material={hallFloor} receiveShadow>
+          <planeGeometry args={[HALL_W, HALL_D]} />
+        </mesh>
+        <mesh position={[0, HALL_H / 2, -HALL_D]} material={hallBack} receiveShadow>
+          <planeGeometry args={[HALL_W, HALL_H]} />
+        </mesh>
+        <mesh rotation={[0, HALF_PI, 0]} position={[-HALL_W / 2, HALL_H / 2, -HALL_D / 2]} material={hallWall} receiveShadow>
+          <planeGeometry args={[HALL_D, HALL_H]} />
+        </mesh>
+        <mesh rotation={[0, -HALF_PI, 0]} position={[HALL_W / 2, HALL_H / 2, -HALL_D / 2]} material={hallWall} receiveShadow>
+          <planeGeometry args={[HALL_D, HALL_H]} />
+        </mesh>
+        <mesh rotation={[HALF_PI, 0, 0]} position={[0, HALL_H, -HALL_D / 2]} material={plaster}>
+          <planeGeometry args={[HALL_W, HALL_D]} />
+        </mesh>
       </group>
 
-      {/* ── Porch: a slab at threshold height and one step down ── */}
-      <mesh name="porch" position={[0, FLOOR_Y / 2, 0.55]}>
-        <boxGeometry args={[2.6, FLOOR_Y, 1.1]} />
-        <meshStandardMaterial color={STEP_COLOUR} roughness={0.95} metalness={0} />
+      {/* ── Porch: a flagstone slab at threshold height and one step down ── */}
+      <mesh name="porch" position={[0, FLOOR_Y / 2, 0.6]} material={porchStone} receiveShadow castShadow>
+        <boxGeometry args={[3.4, FLOOR_Y, 1.2]} />
       </mesh>
-      <mesh name="porch-step" position={[0, 0.075, 1.3]}>
-        <boxGeometry args={[2.0, 0.15, 0.4]} />
-        <meshStandardMaterial color={STEP_COLOUR} roughness={0.95} metalness={0} />
+      <mesh name="porch-step" position={[0, 0.075, 1.4]} material={porchStone} receiveShadow castShadow>
+        <boxGeometry args={[2.6, 0.15, 0.4]} />
       </mesh>
     </group>
   );
 }
 
-/** A dark ground-floor window: frame, cross bars, sill and glass that catches a little moonlight. */
-function FacadeWindow({ x }: { x: number }) {
-  const frame = 0.09;
+/** A dark ground-floor window: oak frame, cross bars, sill and black glass that catches a faint reflection. */
+function FacadeWindow({ x, trim }: { x: number; trim: MeshStandardMaterial }) {
+  const frame = 0.1;
   return (
     <group position={[x, WINDOW_Y, 0]}>
-      <mesh position={[0, 0, 0.015]}>
+      <mesh position={[0, 0, 0.012]}>
         <planeGeometry args={[WINDOW_W, WINDOW_H]} />
-        <meshStandardMaterial color={GLASS_COLOUR} emissive="#141a30" emissiveIntensity={0.4} roughness={0.2} metalness={0.4} />
+        <meshStandardMaterial color="#05060a" roughness={0.12} metalness={0.9} envMapIntensity={2.5} />
       </mesh>
-      {/* Frame */}
       {[-1, 1].map((side) => (
-        <mesh key={`v${side}`} position={[side * (WINDOW_W / 2 + frame / 2), 0, 0.05]}>
+        <mesh key={`v${side}`} position={[side * (WINDOW_W / 2 + frame / 2), 0, 0.05]} material={trim} castShadow>
           <boxGeometry args={[frame, WINDOW_H + frame * 2, 0.1]} />
-          <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
         </mesh>
       ))}
       {[-1, 1].map((side) => (
-        <mesh key={`h${side}`} position={[0, side * (WINDOW_H / 2 + frame / 2), 0.05]}>
+        <mesh key={`h${side}`} position={[0, side * (WINDOW_H / 2 + frame / 2), 0.05]} material={trim} castShadow>
           <boxGeometry args={[WINDOW_W, frame, 0.1]} />
-          <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
         </mesh>
       ))}
-      {/* Cross bars */}
-      <mesh position={[0, 0, 0.04]}>
-        <boxGeometry args={[0.045, WINDOW_H, 0.04]} />
-        <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
+      <mesh position={[0, 0, 0.035]} material={trim}>
+        <boxGeometry args={[0.05, WINDOW_H, 0.04]} />
       </mesh>
-      <mesh position={[0, 0.1, 0.04]}>
-        <boxGeometry args={[WINDOW_W, 0.045, 0.04]} />
-        <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
+      <mesh position={[0, 0.12, 0.035]} material={trim}>
+        <boxGeometry args={[WINDOW_W, 0.05, 0.04]} />
       </mesh>
-      {/* Sill */}
-      <mesh position={[0, -WINDOW_H / 2 - frame - 0.03, 0.09]}>
-        <boxGeometry args={[WINDOW_W + 0.3, 0.06, 0.18]} />
-        <meshStandardMaterial color={TRIM_COLOUR} roughness={0.85} metalness={0} />
+      <mesh position={[0, -WINDOW_H / 2 - frame - 0.03, 0.09]} material={trim} castShadow>
+        <boxGeometry args={[WINDOW_W + 0.3, 0.07, 0.2]} />
       </mesh>
     </group>
   );
@@ -585,7 +486,7 @@ function DeadTree({
   return (
     <group position={position} scale={[scale * m, scale, scale]}>
       <mesh position={[0, 2.1, 0]} rotation={[0, 0, 0.06]}>
-        <cylinderGeometry args={[0.09, 0.2, 4.2, 6]} />
+        <cylinderGeometry args={[0.09, 0.2, 4.2, 7]} />
         <meshStandardMaterial color={TREE_COLOUR} roughness={1} metalness={0} />
       </mesh>
       <mesh position={[0.45, 3.2, 0]} rotation={[0, 0, -0.9]}>

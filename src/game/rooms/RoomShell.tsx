@@ -43,6 +43,8 @@ export interface RoomShellProps {
   children?: ReactNode;
   /** Plays costume.ambientDrone while the room is mounted (task 11.3). Default: silent. */
   sound?: GameSound;
+  /** Called with the wall-place index when the player activates a wall clause. */
+  onReadWall?: (index: number) => void;
 }
 
 /** Entrance doorway opening, in metres. */
@@ -77,6 +79,7 @@ export default function RoomShell({
   showParchment,
   children,
   sound = SILENT_SOUND,
+  onReadWall,
 }: RoomShellProps) {
   // The costume's drone, from mount to unmount (the cleanup is the loop's stop function).
   const drone = costume.ambientDrone;
@@ -203,6 +206,7 @@ export default function RoomShell({
           note={note}
           position={[...place.position]}
           rotation={[...place.rotation]}
+          onActivate={onReadWall ? () => onReadWall(i) : undefined}
         />
       ))}
 

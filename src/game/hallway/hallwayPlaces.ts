@@ -19,6 +19,7 @@
 // so every door has free wall on both sides, and the first wall place (the
 // most readable one, nearest the camera) sits opposite the first door.
 
+import type { RoomMonsterType } from "@/lib/types";
 import type { BossChoice, RoomStatus } from "@/game/state/playthrough";
 import type { Vec3 } from "@/game/rooms/costume";
 
@@ -43,14 +44,51 @@ export const DOOR_LEAF_HEIGHT = 2.2;
 export const DOOR_FRAME_THICKNESS = 0.1;
 /** Full width of a door including its frame. */
 export const DOOR_OUTER_WIDTH = DOOR_LEAF_WIDTH + DOOR_FRAME_THICKNESS * 2;
-/** Name plaque above each door. */
-export const DOOR_PLAQUE_WIDTH = 0.9;
-export const DOOR_PLAQUE_HEIGHT = 0.28;
-export const DOOR_PLAQUE_Y = DOOR_LEAF_HEIGHT + DOOR_FRAME_THICKNESS + 0.22;
+/** Engraved brass nameplate above each door. */
+export const DOOR_PLAQUE_WIDTH = 0.74;
+export const DOOR_PLAQUE_HEIGHT = 0.17;
+/** Centre height of the nameplate: on the wall just above the door's cornice (top at 2.46 m). */
+export const DOOR_PLAQUE_Y = DOOR_LEAF_HEIGHT + 0.36;
+
+/**
+ * Nameplate colours. The darker brass stop keeps the engraved ink at 4.5:1 or
+ * more, raw and after ACES (tests/unit/game/toneMapping.test.ts).
+ */
+export const NAMEPLATE_BRASS_LIGHT = "#B89B63";
+export const NAMEPLATE_BRASS_DARK = "#A3874F";
+export const NAMEPLATE_INK = "#1C1309";
+
+/**
+ * The words engraved on each door's brass nameplate. Always the monster's
+ * name, so the plate is a text cue as well as the mist colour (Requirement 20.6).
+ */
+export const DOOR_NAMEPLATES: Readonly<Record<RoomMonsterType, string>> = {
+  Vampire: "VAMPIRE WING",
+  Zombie: "ZOMBIE CELLAR",
+  Phantom: "PHANTOM GALLERY",
+  Mummy: "MUMMY CRYPT",
+  Werewolf: "WEREWOLF ARCHIVE",
+};
+
+/** The grandfather clock against the end wall, right of the end notice (the model is 0.63 m wide, 0.43 m deep). */
+export const HALLWAY_CLOCK_POSITION: Vec3 = [1.08, 0, -6.79];
+
+/** A wall sconce: on a side wall, high above a notice, so it never covers a door or text. */
+export interface HallwaySconce {
+  side: "left" | "right";
+  /** Mounting point on the wall surface (bottom of the back plate). */
+  position: Vec3;
+  /** Yaw that turns the model's +z out of its wall into the corridor. */
+  yaw: number;
+}
+
+/** Sconce mounting height: the back plate spans about 2.35–2.67 m, above every notice (top 2.25 m) and below the cornice. */
+export const SCONCE_Y = 2.35;
 
 /** Wall clause sizes, in metres. */
 const SIDE_PLACE_WIDTH = 1.6;
-const END_PLACE_WIDTH = 3.0;
+const END_PLACE_WIDTH = 2.0;
+const END_PLACE_X = -0.78;
 const PLACE_HEIGHT = 1.3;
 const PLACE_Y = 1.6;
 /** Distance of a wall plane (door or text) in front of its wall, so it never z-fights the wall. */
@@ -107,8 +145,9 @@ const WALL_PLACES: readonly HallwayWallPlace[] = [
   { ...sideSpot("right", PLACE_Y, -0.2), width: SIDE_PLACE_WIDTH, height: PLACE_HEIGHT },
   { ...sideSpot("left", PLACE_Y, -2.0), width: SIDE_PLACE_WIDTH, height: PLACE_HEIGHT },
   {
+    // Left of centre: the grandfather clock stands to its right (HALLWAY_CLOCK_POSITION).
     side: "end",
-    position: [0, PLACE_Y + 0.1, HALLWAY_LAYOUT.farZ + HALLWAY_WALL_INSET],
+    position: [END_PLACE_X, PLACE_Y + 0.1, HALLWAY_LAYOUT.farZ + HALLWAY_WALL_INSET],
     rotation: [0, 0, 0],
     width: END_PLACE_WIDTH,
     height: PLACE_HEIGHT + 0.3,
@@ -119,6 +158,27 @@ const WALL_PLACES: readonly HallwayWallPlace[] = [
 
 /** Number of wall places in the hallway. */
 export const HALLWAY_WALL_PLACE_COUNT = WALL_PLACES.length;
+
+/**
+ * Three sconces: one by the spawn, then one above each of two notices further
+ * down, alternating walls. The far end stays dark around the clock.
+ */
+const SCONCES: readonly HallwaySconce[] = (
+  [
+    ["right", 1.7],
+    ["left", -2.0],
+    ["right", -3.6],
+  ] as const
+).map(([side, z]) => {
+  const spot = sideSpot(side, SCONCE_Y, z);
+  const x = (side === "left" ? -1 : 1) * HALLWAY_LAYOUT.halfWidth;
+  return { side, position: [x, SCONCE_Y, z] as Vec3, yaw: spot.rotation[1] };
+});
+
+/** The corridor's wall sconces. */
+export function hallwaySconces(): HallwaySconce[] {
+  return [...SCONCES];
+}
 
 /** The door slot for each of `roomCount` rooms, in level.rooms order (at most HALLWAY_DOOR_SLOT_COUNT). */
 export function hallwayDoorSlots(roomCount: number): HallwayDoorSlot[] {

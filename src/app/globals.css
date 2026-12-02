@@ -373,3 +373,55 @@ html[data-reading="true"] .cc-document .cc-hl--Curse {
 html[data-reading="true"] .cc-document .cc-hl--Killer {
   border-bottom: 4px double var(--monster);
 }
+
+/* ------------------------------------------------------------------
+   Full-screen game (fine-print-manor Requirement 31.1, 31.2). GameRoot sets
+   data-game-fullscreen="true" on <html> while the 3D house runs: the page
+   behind it must not scroll, and the site header steps aside so the comfort
+   controls appear only once, in the game's top bar.
+   ------------------------------------------------------------------ */
+html[data-game-fullscreen="true"] {
+  overflow: hidden;
+}
+html[data-game-fullscreen="true"] .cc-site-header {
+  display: none;
+}
+
+/* ------------------------------------------------------------------
+   The game's top band (src/game/hud/Hud.tsx, .cc-hud-topbar): the
+   Comfort_Controls the app hands in are shown there as quiet text
+   controls, like the game's own (no boxes; underlined when pressed).
+   Their labels, roles and focus outline are unchanged.
+   ------------------------------------------------------------------ */
+.cc-hud-topbar [role="group"][aria-label="Comfort controls"] {
+  gap: 0.75rem 1rem;
+}
+.cc-hud-topbar [aria-label="Comfort controls"] button,
+.cc-hud-topbar [aria-label="Comfort controls"] label,
+.cc-hud-topbar [aria-label="Comfort controls"] .cc-display {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: #b9b0c4;
+}
+.cc-hud-topbar [aria-label="Comfort controls"] button {
+  min-height: 2rem;
+  padding: 0.25rem 0.375rem;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+.cc-hud-topbar [aria-label="Comfort controls"] button:hover {
+  color: #ece6d9;
+}
+.cc-hud-topbar [aria-label="Comfort controls"] button[aria-pressed="true"] {
+  color: #ece6d9;
+  border-bottom-color: #ece6d9;
+  background: transparent;
+}
+.cc-hud-topbar [aria-label="Comfort controls"] input[type="range"] {
+  width: 5.5rem;
+  accent-color: #b9b0c4;
+}

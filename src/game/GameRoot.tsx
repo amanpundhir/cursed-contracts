@@ -16,6 +16,17 @@
 // - Lazy-loads the 3D Scene, and falls back to the Text_Only_House (HUD only)
 //   when WebGL is missing, when the Scene chunk fails to load, or when the
 //   WebGL context is lost mid-run (Requirements 25.1, 25.2, 25.4).
+// - Full screen (Requirement 31.1, 31.2): while the 3D house runs, the game
+//   root is a fixed layer over the whole viewport (100vw × 100dvh) with the
+//   HUD overlaid on the canvas. It sets data-game-fullscreen="true" on <html>
+//   while shown, which hides the site header (globals.css), so the
+//   Comfort_Controls the app hands in (`comfortControls`) appear only once, in
+//   the game's top bar. The Text_Only_House stays a normal scrollable page
+//   under the site header.
+// - First person (Requirement 31): holds what the HUD shows about it, all
+//   reported by the Scene: the aim prompt, whether the pointer is locked, and
+//   whether the player has engaged yet. A wall clause activated in 3D opens
+//   "Read the walls" at that clause (and frees the cursor to read it).
 //
 // This file must not import Three.js: GameClient loads it with
 // next/dynamic({ ssr: false }), and Scene.tsx (the only Three.js entry point)
@@ -70,6 +81,8 @@ import type { GameSound } from "@/game/sound/GameSound";
 import { SoundHost } from "@/game/sound/soundHost";
 import { useReducedMotion } from "@/game/useReducedMotion";
 import { hasWebGL } from "@/game/webgl/probe";
+import { releasePointerLock } from "@/game/camera/pointerLock";
+import type { WallFocusRequest } from "@/game/hud/ReadTheWalls";
 
 // The only path to Three.js. Loaded on first render of a Scene, in its own chunk.
 const Scene = lazy(() => import("./Scene"));
@@ -79,6 +92,12 @@ export interface GameRootProps {
   level: LevelDescription;
   /** Called once when the run ends, after markGamePlayed(). The app navigates. */
   onFinished: () => void;
+  /**
+   * The app's Comfort_Controls, shown in the full-screen top bar (the site
+   * header that normally holds them is hidden then). A slot, so src/game/
+   * never imports src/app/.
+   */
+  comfortControls?: ReactNode;
 }
 
 /**
@@ -86,7 +105,7 @@ export interface GameRootProps {
  * of Level) gives the inner GameRun a new key, so its reducer, guards, timers
  * and fallback state all start fresh on the next visit.
  */
-export default function GameRoot({ level, onFinished }: GameRootProps) {
+export default function GameRoot({ level, onFinished, comfortControls }: GameRootProps) {
   const [run, setRun] = useState({ level, visit: 0 });
 
   // A different Level (a new contract was picked while /game was hidden)
@@ -107,7 +126,15 @@ export default function GameRoot({ level, onFinished }: GameRootProps) {
 
   const sound = useGameSound();
 
-  return <GameRun key={run.visit} level={level} onFinished={onFinished} sound={sound} />;
+  return (
+    <GameRun
+      key={run.visit}
+      level={level}
+      onFinished={onFinished}
+      sound={sound}
+      comfortControls={comfortControls}
+    />
+  );
 }
 
 // ── Sound (Requirements 23.3–23.5, 24.1) ───────────────────────────
@@ -291,7 +318,7 @@ interface GameRunProps extends GameRootProps {
   sound: GameSound;
 }
 
-function GameRun({ level, onFinished, sound }: GameRunProps) {
+function GameRun({ level, onFinished, sound, comfortControls }: GameRunProps) {
   const [state, dispatch] = useReducer(playthroughReducer, level, initialState);
   const session = useSessionState();
   const prefs = session?.preferences ?? null;
@@ -567,6 +594,37 @@ function GameRun({ level, onFinished, sound }: GameRunProps) {
   const handleFirstFrame = useCallback((key: string) => setReadyFrameKey(key), []);
   const sceneReady = textOnly || (showScene && readyFrameKey === frameKey);
 
+  // ── Full screen (Requirement 31.1, 31.2) ──
+  const immersive = !textOnly && showScene;
+  useLayoutEffect(() => {
+    if (!immersive) return;
+    const html = document.documentElement;
+    html.dataset.gameFullscreen = "true";
+    return () => {
+      delete html.dataset.gameFullscreen;
+    };
+  }, [immersive]);
+
+  // ── First person (Requirement 31) ──
+  // The Scene reports these on change only; they never touch the reducer.
+  const [aimPrompt, setAimPrompt] = useState<string | null>(null);
+  const [pointerLocked, setPointerLocked] = useState(false);
+  const [engaged, setEngaged] = useState(false);
+  const handleEngage = useCallback(() => setEngaged(true), []);
+
+  // A wall clause activated in 3D opens "Read the walls" at it. The request
+  // belongs to one place: a new beat or room drops it (React's "adjust state
+  // while rendering" pattern), so revisiting the hallway never reopens it.
+  const [wallFocus, setWallFocus] = useState<(WallFocusRequest & { key: string }) | null>(null);
+  if (wallFocus !== null && wallFocus.key !== frameKey) setWallFocus(null);
+  const handleReadWall = useCallback((index: number) => {
+    // Free the cursor, so the player can read and scroll the list.
+    releasePointerLock();
+    const key = sceneFrameKey(latestRef.current.state);
+    setWallFocus((prev) => ({ key, index, nonce: (prev?.nonce ?? 0) + 1 }));
+  }, []);
+  const hudWallFocus = wallFocus !== null && wallFocus.key === frameKey ? wallFocus : null;
+
   return (
     <div
       ref={containerRef}
@@ -574,32 +632,37 @@ function GameRun({ level, onFinished, sound }: GameRunProps) {
       data-scene-ready={sceneReady ? "true" : "false"}
       data-text-only={textOnly ? "true" : "false"}
       data-camera-gliding={cameraGliding ? "true" : "false"}
-      className="flex w-full flex-col gap-4"
+      data-pointer-locked={pointerLocked ? "true" : "false"}
+      className={
+        immersive
+          ? "fixed inset-0 z-40 h-dvh w-screen overflow-hidden"
+          : "flex w-full flex-col gap-4"
+      }
+      style={immersive ? { backgroundColor: DARK_THEME.page } : undefined}
     >
-      {!textOnly && (
-        <div
-          className="relative h-[60vh] min-h-72 w-full overflow-hidden rounded-md border border-white/10"
-          style={{ backgroundColor: DARK_THEME.page }}
-        >
-          {showScene && (
-            <SceneBoundary onError={handleSceneError}>
-              <Suspense fallback={null}>
-                <Scene
-                  state={state}
-                  level={level}
-                  prefs={prefs}
-                  dispatch={act}
-                  encounter={encounterView}
-                  running={running}
-                  quality={quality}
-                  onFirstFrame={handleFirstFrame}
-                  onContextLost={handleContextLost}
-                  onGlideChange={handleGlideChange}
-                  sound={sound}
-                />
-              </Suspense>
-            </SceneBoundary>
-          )}
+      {immersive && (
+        <div className="absolute inset-0 select-none">
+          <SceneBoundary onError={handleSceneError}>
+            <Suspense fallback={null}>
+              <Scene
+                state={state}
+                level={level}
+                prefs={prefs}
+                dispatch={act}
+                encounter={encounterView}
+                running={running}
+                quality={quality}
+                onFirstFrame={handleFirstFrame}
+                onContextLost={handleContextLost}
+                onGlideChange={handleGlideChange}
+                sound={sound}
+                onAimChange={setAimPrompt}
+                onLockChange={setPointerLocked}
+                onEngage={handleEngage}
+                onReadWall={handleReadWall}
+              />
+            </Suspense>
+          </SceneBoundary>
         </div>
       )}
       <Hud
@@ -610,6 +673,12 @@ function GameRun({ level, onFinished, sound }: GameRunProps) {
         textOnly={textOnly}
         quality={quality}
         onQualityChange={setQuality}
+        immersive={immersive}
+        comfortControls={immersive ? comfortControls : undefined}
+        aimPrompt={immersive ? aimPrompt : null}
+        pointerLocked={immersive && pointerLocked}
+        engaged={engaged}
+        wallFocus={hudWallFocus}
       />
     </div>
   );

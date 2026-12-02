@@ -494,3 +494,19 @@ Each decision below states the choice this spec makes and the main alternative.
 10. THE existing end-to-end tests in `tests/e2e/flow-sample.test.ts`, `tests/e2e/flow-upload.test.ts` and `tests/e2e/madame.test.ts` SHALL reach the Reckoning_Page through the new Game controls (for example "Skip intro" then "Leave house early" then "Skip to The Reckoning") instead of the removed "Proceed to The Reckoning" button.
 11. THE end-to-end tests for this spec SHALL use only Sample contracts and SHALL make 0 requests to each API route, and each new test file's header comment SHALL state its request share as 0 (the e2e request budget in `structure.md`).
 12. WHEN `npx playwright test` runs, THE end-to-end suite SHALL pass with no failing test.
+
+### Requirement 31: First-person upgrade (Pass 1)
+
+This requirement was added after the first release and supersedes Requirement 9.1, 9.2, 9.4 and 9.5 and the "no free WASD walking" line in the Introduction where they conflict. Requirements 9.3 and 9.6 (glides of at most 3 s, room changes ignored mid-glide) still hold for the glide into each space.
+
+**User Story:** As a player, I want to walk through Fine Print Manor in first person on a full screen, so that the house feels like a real place to explore.
+
+#### Acceptance Criteria
+1. WHILE the 3D Scene runs, THE Game_Page SHALL show the game as a full-viewport layer (100vw × 100dvh) that covers the site header, with the HUD drawn over the canvas. THE Text_Only_House SHALL stay a normal, scrollable page with TEXT_ONLY_NOTICE.
+2. THE Comfort_Controls SHALL appear exactly once on screen while the game runs, inside the game's top bar.
+3. WHEN the Playthrough enters a new Beat or Room, THE Guided_Camera SHALL glide to that space's spawn viewpoint (or cut under Reduced_Motion) and then hand control to the player.
+4. AFTER the glide, THE player SHALL be able to walk with W, A, S, D or the arrow keys at about 3.2 m/s, clamped to one axis-aligned walkable box per space (Hallway, Room, Bedroom). THE Game SHALL not walk during a glide, the Arrival or the Exit, or while focus is in the "Read the walls" drawer, the rewrite menu or a form field.
+5. WHEN the player clicks empty scene, THE Game SHALL request Pointer Lock for 360° look with pitch clamped; Esc SHALL release it. WHEN Pointer Lock is refused, THE Game SHALL keep hover look and add drag look.
+6. WHILE the crosshair or pointer rests on an interactive object within reach, THE HUD SHALL show a prompt naming the action, and E (or a click while locked) SHALL send the same Game_Action as the matching HUD button. Aiming at a wall clause and pressing E SHALL open "Read the walls" at that clause.
+7. WHILE Pointer Lock is active, THE Flashlight SHALL point along the view direction; otherwise it SHALL follow the pointer (Requirement 10.2).
+8. Every HUD button SHALL keep its accessible name, so keyboard-only play (Requirement 20) and the existing end-to-end selectors keep working. Walking SHALL add no scripted time (Requirement 18).
