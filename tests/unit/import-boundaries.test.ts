@@ -18,7 +18,8 @@
 // fail when broken) through the same functions.
 //
 // Requirements: 1.3, 11.6, 13.3, 23.1, 29.5, 29.6, 30.8, 30.9, 33.3
-// fine-print-manor Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 29.3
+// fine-print-manor Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 29.3, 29.4
+// (task 16 added the sound, pure-helper, next/* and asset rules).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,6 +33,11 @@ type ImportKind = "static" | "side-effect" | "dynamic" | "require" | "url";
 interface RawImport {
   kind: ImportKind;
   spec: string;
+  /**
+   * True for `import type … from` and `export type … from` (erased at
+   * runtime). Inline `import { type X }` counts as a runtime import.
+   */
+  typeOnly: boolean;
 }
 
 const IMPORT_PATTERNS: [ImportKind, RegExp][] = [
@@ -55,7 +61,10 @@ function scanImports(source: string): RawImport[] {
   const code = stripComments(source);
   const found: RawImport[] = [];
   for (const [kind, re] of IMPORT_PATTERNS) {
-    for (const m of code.matchAll(re)) found.push({ kind, spec: m[2] });
+    for (const m of code.matchAll(re)) {
+      const typeOnly = kind === "static" && /^(?:import|export)\s+type\s+(?!from\b)/.test(m[0]);
+      found.push({ kind, spec: m[2], typeOnly });
+    }
   }
   return found;
 }
@@ -253,7 +262,11 @@ const THREE_PACKAGES = [
   "@react-three/fiber",
   "@react-three/drei",
   "@react-three/postprocessing",
+  // Any other package in the @react-three scope.
+  "@react-three",
   "postprocessing",
+  // drei's helper library, should it ever be imported directly.
+  "three-stdlib",
 ];
 const threePkg = (t: Target) => THREE_PACKAGES.some((name) => isPackage(t, name));
 
@@ -296,21 +309,6 @@ function threeOutsideGameViolations(project: Project): string[] {
   );
 }
 
-/** Guardrail: HUD, state and logic code never reach a Three.js package. */
-function lightGameViolations(project: Project): string[] {
-  const out = new Set<string>();
-  for (const start of filesIn(project, ...LIGHT_GAME_AREAS)) {
-    for (const key of reachableIn(project, start.key)) {
-      for (const imp of project.byKey.get(key)?.imports ?? []) {
-        if (threePkg(imp.target)) {
-          out.add(`${key === start.key ? start.key : `${start.key} reaches ${key}`} -> ${imp.spec}`);
-        }
-      }
-    }
-  }
-  return [...out];
-}
-
 /**
  * Rule 3.3: GameClient.tsx reaches src/game/ only through dynamic import()
  * (no static import, `import type`, re-export, side-effect import or
@@ -328,6 +326,109 @@ function gameClientViolations(project: Project): string[] {
   const others = filesIn(project, "app").filter((f) => f.key !== GAME_CLIENT);
   out.push(...offenders(others, (t) => isUnder(t, "game")));
   return out;
+}
+
+/** Every Three.js import reached from each file under `areas`, any import kind. */
+function threeReachedFrom(project: Project, areas: string[]): string[] {
+  const out = new Set<string>();
+  for (const start of filesIn(project, ...areas)) {
+    for (const key of reachableIn(project, start.key)) {
+      for (const imp of project.byKey.get(key)?.imports ?? []) {
+        if (threePkg(imp.target)) {
+          out.add(`${key === start.key ? start.key : `${start.key} reaches ${key}`} -> ${imp.spec}`);
+        }
+      }
+    }
+  }
+  return [...out];
+}
+
+/** Guardrail: HUD, state and logic code never reach a Three.js package. */
+function lightGameViolations(project: Project): string[] {
+  return threeReachedFrom(project, LIGHT_GAME_AREAS);
+}
+
+const SOUND_AREA = "game/sound";
+const GAME_SOUND = "game/sound/GameSound.ts";
+
+/**
+ * Sound is pure Web Audio: nothing under src/game/sound/ reaches a Three.js
+ * package. GameSound.ts (the interface the HUD-side callers and the scene
+ * see) has only `import type` / `export type` imports, all from src/game/sound/.
+ */
+function soundViolations(project: Project): string[] {
+  const out = threeReachedFrom(project, [SOUND_AREA]);
+  const gameSound = project.byKey.get(GAME_SOUND);
+  if (gameSound === undefined) return [...out, `${GAME_SOUND} is missing`];
+  for (const imp of gameSound.imports) {
+    if (!imp.typeOnly) out.push(`${GAME_SOUND} -> ${imp.spec} (${imp.kind}, must be import type)`);
+    if (!isUnder(imp.target, SOUND_AREA)) out.push(`${GAME_SOUND} -> ${imp.spec} (outside src/game/sound/)`);
+  }
+  return out;
+}
+
+/**
+ * Pure-data helpers under src/game/: no React, three or @react-three import,
+ * not even `import type`. Through other modules they never reach a Three.js
+ * package, a runtime React import or a .tsx file. (A reached file may have
+ * `import type` from react: rooms/costume.ts names FC for costume components.)
+ */
+const PURE_HELPERS = [
+  "game/camera/viewpoints.ts",
+  "game/camera/mouseLook.ts",
+  "game/effects/quality.ts",
+  "game/effects/atmosphere.ts",
+  "game/effects/flashlightAim.ts",
+  "game/effects/triangleCount.ts",
+  "game/hallway/hallwayPlaces.ts",
+  "game/hallway/exitGhosts.ts",
+  "game/rooms/wallPlaces.ts",
+  "game/rooms/werewolfWords.ts",
+  "game/sunrise/sunriseLight.ts",
+  "game/sunrise/bedroomLayout.ts",
+  "game/ghost/shape.ts",
+];
+const reactPkg = (t: Target) => isPackage(t, "react") || isPackage(t, "react-dom");
+
+function pureHelperViolations(project: Project, helpers: string[] = PURE_HELPERS): string[] {
+  const out = new Set<string>();
+  for (const key of helpers) {
+    const file = project.byKey.get(key);
+    if (file === undefined) {
+      out.add(`${key} is missing`);
+      continue;
+    }
+    for (const imp of file.imports) {
+      if (reactPkg(imp.target) || threePkg(imp.target)) out.add(`${key} -> ${imp.spec}`);
+    }
+    for (const reached of reachableIn(project, key)) {
+      if (reached === key) continue;
+      const via = `${key} reaches ${reached}`;
+      if (reached.endsWith(".tsx")) out.add(`${via} (.tsx)`);
+      for (const imp of project.byKey.get(reached)?.imports ?? []) {
+        if (threePkg(imp.target) || (reactPkg(imp.target) && !imp.typeOnly)) out.add(`${via} -> ${imp.spec}`);
+      }
+    }
+  }
+  return [...out];
+}
+
+/**
+ * Navigation stays in GameClient (through onFinished): no file under
+ * src/game/ imports next or next/*, except `import type`.
+ */
+function gameNextViolations(project: Project): string[] {
+  return filesIn(project, "game").flatMap((f) =>
+    f.imports.filter((i) => isPackage(i.target, "next") && !i.typeOnly).map((i) => `${f.key} -> ${i.spec}`),
+  );
+}
+
+/** Sound is procedural and fonts come from the page, so src/game/ imports no audio or font file. */
+const ASSET_FILE = /\.(mp3|wav|ogg|woff2?|ttf|otf)$/i;
+function gameAssetViolations(project: Project): string[] {
+  return filesIn(project, "game").flatMap((f) =>
+    f.imports.filter((i) => ASSET_FILE.test(i.spec.replace(/\?.*$/, ""))).map((i) => `${f.key} -> ${i.spec} (${i.kind})`),
+  );
 }
 
 // ── Tests ────────────────────────────────────────────────────────────
@@ -381,6 +482,23 @@ describe("the scanner", () => {
     expect(isUseClient(source)).toBe(true);
     expect(isUseClient(`// header\n'use client';\nexport {}`)).toBe(true);
     expect(isUseClient(`import x from "y";\n"use client";`)).toBe(false);
+  });
+
+  it("marks `import type` and `export type` as type-only, and nothing else", () => {
+    const source = [
+      `import type { A } from "a";`,
+      `import type {`,
+      `  B,`,
+      `} from "b";`,
+      `export type { C } from "c";`,
+      `import { type D } from "d";`,
+      `import E from "e";`,
+      `import type from "f";`,
+      `import "g";`,
+      `const h = import("h");`,
+    ].join("\n");
+    const typeOnly = scanImports(source).filter((i) => i.typeOnly).map((i) => i.spec).sort();
+    expect(typeOnly).toEqual(["a", "b", "c"]);
   });
 
   it("resolves alias and relative spellings of src/analysis/", () => {
@@ -564,8 +682,43 @@ describe("game: src/game/ and its client-only loading (fine-print-manor Req 2.5,
     expect(threeOutsideGameViolations(PROJECT)).toEqual([]);
   });
 
+  it("scans every file in src/game/hud, src/game/state, src/game/logic and src/game/sound, and none is empty", () => {
+    const onDisk = (area: string): string[] => {
+      const walk = (dir: string): string[] =>
+        readdirSync(dir).flatMap((name) => {
+          const full = join(dir, name);
+          return statSync(full).isDirectory() ? walk(full) : [toPosix(relative(SRC, full))];
+        });
+      return walk(join(SRC, area));
+    };
+    for (const area of [...LIGHT_GAME_AREAS, SOUND_AREA]) {
+      const files = onDisk(area);
+      expect(files.length, `${area} has no files`).toBeGreaterThan(0);
+      for (const key of files) expect(BY_KEY.has(key), `${key} is not scanned`).toBe(true);
+    }
+  });
+
   it("keeps src/game/hud, src/game/state and src/game/logic free of Three.js, directly and transitively", () => {
     expect(lightGameViolations(PROJECT)).toEqual([]);
+  });
+
+  it("keeps src/game/sound/ pure Web Audio, and GameSound.ts type-only", () => {
+    expect(soundViolations(PROJECT)).toEqual([]);
+    // Not vacuous: GameSound.ts has its type import, and HUD-side GameRoot uses it.
+    expect(BY_KEY.get(GAME_SOUND)?.imports.length).toBeGreaterThan(0);
+    expect(IMPORTERS.get(GAME_SOUND)).toContain("game/GameRoot.tsx");
+  });
+
+  it("keeps the pure-data helpers free of React and Three.js", () => {
+    expect(pureHelperViolations(PROJECT)).toEqual([]);
+  });
+
+  it("never imports next or next/* (navigation stays in GameClient)", () => {
+    expect(gameNextViolations(PROJECT)).toEqual([]);
+  });
+
+  it("imports no audio or font file (sound is procedural, fonts come from the page)", () => {
+    expect(gameAssetViolations(PROJECT)).toEqual([]);
   });
 
   it("is reached from src/app/ only by GameClient.tsx, and only through dynamic import() (3.3)", () => {
@@ -582,8 +735,20 @@ describe("game rules fail when broken (fine-print-manor Req 3.4)", () => {
     "game/GameRoot.tsx": [
       `import type { T } from "@/lib/types";`,
       `import Hud from "./hud/Hud";`,
+      `import type { GameSound } from "@/game/sound/GameSound";`,
+      `import { SoundHost } from "./sound/soundHost";`,
       `const Scene = lazy(() => import("./Scene"));`,
     ].join("\n"),
+    "game/sound/GameSound.ts": [
+      `import type { LoopId } from "./SoundEngine";`,
+      `export type { LoopId } from "@/game/sound/SoundEngine";`,
+      `export const SILENT_SOUND = {};`,
+    ].join("\n"),
+    "game/sound/SoundEngine.ts": `import type { DroneId } from "@/game/rooms/costume";\nexport type LoopId = string;`,
+    "game/sound/soundHost.ts": `import type { GameSound } from "./GameSound";\nimport { LoopId } from "./SoundEngine";`,
+    "game/rooms/costume.ts": `import type { FC } from "react";\nexport type DroneId = string;`,
+    "game/rooms/VampireRoom.tsx": `import { useFrame } from "@react-three/fiber";\nexport const vampireCostume = {};`,
+    "game/camera/viewpoints.ts": `import type { DroneId } from "@/game/rooms/costume";\nimport { f } from "../logic/f";`,
     "game/Scene.tsx": [
       `import { Canvas } from "@react-three/fiber";`,
       `import * as THREE from "three";`,
@@ -615,11 +780,18 @@ describe("game rules fail when broken (fine-print-manor Req 3.4)", () => {
   }
 
   type Rule = (project: Project) => string[];
+  /** The pure-helper rule on the synthetic tree's one helper. */
+  const syntheticPure: Rule = (project) => pureHelperViolations(project, ["game/camera/viewpoints.ts"]);
+  const VIEWPOINTS = "game/camera/viewpoints.ts";
   const RULES: Record<string, Rule> = {
     gameDependencyViolations,
     threeOutsideGameViolations,
     lightGameViolations,
     gameClientViolations,
+    soundViolations,
+    pureHelperViolations: syntheticPure,
+    gameNextViolations,
+    gameAssetViolations,
   };
 
   it("the clean synthetic tree passes every rule", () => {
@@ -655,10 +827,41 @@ describe("game rules fail when broken (fine-print-manor Req 3.4)", () => {
     { name: "GameClient has no dynamic import of src/game/", rule: gameClientViolations, files: { [GAME_CLIENT]: `"use client";\nexport default function GameClient() { return null; }` } },
     { name: "another src/app/ file imports src/game/, even dynamically", rule: gameClientViolations, files: { "app/game/page.tsx": DYNAMIC } },
     { name: "GameClient.tsx is missing", rule: gameClientViolations, files: { [GAME_CLIENT]: null } },
+    // Three.js package spellings (2.5)
+    { name: "src/lib/ imports three-stdlib", rule: threeOutsideGameViolations, files: { "lib/theme.ts": `import { OrbitControls } from "three-stdlib";\nexport const x = 1;` } },
+    { name: "src/app/ imports another @react-three package", rule: threeOutsideGameViolations, files: { "app/game/page.tsx": `import { XR } from "@react-three/xr";` } },
+    // Sound: pure Web Audio, GameSound.ts type-only
+    { name: "sound imports three", rule: soundViolations, files: { "game/sound/SoundEngine.ts": `import { PositionalAudio } from "three";\nexport type LoopId = string;` } },
+    { name: "sound reaches @react-three through a room costume", rule: soundViolations, files: { "game/sound/SoundEngine.ts": `import { vampireCostume } from "../rooms/VampireRoom";` } },
+    { name: "sound lazy-loads postprocessing", rule: soundViolations, files: { "game/sound/soundHost.ts": `const pp = import("postprocessing");` } },
+    { name: "GameSound.ts has a runtime import", rule: soundViolations, files: { [GAME_SOUND]: `import { LoopId } from "./SoundEngine";` } },
+    { name: "GameSound.ts type-imports from outside src/game/sound/", rule: soundViolations, files: { [GAME_SOUND]: `import type { DroneId } from "@/game/rooms/costume";` } },
+    { name: "GameSound.ts is missing", rule: soundViolations, files: { [GAME_SOUND]: null, "game/GameRoot.tsx": `export {};` } },
+    // Pure-data helpers
+    { name: "pure helper type-imports react", rule: syntheticPure, files: { [VIEWPOINTS]: `import type { FC } from "react";` } },
+    { name: "pure helper type-imports three", rule: syntheticPure, files: { [VIEWPOINTS]: `import type { Vector3 } from "three";` } },
+    { name: "pure helper imports a .tsx costume (the costumes.ts pattern)", rule: syntheticPure, files: { [VIEWPOINTS]: `import { vampireCostume } from "@/game/rooms/VampireRoom";` } },
+    { name: "pure helper reaches a runtime react import", rule: syntheticPure, files: { "game/logic/f.ts": `import { useMemo } from "react";` } },
+    { name: "pure helper reaches three through src/lib/", rule: syntheticPure, files: { "lib/types.ts": `import { Color } from "three";` } },
+    { name: "pure helper is missing", rule: syntheticPure, files: { [VIEWPOINTS]: null } },
+    // next/*
+    { name: "game imports next/navigation", rule: gameNextViolations, files: { "game/hud/Hud.tsx": `import { useRouter } from "next/navigation";` } },
+    { name: "game lazy-loads next/dynamic", rule: gameNextViolations, files: { "game/GameRoot.tsx": `const d = import("next/dynamic");` } },
+    { name: "game imports next itself", rule: gameNextViolations, files: { "game/Scene.tsx": `import { NextConfig } from "next";` } },
+    // Audio and font files
+    { name: "game imports an .mp3", rule: gameAssetViolations, files: { "game/sound/SoundEngine.ts": `import creak from "@/assets/sounds/creak.mp3";` } },
+    { name: "game imports a .woff2 with a query", rule: gameAssetViolations, files: { "game/Scene.tsx": `import font from "../assets/fonts/hand.woff2?url";` } },
+    { name: "game has a side-effect import of a .ttf", rule: gameAssetViolations, files: { "game/hud/Hud.tsx": `import "./hand.TTF";` } },
+    { name: "game references a .wav by new URL()", rule: gameAssetViolations, files: { "game/sound/soundHost.ts": `const u = new URL("./sip.wav", import.meta.url);` } },
   ];
 
   it.each(BROKEN)("$name", ({ rule, files }) => {
     expect(rule(synthetic(files))).not.toEqual([]);
+  });
+
+  it("allows `import type` from next/* under src/game/", () => {
+    const project = synthetic({ "game/GameRoot.tsx": `import type { Metadata } from "next";\nimport type { Route } from "next/types";` });
+    expect(gameNextViolations(project)).toEqual([]);
   });
 });
 
