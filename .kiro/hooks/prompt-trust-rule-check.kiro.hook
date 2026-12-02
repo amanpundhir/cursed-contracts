@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "name": "Prompt & trust-rule check",
+  "description": "When the analysis prompt, the Validator or the Madame Clause prompt changes, re-runs the answer-key coverage test (5 sample contracts), the prompt tests and the Madame Clause tests (design brief §12: the analysis prompt or monster rules change).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "src/analysis/prompt.ts",
+      "src/analysis/validate.ts",
+      "src/analysis/madamePrompt.ts"
+    ]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npx vitest run tests/unit/answer-key.test.ts tests/unit/prompt.test.ts tests/unit/analysis/madame.test.ts"
+  }
+}

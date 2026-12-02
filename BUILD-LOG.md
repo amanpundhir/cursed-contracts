@@ -742,3 +742,21 @@ Fine Print Manor is a guided 3D haunted house built from the player's own contra
 - The first version of the Landing backdrop made `flow-sample`'s 1,500 ms Summoning → Choice check fail whenever other tests ran at the same time, and it sometimes made the first page load time out. A stash comparison showed the original code passing the same set. Hiding the backdrop fixed it. The cause was full-screen layers with CSS `blur()` animating every frame, which is expensive in headless software compositing. I removed the filters and made the large layers (and the wisps) move in `steps()` a few times a second. Then 10 of 10 runs of the set passed.
 - Full-page screenshots draw `position: fixed` layers only once, so the Landing backdrop stops partway down `landing.png`, and the sticky document sits mid-page in `reckoning-hollow-pines.png`. In a real browser window both behave as intended.
 **Asset licences:** No new asset files. The wisps and the angel are inline SVG written for this project. Nothing new under `src/assets/` or `public/`.
+
+## 2026-12-02 - Submission files: Kiro hooks, triangle budget wording, README
+
+**What I asked for:** Add the `.kiro/hooks/` from `workflow.md` and design brief §12 in Kiro's `.kiro.hook` format, make the triangle budget in `game-design.md` match the enforced 100,000-per-frame test, and write `README.md` from verified facts only. No sub-agents, no Playwright run, no commit.
+**What you did:**
+- Hooks (`.kiro/hooks/`, `when` / `then` format, version "1"):
+  - `tests-on-source-change.kiro.hook`: `fileEdited` on `src/**/*` runs `npx vitest run`.
+  - `prompt-trust-rule-check.kiro.hook`: `fileEdited` on `src/analysis/prompt.ts`, `validate.ts` and `madamePrompt.ts` runs the answer-key, prompt and Madame Clause tests.
+  - `asset-licence-guard.kiro.hook`: `fileCreated` under `public/` (models, textures) and `src/assets/` asks the agent to check every asset is listed in `ASSETS-LICENSES.md` with a source URL and licence, and not to invent a source.
+  - `secret-hygiene-guard.kiro.hook`: `fileEdited` on source, test, script and root config files asks the agent to search tracked files for API key patterns and `.env.local` values, reporting only variable names and paths, never the values.
+- `game-design.md`: the performance rule said 200,000 triangles per frame; it now says 100,000, matching `TRIANGLE_BUDGET = 100_000` in `tests/e2e/game-performance.test.ts`.
+- `README.md`: title, tagline, demo URL placeholders, player flow by route, monsters, trust rules, CC0 Poly Haven assets, test and budget numbers, how Kiro built it (specs, steering, hooks, this log, the screenshot loop, Pass A / Pass B), local setup, known limits and the MIT licence. A placeholder line waits for the laptop Chrome Low-quality FPS check.
+- Results: `npx tsc --noEmit` exit 0; lint (`npx eslint .`, the same command as `npm run lint`) exit 0; `npx vitest run` 108 files, 1,345 tests passed. `tests/unit/import-boundaries.test.ts` alone: 81 tests. Playwright was not run (no game code changed); the README's 48 e2e tests come from the Pass B entry.
+**Kiro features used:** Steering (`workflow.md`, `game-design.md`, `product.md`, `structure.md`, `horror-design.md`, `tech.md`), hooks (new), the Kiro hook docs on kiro.dev.
+**Anything surprising:**
+- The current kiro.dev docs describe a newer hook format (`.kiro/hooks/*.json` with `"version": "v1"` and PascalCase triggers such as `PostFileSave`), introduced in IDE 1.0. The files here use the older `.kiro.hook` format as asked. If the IDE does not list them in the Agent Hooks panel, they need converting.
+- The steering's 200,000-triangle figure had been written in Pass A while the test kept 100,000, so the two disagreed until now.
+- `npm run lint` was cut off by the tool's shell twice; running the same `eslint` directly finished cleanly.

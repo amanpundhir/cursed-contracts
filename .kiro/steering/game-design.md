@@ -75,7 +75,7 @@ Target about **2½ minutes**. Hard cap **3 minutes**.
 
 ## Performance rules
 
-- **1K assets only.** Textures and glTF models use Poly Haven's 1K files. Keep every place under **200,000 triangles per frame** (scene, shadow map and postprocessing passes together; `tests/e2e/game-performance.test.ts`). Prefer a few hero models over many copies; disable `castShadow` on small props.
+- **1K assets only.** Textures and glTF models use Poly Haven's 1K files. Keep every place at or under **100,000 triangles per frame** (scene, shadow map and postprocessing passes together; enforced as `TRIANGLE_BUDGET = 100_000` in `tests/e2e/game-performance.test.ts`). Prefer a few hero models over many copies; disable `castShadow` on small props.
 - Provide a **quality toggle** (high / low). Low drops the postprocessing composer, the flashlight shadow, the dust motes and the device pixel ratio above 1.
 - Target a stable 30 fps on a mid-range laptop from 2021.
 - Lazy-load room assets; only the hallway and the first active room need to be in memory at once. Loaded models and textures are cached for the run and disposed when the Scene unmounts.

@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Tests on source changes",
+  "description": "Runs the Vitest unit and fast-check property tests whenever a file under src/ is saved (workflow.md: always run the tests; design brief §12: code changes run the unit and property-based tests).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "src/**/*"
+    ]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npx vitest run"
+  }
+}

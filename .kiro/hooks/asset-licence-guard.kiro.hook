@@ -1,0 +1,19 @@
+{
+  "enabled": true,
+  "name": "Asset licence guard",
+  "description": "When an asset file is added under public/ (including public/models/ and public/textures/) or src/assets/, checks that ASSETS-LICENSES.md lists it with a source URL and licence (horror-design.md §10, design brief §12).",
+  "version": "1",
+  "when": {
+    "type": "fileCreated",
+    "patterns": [
+      "public/models/**/*",
+      "public/textures/**/*",
+      "public/**/*",
+      "src/assets/**/*"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "An asset file was added under public/ or src/assets/. Check the asset licence rules in .kiro/steering/horror-design.md (§10):\n1. List every file under public/ and src/assets/ (ignore .gitkeep).\n2. Check that each file is named in ASSETS-LICENSES.md, either by its own path or as part of a listed folder row (Poly Haven rows list every file of public/models/<id>/ and public/textures/<id>/).\n3. Check that each row has a source URL and a licence (CC0 preferred; CC-BY only with credit; no Mixamo, no Sketchfab, no copyrighted music).\n4. Check that no listed file is ignored by .gitignore (git check-ignore).\nReport every missing or incomplete entry with the file path. Do not invent a source or licence: if you do not know where a file came from, ask me. Do not edit ASSETS-LICENSES.md unless I confirm the source and licence."
+  }
+}
