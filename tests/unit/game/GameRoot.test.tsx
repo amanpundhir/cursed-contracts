@@ -20,9 +20,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import GameRoot from "@/game/GameRoot";
 import {
+  APPROVE_LABEL,
+  APPROVE_QUESTION,
   ATTACHING_LINE,
   DISSOLVING_LINE,
   RISING_LINE,
+  SUNRISE_ALARM_LINE,
+  SUNRISE_SIP_LINE,
   TEXT_ONLY_NOTICE,
   TIME_CAP_NUDGE,
   type HudProps,
@@ -464,5 +468,38 @@ describe("GameRoot encounter", () => {
     expect(findButton("Banish it")).toBeDefined();
     expect(GENTLE_FADE_SEC).toBeGreaterThanOrEqual(1); // Requirement 22.2
     expect(GENTLE_FADE_SEC).toBeLessThan(RISE_SEC);
+  });
+});
+
+describe("GameRoot sunrise", () => {
+  const sunnySide = getSample("sunny-side").level;
+
+  it("plays the whole sunrise through the HUD and ends once on [YES]", () => {
+    expect(sunnySide.path).toBe("sunrise");
+    render(sunnySide);
+    expect(heading()).toBe("Bedroom");
+    expect(container.textContent).toContain(SUNRISE_ALARM_LINE);
+
+    click("Open the curtains");
+    expect(heading()).toBe("Bedroom at sunrise");
+    click("Drink the coffee");
+    expect(container.textContent).toContain(SUNRISE_SIP_LINE);
+    click("Go to the computer");
+    expect(heading()).toBe("The computer");
+    expect(container.textContent).toContain(APPROVE_QUESTION);
+    expect(buttonLabels().filter((l) => l === APPROVE_LABEL)).toHaveLength(2);
+    expect(markGamePlayed).not.toHaveBeenCalled();
+
+    // The second "[YES]" works just as well as the first.
+    const yes = [...container.querySelectorAll("button")].filter((b) => b.textContent === APPROVE_LABEL);
+    act(() => yes[1].click());
+    expect(markGamePlayed).toHaveBeenCalledTimes(1);
+    expect(onFinished).toHaveBeenCalledTimes(1);
+    expect(getSessionStore().getSnapshot().playedGame).toBe(true);
+
+    send({ type: "approve" }); // already over: a no-op
+    advance(60_000);
+    expect(markGamePlayed).toHaveBeenCalledTimes(1);
+    expect(onFinished).toHaveBeenCalledTimes(1);
   });
 });

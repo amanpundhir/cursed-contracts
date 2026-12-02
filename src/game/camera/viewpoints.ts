@@ -130,43 +130,59 @@ export const ROOM_VIEWPOINT: Viewpoint = {
 };
 
 /**
- * Exit: back outside the front door, watching it as the following ghosts come
- * out. Placeholder for the Exit (task 13), in the same "entrance" frame as
- * the Arrival. Entry: just outside the door, stepping back from it.
+ * Exit: leaving the house. In the same "entrance" frame as the Arrival
+ * (FrontDoor.tsx). The camera cuts to the entry, on the porch steps just
+ * outside the open door and looking into the lit hall, then backs out down
+ * the path (3.8 m, about 2.4 s) while turning to face the whole doorway. The
+ * Following_Ghosts come down the hall after it, out of the door and settle
+ * either side of the path (hallway/exitGhosts.ts), so from here the player
+ * looks back at the house with the ghosts they let be trailing them.
+ * The ghosts' spots and the doorway are framed from here (fov 60, aspect
+ * ≈ 1.85), checked by tests/unit/game/exitGhosts.test.ts.
  */
 export const EXIT_VIEWPOINT: Viewpoint = {
   space: "entrance",
-  position: [0, 1.6, 4.5],
-  target: [0, 1.4, 0],
-  entry: { position: [0, 1.6, 2.5], target: [0, 1.4, 0] },
+  position: [0, 1.65, 5.2],
+  target: [0, 1.35, 0],
+  entry: { position: [0, 1.6, 1.4], target: [0, 1.5, -2] },
 };
 
-// ── Sunrise (placeholders for the bedroom of task 12) ──────────────
-// Assumed bedroom frame: origin at the floor centre, window and curtains on
-// the back wall (z -2), the bed near the entrance side (z ≈ +1.6), the desk
-// and computer at the right (x ≈ +1.9, z ≈ -1.2). Task 12 builds the bedroom
-// and may move these numbers; all three share the "bedroom" space, so the
-// camera glides between them.
+// ── Sunrise ────────────────────────────────────────────────────────
+// The bedroom frame (sunrise/bedroomLayout.ts): origin on the floor in the
+// middle of the room, the window and curtains on the back wall (z -2.2), the
+// bed along the left wall with its head at the back, the nightstand and alarm
+// clock beside the bed head, the desk with the computer and the mug right of
+// the window. All three share the "bedroom" space, so the camera glides
+// between them (or cuts, under reduced motion). Framing checked by
+// tests/unit/game/viewpoints.test.ts.
 
-/** Waking up in bed in the dim room, looking at the closed curtains. First sunrise beat: no entry path. */
+/**
+ * The dim room on waking: a seated view from the middle of the room that takes
+ * in the whole back wall (bed, nightstand and clock, curtains, desk) and the
+ * ghost silhouettes in the corners. First sunrise beat: no entry path.
+ */
 export const BEDROOM_DIM_VIEWPOINT: Viewpoint = {
   space: "bedroom",
-  position: [0, 1.1, 1.6],
-  target: [0, 1.3, -2],
+  position: [0.15, 1.35, 0.9],
+  target: [0.1, 1.2, -2.2],
 };
 
-/** Curtains open: sitting up a little, looking towards the bright window. */
+/** Curtains open: standing up, a short step towards the bright window (about 0.8 s). */
 export const BEDROOM_LIT_VIEWPOINT: Viewpoint = {
   space: "bedroom",
-  position: [0, 1.25, 1.5],
-  target: [0, 1.6, -2],
+  position: [0.15, 1.5, 0.6],
+  target: [0.15, 1.45, -2.2],
 };
 
-/** At the desk, looking down at the monitor ("Approve this contract?"). */
+/**
+ * At the desk, about 0.8 m from the monitor, looking slightly down at it
+ * ("Approve this contract?" and the two [YES] plaques). The glide from the lit
+ * view crosses the open middle of the room above the rug (about 1.5 s).
+ */
 export const COMPUTER_VIEWPOINT: Viewpoint = {
   space: "bedroom",
-  position: [1.1, 1.35, -0.2],
-  target: [1.9, 1.1, -1.2],
+  position: [1.62, 1.28, -1.2],
+  target: [1.64, 1.06, -2.1],
 };
 
 /**

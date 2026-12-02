@@ -371,8 +371,8 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - **Commit:** `feat(game): add Werewolf library costume`
     - _Requirements: 12.3, 12.8, 12.9, 13.2_
 
-- [ ] 11. Procedural sound
-  - [ ] 11.1 Implement the sound engine
+- [x] 11. Procedural sound
+  - [x] 11.1 Implement the sound engine
     - Create `src/game/sound/voices.ts` (Web Audio recipes: door creak, hallway drone, one drone per `DroneId`, ghost-rise stinger, dissolve chime, alarm tick, coffee sip) and `src/game/sound/SoundEngine.ts`.
     - Add pure helpers in `SoundEngine.ts`: `masterGainFor(prefs)` (volume when not muted, 0 when muted) and `shouldPlay(sound, prefs)` (false for the stinger under reduced scares).
     - The engine starts on the first click or key press on the page, never blocks the playthrough, and runs silently when `AudioContext` is missing. `suspend()` zeroes the gain and stops all sources; `close()` releases everything.
@@ -380,49 +380,49 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 22.1, 23.1, 23.2, 23.3, 23.5, 23.6_
 
-  - [ ] 11.2 Write unit tests for sound decisions
+  - [x] 11.2 Write unit tests for sound decisions
     - File: `tests/unit/game/sound.test.ts`: `masterGainFor` for muted and unmuted volumes; `shouldPlay` blocks only the stinger under reduced scares; constructing the engine with no `AudioContext` does not throw.
     - **Check:** `npx vitest run tests/unit/game/sound.test.ts`
     - _Requirements: 22.1, 23.3, 23.6_
 
-  - [ ] 11.3 Wire sound into the game
+  - [x] 11.3 Wire sound into the game
     - In `GameRoot.tsx`: create the engine, update the master gain within 200 ms when Mute or Volume change, suspend within 500 ms in the hide cleanup and on `visibilitychange`, close on unmount.
     - Trigger sounds through a small `sound` prop: creak in `FrontDoor.tsx`, hallway drone in `Hallway.tsx`, the costume's `ambientDrone` in `RoomShell.tsx`, stinger and chime in `Encounter.tsx`.
     - **Check:** `npx tsc --noEmit`, `npx vitest run` and `npm run build`
     - _Requirements: 23.2, 23.3, 23.4, 24.1_
   - **Commit:** `feat(game): add procedural Web Audio sound engine`
 
-- [ ] 12. Sunrise ending
-  - [ ] 12.1 Build the sunrise bedroom
+- [x] 12. Sunrise ending
+  - [x] 12.1 Build the sunrise bedroom
     - Create `src/game/sunrise/SunriseEnding.tsx`: a dim small bedroom with a curtained window, a coffee mug, a computer and faint decorative ghost silhouettes (not tied to findings). Clicking the curtains opens them and fills the room with the Sunrise_Colour within 3 s while the silhouettes dissolve. Clicking the mug plays the sip. Clicking the computer glides to it and shows the Approve_Screen on the monitor ("Approve this contract?" and two "[YES]" objects that both dispatch `approve`). Alarm tick plays from the start. No encounter, stinger or flicker.
     - Mount it in `Scene.tsx` for the sunrise beats.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 19.1, 19.3, 19.5, 19.6, 19.7, 19.8, 20.5_
 
-  - [ ] 12.2 Add the sunrise HUD
+  - [x] 12.2 Add the sunrise HUD
     - In `src/game/hud/Hud.tsx`: subtitle "Morning. Your alarm is ticking." and "Open the curtains"; once open, "Drink the coffee" and "Go to the computer"; the coffee subtitle "*sip* Much better."; at the computer, "Approve this contract?" with two `<button>`s both labelled "[YES]".
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 19.2, 19.4, 19.5, 19.6, 20.1, 20.3, 21.1_
 
-  - [ ] 12.3 Write the Sunny Side play-through
+  - [x] 12.3 Write the Sunny Side play-through
     - New `tests/e2e/game-sunny-side.test.ts` (header: 0 requests to each API route, uses `guardNetwork`): save `screenshots/sunrise-bedroom-dim.png`, open the curtains and save `screenshots/sunrise-curtains-open.png`, drink the coffee, go to the computer and save `screenshots/sunrise-approve-screen.png`, press one "[YES]", and check The Reckoning shows "No curses found".
     - **Check:** `npx playwright test tests/e2e/game-sunny-side.test.ts`, then open the three screenshots.
     - _Requirements: 19.7, 30.5, 30.8, 30.9, 30.11_
   - **Commit:** `feat(game): add sunrise ending`
 
-- [ ] 13. Exit
-  - [ ] 13.1 Build the Exit scene
+- [x] 13. Exit
+  - [x] 13.1 Build the Exit scene
     - In `Scene.tsx`, for the `"exit"` beat: reuse `FrontDoor.tsx` with the camera leaving through it and every Following_Ghost (the bosses let be in this playthrough) drifting out behind. Banished ghosts never appear.
     - **Check:** `npx tsc --noEmit`
     - _Requirements: 17.1, 17.3_
 
-  - [ ] 13.2 Complete the Hollow Pines play-through
+  - [x] 13.2 Complete the Hollow Pines play-through
     - Extend `tests/e2e/game-hollow-pines.test.ts`: after banishing the Vampire ghost, let the Werewolf ghost be and skip the Zombie room; at the Exit wait for the scene and save `screenshots/game-exit-following-ghosts.png`; press "Skip to The Reckoning"; check the Verdict shows "You banished 1 ghost. 1 still follows you." and `sessionStorage` `ignoredIndices` contains the Werewolf boss's Finding_Index.
     - **Check:** `npx playwright test tests/e2e/game-hollow-pines.test.ts`, then open the exit screenshot.
     - _Requirements: 5.3, 17.2, 17.4, 30.3, 30.4, 30.9_
   - **Commit:** `feat(game): add exit with following ghosts`
 
-- [ ] 14. Checkpoint: before the final e2e pass
+- [x] 14. Checkpoint: before the final e2e pass
   - Ensure all tests pass (`npx vitest run`, `npm run build`, `npx playwright test`), ask the user if questions arise.
 
 - [ ] 15. Finish the end-to-end suite

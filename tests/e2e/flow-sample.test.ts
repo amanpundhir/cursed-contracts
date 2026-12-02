@@ -129,7 +129,7 @@ async function enterHouse(page: Page): Promise<void> {
 /**
  * On /game, leaves through the HUD buttons and waits for /reckoning.
  * Haunted house: "Skip intro" → "Leave house early" → "Skip to The Reckoning".
- * Sunrise: the run starts in the bedroom, where only "Skip to The Reckoning" shows.
+ * Sunrise: the run starts in the bedroom; "Skip to The Reckoning" is there in every sunrise beat.
  * getByRole skips hidden elements, so pages kept by <Activity> never match.
  */
 async function leaveHouseThroughHud(

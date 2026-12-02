@@ -22,6 +22,14 @@ import {
 } from "@/game/camera/viewpoints";
 import { GHOST_SHAPE } from "@/game/ghost/shape";
 import { ROOM_LAYOUT } from "@/game/rooms/costumes";
+import {
+  CLOCK_FACE,
+  MUG,
+  SCREEN,
+  SILHOUETTE_SPOTS,
+  WINDOW,
+  YES_PLAQUES,
+} from "@/game/sunrise/bedroomLayout";
 import { initialState, type Beat, type PlaythroughState } from "@/game/state/playthrough";
 import { getSample } from "@/lib/samples";
 
@@ -93,6 +101,66 @@ describe("planGlide", () => {
         expect(poseAt(plan, 0)).toEqual(plan.start);
       }
     }
+  });
+});
+
+describe("sunrise bedroom framing (fov 60, game canvas aspect 1.85)", () => {
+  function project(viewpoint: Viewpoint, p: readonly [number, number, number]): Vector3 {
+    const camera = new PerspectiveCamera(DEFAULT_FOV, 1.85, 0.1, 100);
+    camera.position.set(...viewpoint.position);
+    camera.lookAt(...viewpoint.target);
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    return new Vector3(...p).project(camera);
+  }
+
+  const [wx, wy, wz] = WINDOW.centre;
+  const [sx, sy, sz] = SCREEN.centre;
+  const screenCorners: Record<string, [number, number, number]> = {
+    "screen top left": [sx - SCREEN.width / 2, sy + SCREEN.height / 2, sz],
+    "screen bottom right": [sx + SCREEN.width / 2, sy - SCREEN.height / 2, sz],
+  };
+  const mugTop: [number, number, number] = [MUG[0], MUG[1] + 0.11, MUG[2]];
+
+  const cases: [string, Viewpoint, Record<string, readonly [number, number, number]>][] = [
+    [
+      "dim",
+      BEDROOM_DIM_VIEWPOINT,
+      {
+        "window top left": [wx - WINDOW.width / 2, wy + WINDOW.height / 2, wz],
+        "window bottom right": [wx + WINDOW.width / 2, wy - WINDOW.height / 2, wz],
+        "alarm clock": CLOCK_FACE,
+        ...screenCorners,
+        mug: mugTop,
+        ...Object.fromEntries(SILHOUETTE_SPOTS.map((s, i) => [`silhouette ${i}`, s])),
+      },
+    ],
+    ["lit", BEDROOM_LIT_VIEWPOINT, { window: WINDOW.centre, mug: mugTop, ...screenCorners }],
+    [
+      "computer",
+      COMPUTER_VIEWPOINT,
+      {
+        ...screenCorners,
+        ...Object.fromEntries(
+          YES_PLAQUES.offsets.map(([dx, dy], i) => [`[YES] ${i + 1}`, [sx + dx, sy + dy, sz] as const]),
+        ),
+      },
+    ],
+  ];
+
+  it.each(cases)("from the %s viewpoint, everything to see or click is on screen", (_name, viewpoint, points) => {
+    for (const [label, p] of Object.entries(points)) {
+      const ndc = project(viewpoint, p);
+      expect(Math.abs(ndc.x), label).toBeLessThan(0.92);
+      expect(Math.abs(ndc.y), label).toBeLessThan(0.92);
+      expect(ndc.z, label).toBeLessThan(1);
+    }
+  });
+
+  it("brings the Approve_Screen close: the monitor fills a good part of the computer view", () => {
+    const a = project(COMPUTER_VIEWPOINT, screenCorners["screen top left"]);
+    const b = project(COMPUTER_VIEWPOINT, screenCorners["screen bottom right"]);
+    expect(b.x - a.x).toBeGreaterThan(0.6); // more than 30 % of the canvas width
   });
 });
 

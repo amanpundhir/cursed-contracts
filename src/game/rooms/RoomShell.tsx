@@ -21,10 +21,11 @@
 // ctx.layout (always ROOM_LAYOUT, via buildCostumeContext), so the shell and
 // the costume place things in the same room.
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { RoomPlan } from "@/lib/types";
 import ClausePlane from "@/game/text/ClausePlane";
 import type { RoomCostume, RoomCostumeContext } from "@/game/rooms/costume";
+import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
 import { assignWallPlaces, roomWallPlaces } from "@/game/rooms/wallPlaces";
 
 export { ROOM_WALL_PLACE_COUNT, assignWallPlaces, roomWallPlaces } from "@/game/rooms/wallPlaces";
@@ -40,6 +41,8 @@ export interface RoomShellProps {
   showParchment: boolean;
   /** The ghost / encounter, placed at layout.ghostSpot. */
   children?: ReactNode;
+  /** Plays costume.ambientDrone while the room is mounted (task 11.3). Default: silent. */
+  sound?: GameSound;
 }
 
 /** Entrance doorway opening, in metres. */
@@ -67,7 +70,18 @@ const DAIS_EMISSIVE_PER_GLOW = 0.05;
 
 const HALF_PI = Math.PI / 2;
 
-export default function RoomShell({ room, costume, ctx, showParchment, children }: RoomShellProps) {
+export default function RoomShell({
+  room,
+  costume,
+  ctx,
+  showParchment,
+  children,
+  sound = SILENT_SOUND,
+}: RoomShellProps) {
+  // The costume's drone, from mount to unmount (the cleanup is the loop's stop function).
+  const drone = costume.ambientDrone;
+  useEffect(() => sound.startLoop(drone), [sound, drone]);
+
   const { layout, quality } = ctx;
   const { width, depth, height } = layout;
   const halfW = width / 2;

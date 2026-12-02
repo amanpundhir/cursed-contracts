@@ -25,7 +25,8 @@
 // Cache Components (<Activity>) and Decision D7, in short:
 // - Hiding the page runs every effect cleanup below: timers are cleared, the
 //   container ref detaches (running -> false), and Scene's own cleanup stops
-//   its frame loop and releases the WebGL context.
+//   its frame loop and releases the WebGL context. The sound host's cleanup
+//   closes the Sound_Engine at once (see useGameSound).
 // - The same hide also bumps GameRoot's `visit` counter, which remounts the
 //   inner GameRun with a fresh reducer (initialState(level)) while the page is
 //   still hidden. So the next visit starts at the first beat with no flash of
@@ -65,6 +66,8 @@ import { sceneFrameKey } from "@/game/state/frameKey";
 import { initialState, type PlaythroughState } from "@/game/state/playthrough";
 import { playthroughReducer } from "@/game/state/reducer";
 import { sessionWriteFor } from "@/game/state/sessionWrites";
+import type { GameSound } from "@/game/sound/GameSound";
+import { SoundHost } from "@/game/sound/soundHost";
 import { useReducedMotion } from "@/game/useReducedMotion";
 import { hasWebGL } from "@/game/webgl/probe";
 
@@ -102,7 +105,61 @@ export default function GameRoot({ level, onFinished }: GameRootProps) {
     };
   }, []);
 
-  return <GameRun key={run.visit} level={level} onFinished={onFinished} />;
+  const sound = useGameSound();
+
+  return <GameRun key={run.visit} level={level} onFinished={onFinished} sound={sound} />;
+}
+
+// ── Sound (Requirements 23.3–23.5, 24.1) ───────────────────────────
+
+/**
+ * One SoundHost per mounted GameRoot, handed down as the `sound` prop.
+ * - Mute / volume / reduced scares go to the engine on every change (it ramps
+ *   the master gain in about 90 ms, inside the 200 ms of Requirement 23.4).
+ *   This layout effect is declared first, so the prefs are in place before the
+ *   engine is activated below.
+ * - Shown: activate (unlock listeners on window; unlock at once when the page
+ *   already has a user activation). Hidden by <Activity> or unmounted: the
+ *   cleanup closes the engine synchronously, so every sound stops at once
+ *   (Requirement 24.1). The next show makes a fresh engine, as D7 makes a fresh run.
+ * - Tab hidden / shown (visibilitychange): suspend / resume the same engine.
+ */
+function useGameSound(): GameSound {
+  const [host] = useState(() => new SoundHost());
+
+  const prefs = useSessionState()?.preferences ?? null;
+  const muted = prefs?.muted;
+  const volume = prefs?.volume;
+  const reducedScares = prefs?.reducedScares;
+  useLayoutEffect(() => {
+    if (muted === undefined || volume === undefined || reducedScares === undefined) return;
+    host.setPrefs({ muted, volume, reducedScares });
+  }, [host, muted, volume, reducedScares]);
+
+  useLayoutEffect(() => {
+    const onVisibility = () => {
+      host.setDocumentHidden(document.visibilityState === "hidden", hasUserActivation());
+    };
+    onVisibility();
+    host.activate(window, hasUserActivation());
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      host.release();
+    };
+  }, [host]);
+
+  return host;
+}
+
+/** True once the player has clicked or pressed a key on this page (the browser then allows audio). */
+function hasUserActivation(): boolean {
+  try {
+    const nav = navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } };
+    return nav.userActivation?.hasBeenActive === true;
+  } catch {
+    return false;
+  }
 }
 
 // ── WebGL probe, run after mount ───────────────────────────────────
@@ -229,7 +286,12 @@ function encounterRoomOf(state: PlaythroughState): number | null {
   return state.beat === "room" ? state.currentRoomIndex : null;
 }
 
-function GameRun({ level, onFinished }: GameRootProps) {
+interface GameRunProps extends GameRootProps {
+  /** GameRoot's sound host, passed on to the Scene. */
+  sound: GameSound;
+}
+
+function GameRun({ level, onFinished, sound }: GameRunProps) {
   const [state, dispatch] = useReducer(playthroughReducer, level, initialState);
   const session = useSessionState();
   const prefs = session?.preferences ?? null;
@@ -350,6 +412,37 @@ function GameRun({ level, onFinished }: GameRootProps) {
     encounter && isOutroPhase(encounter.phase) ? `${encounter.phase}:${encounter.roomIndex}` : null;
   usePausableTimeout(risePhaseKey, running, phaseDurationSec * 1000, finishRise);
   usePausableTimeout(outroPhaseKey, running, phaseDurationSec * 1000, finishOutro);
+
+  // Encounter sounds live here, not in the 3D Encounter, so the text-only
+  // house and the 3D house play exactly the same cues, once each: the stinger
+  // as a ghost starts rising (the engine skips it under Reduced_Scares,
+  // Requirement 22.1) and the chime as a banished ghost starts dissolving.
+  // Keyed on the phase, so a pause or a re-render never replays them.
+  const chimePhaseKey =
+    encounter?.phase === "dissolving" ? `dissolving:${encounter.roomIndex}` : null;
+  useEffect(() => {
+    if (risePhaseKey !== null) sound.play("stinger");
+  }, [risePhaseKey, sound]);
+  useEffect(() => {
+    if (chimePhaseKey !== null) sound.play("chime");
+  }, [chimePhaseKey, sound]);
+
+  // Sunrise sounds live here too, for the same reason (Requirement 19.7): the
+  // alarm loop rings while the bedroom is dim and stops when the curtains open
+  // (the beat moves on), the run ends, or GameRun unmounts (the cleanup is the
+  // loop's stop function). The sip plays once, when the reducer accepts a drink
+  // (coffeeDrunk turns false → true), whether from the mug or the HUD button;
+  // a run that starts with the coffee already drunk plays nothing.
+  const alarmRinging = state.beat === "bedroomDim" && !state.ended;
+  useEffect(() => {
+    if (!alarmRinging) return;
+    return sound.startLoop("alarm");
+  }, [alarmRinging, sound]);
+  const coffeeDrunkRef = useRef(state.coffeeDrunk);
+  useEffect(() => {
+    if (state.coffeeDrunk && !coffeeDrunkRef.current) sound.play("sip");
+    coffeeDrunkRef.current = state.coffeeDrunk;
+  }, [state.coffeeDrunk, sound]);
 
   /**
    * The dispatcher the HUD and the Scene share. It gates the two encounter
@@ -502,6 +595,7 @@ function GameRun({ level, onFinished }: GameRootProps) {
                   onFirstFrame={handleFirstFrame}
                   onContextLost={handleContextLost}
                   onGlideChange={handleGlideChange}
+                  sound={sound}
                 />
               </Suspense>
             </SceneBoundary>

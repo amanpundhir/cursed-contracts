@@ -20,7 +20,11 @@
 // has nothing to render. It sits outside the choice row, so focus never jumps
 // to it when a new choice set appears.
 //
-// The sunrise buttons come in task 12.2.
+// Sunrise (Requirement 19): the dim bedroom offers "Open the curtains"; once
+// they are open, "Drink the coffee" (hidden after one sip, which the reducer
+// would ignore anyway) and "Go to the computer"; the computer shows the
+// Approve_Screen question and two "[YES]" buttons that both send "approve".
+// "Skip to The Reckoning" stays in every sunrise beat.
 //
 // No Three.js here: src/game/hud must stay importable without the 3D chunk.
 import {
@@ -59,6 +63,18 @@ export const RISING_LINE = "Something stirs in the dark…";
 export const DISSOLVING_LINE = "The ghost dissolves into light.";
 /** Subtitle while a let-be ghost attaches to the player. */
 export const ATTACHING_LINE = "The ghost grins and follows you.";
+/** Subtitle in the dim bedroom at the start of the Sunrise_Ending (Requirement 19.2). */
+export const SUNRISE_ALARM_LINE = "Morning. Your alarm is ticking.";
+/** Subtitle after the coffee (Requirement 19.5). */
+export const SUNRISE_SIP_LINE = "*sip* Much better.";
+/** The Approve_Screen question (Requirement 19.6). */
+export const APPROVE_QUESTION = "Approve this contract?";
+/** The label of both Approve_Screen buttons. */
+export const APPROVE_LABEL = "[YES]";
+export const OPEN_CURTAINS_LABEL = "Open the curtains";
+export const DRINK_COFFEE_LABEL = "Drink the coffee";
+export const GO_TO_COMPUTER_LABEL = "Go to the computer";
+export const SKIP_TO_RECKONING_LABEL = "Skip to The Reckoning";
 
 /** The name announced for the current place (Requirement 21.4). */
 export function placeName(state: PlaythroughState, level: LevelDescription): string {
@@ -171,6 +187,7 @@ export default function Hud({
   onQualityChange,
 }: HudProps) {
   const nudgeId = useId();
+  const approveQuestionId = useId();
   const choicesRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -199,7 +216,11 @@ export default function Hud({
   // then (PageHeading, Requirement 27.3 of the app shell). During the outro
   // there is no new choice, so focus goes to the subtitle panel instead: a
   // second Enter must never land on "Leave house early" by accident.
-  const choiceKey = `${state.beat}:${menuKey}:${rewritesOpen ? "rewrites" : "main"}`;
+  // In the sunlit bedroom, drinking the coffee removes "Drink the coffee", so
+  // the coffee flag is part of the key and focus moves on to "Go to the
+  // computer" instead of being lost with the removed button.
+  const coffeeKey = state.beat === "bedroomLit" && state.coffeeDrunk ? "coffee" : "-";
+  const choiceKey = `${state.beat}:${menuKey}:${rewritesOpen ? "rewrites" : "main"}:${coffeeKey}`;
   const lastChoiceKey = useRef<string | null>(null);
   useEffect(() => {
     const previous = lastChoiceKey.current;
@@ -229,6 +250,9 @@ export default function Hud({
   if (state.beat === "exit") {
     subtitles.push({ text: buildExitLine(followingCount(state)) });
   }
+  if (state.beat === "bedroomDim") subtitles.push({ text: SUNRISE_ALARM_LINE });
+  if (state.beat === "bedroomLit" && state.coffeeDrunk) subtitles.push({ text: SUNRISE_SIP_LINE });
+  if (state.beat === "computer") subtitles.push({ id: approveQuestionId, text: APPROVE_QUESTION });
   if (nudge) subtitles.push({ id: nudgeId, text: TIME_CAP_NUDGE });
 
   const rootStyle = { "--cc-focus": HUD_THEME.focus } as CSSProperties;
@@ -247,7 +271,7 @@ export default function Hud({
     </HudButton>
   );
   const skipToReckoning = (
-    <HudButton onClick={() => dispatch({ type: "end" })}>Skip to The Reckoning</HudButton>
+    <HudButton onClick={() => dispatch({ type: "end" })}>{SKIP_TO_RECKONING_LABEL}</HudButton>
   );
 
   const selectMenuItem = (effect: EncounterMenuEffect) => {
@@ -320,10 +344,49 @@ export default function Hud({
         break;
       }
       case "exit":
-      case "bedroomDim":
-      case "bedroomLit":
-      case "computer":
         choices = skipToReckoning;
+        break;
+      case "bedroomDim":
+        choices = (
+          <>
+            <HudButton onClick={() => dispatch({ type: "open-curtains" })}>
+              {OPEN_CURTAINS_LABEL}
+            </HudButton>
+            {skipToReckoning}
+          </>
+        );
+        break;
+      case "bedroomLit":
+        choices = (
+          <>
+            {!state.coffeeDrunk && (
+              <HudButton onClick={() => dispatch({ type: "drink-coffee" })}>
+                {DRINK_COFFEE_LABEL}
+              </HudButton>
+            )}
+            <HudButton onClick={() => dispatch({ type: "go-to-computer" })}>
+              {GO_TO_COMPUTER_LABEL}
+            </HudButton>
+            {skipToReckoning}
+          </>
+        );
+        break;
+      case "computer":
+        // Two buttons, one answer: both are "[YES]" and both approve (§5.4).
+        choices = (
+          <>
+            {[1, 2].map((n) => (
+              <HudButton
+                key={n}
+                onClick={() => dispatch({ type: "approve" })}
+                describedBy={approveQuestionId}
+              >
+                {APPROVE_LABEL}
+              </HudButton>
+            ))}
+            {skipToReckoning}
+          </>
+        );
         break;
     }
   }

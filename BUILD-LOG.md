@@ -600,3 +600,35 @@ Spec task execution (contract-analysis spec, Task 2), steering docs (workflow, t
 **Anything surprising:**
 - The solid-ghost problem was optical, not a numbers problem. Lowering the opacity did little, because two stacked sheets over a black room still read as solid. Making the middle faint and the edges glow is what made it look like a ghost.
 - Each room's e2e file passed alone, but the six 3D files together broke the full suite through CPU starvation, the same lesson as Batch 4A one level up.
+## 2026-12-02 - Fine Print Manor Batch 5A (tasks 11–14): sound, sunrise ending, exit
+**What I asked for:** Build tasks 11–13 of the `fine-print-manor` spec (procedural sound, the Sunny Side sunrise ending, and the Exit where let-be ghosts follow you out), then run checkpoint 14 to confirm everything passes.
+**What you did:**
+- Task 11, procedural sound (`src/game/sound/`):
+  - `SoundEngine.ts` and `voices.ts` are pure Web Audio: no audio files and no music. The recipes are a door creak, a hallway drone, 5 room drones (one per `DroneId`), a ghost-rise stinger, a dissolve chime, an alarm tick and a coffee sip.
+  - Pure helpers: `masterGainFor(prefs)` (the volume, or 0 when muted) and `shouldPlay(sound, prefs)`, which blocks the stinger under Reduced scares.
+  - The engine unlocks on the first click or key press, or straight away if the user has already interacted with the page (`navigator.userActivation`).
+  - Mute, Volume and Reduced scares changes ramp the master gain in about 90 ms.
+  - Tab hidden: the engine suspends, then resumes when the tab comes back. Activity hide or unmount: it closes. Closing rather than suspending avoids leaking an AudioContext if Next evicts a hidden page.
+  - It is a silent no-op when `AudioContext` is missing.
+  - Components get sound through the small `GameSound` interface (`play`, `startLoop`), backed by `SoundHost` (`soundHost.ts`).
+  - Each sound has one trigger: creak in `FrontDoor.tsx`, the hallway drone in `Hallway.tsx`, the room drones in `RoomShell.tsx`. Stinger, chime, alarm and sip live in `GameRun` in `GameRoot.tsx`, so the text-only house hears them too.
+- Task 12, sunrise ending (`src/game/sunrise/`):
+  - A dim bedroom with a bed, a ticking alarm clock, curtains, a desk, a monitor, a steaming mug, a plant and 4 cute, faint ghost silhouettes (not tied to any finding).
+  - The curtains open in 1.2 s and the light rises over 2.4 s. The silhouettes have dissolved by 70 % light. Under reduced motion the curtains snap open and the light fades in over 0.4 s.
+  - The alarm stops when you get up.
+  - The monitor shows "Approve this contract?" with [YES] [YES]; both approve.
+  - HUD texts: "Morning. Your alarm is ticking.", "Open the curtains", then "Drink the coffee" and "Go to the computer", the subtitle "*sip* Much better." and two HUD "[YES]" buttons. The coffee button disappears after one sip.
+  - New `tests/e2e/game-sunny-side.test.ts` (0 requests to each API route) saves `sunrise-bedroom-dim.png`, `sunrise-curtains-open.png` and `sunrise-approve-screen.png`, then checks The Reckoning shows "No curses found".
+- Task 13, exit (`src/game/hallway/ExitScene.tsx`, `exitGhosts.ts`):
+  - The camera stands outside, backing down the path from the porch and facing the house, because a following ghost behind the lens can't be seen.
+  - Only the let-be ghosts (`followingGhostRooms`) drift out of the doorway, 0.9 s apart, into spots beside the path. Banished and skipped bosses never appear.
+  - The door shuts after the last ghost settles, but never before 4 s, with one creak.
+  - `game-hollow-pines.test.ts` now banishes the Vampire, lets the Werewolf be and skips the Zombie room, saves `game-exit-following-ghosts.png`, and checks "You banished 1 ghost. 1 still follows you." and that `ignoredIndices` holds the Werewolf boss's index.
+- Checkpoint 14: `npx tsc --noEmit` exit 0; `npm run lint` exit 0; `npx vitest run` exit 0 (101 files, 1142 tests); `npm run build` exit 0 (no error or warning naming `three`, `@react-three/*`, `window` or `document`); `npx playwright test` exit 0 (45 passed in 3.2 min, no retries or flaky tests; Hollow Pines took 50.5 s and Sunny Side 18.8 s in `chromium-webgl`). E2E request budget: `/api/analyze` 5 of 10, `/api/madame-clause` 1 of 10. Audit: no audio files under `src/` or `public/`; no `fetch(`, `new Audio(` or `<audio` in `src/game`, so `ASSETS-LICENSES.md` needs no new rows; no drei `Text`/`Text3D`, no remote font URLs, no `indexOf(` on findings, no `three` imports in `hud/`, `state/` or `logic/`. `tsconfig.json` and `next-env.d.ts` unchanged. Nothing left listening on ports 3000 or 3100. No fixes were needed.
+**Kiro features used:** Spec task execution; parallel sub-agents (11.2 ∥ 11.3, 12.1 ∥ 12.2); Playwright screenshots as the AI's eyes; steering (`AGENTS.md` pointing at the bundled Next docs on `<Activity>`).
+**Anything surprising:**
+- The first sunrise light washed out to white under bloom.
+- The sound was first put in the 3D scene, which would have left the text-only house silent. It moved to `GameRun`.
+- Mouse look slides small 3D targets (the mug, the monitor) away from a scripted pointer, so the e2e tests use the HUD buttons instead.
+- Skipping in the dim bedroom kept the alarm ringing until a run-ended guard was added (`!state.ended`).
+- Effect cleanups can't tell an Activity hide from an unmount, which is why hiding closes the engine instead of suspending it.

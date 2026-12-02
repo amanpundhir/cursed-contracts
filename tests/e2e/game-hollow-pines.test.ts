@@ -1,11 +1,17 @@
-// E2E test for Fine Print Manor with real WebGL (fine-print-manor tasks 7.10, 9.6):
+// E2E test for Fine Print Manor with real WebGL (fine-print-manor tasks 7.10, 9.6, 13.2):
 // Hollow Pines → screenshot the Arrival once the front door has swung open →
 // skip the intro → screenshot the Hallway → enter the Vampire room →
 // screenshot the room → wait for the Boss_Ghost to rise → screenshot the
 // encounter → banish it with "Rewrite 1" through the HUD → back in the
 // Hallway, the session's banishedChoices maps the Vampire boss's
-// Finding_Index to 0.
-// Requirements 8.1, 26.1, 30.1, 30.2, 30.4, 30.6, 30.8, 30.9, 30.11.
+// Finding_Index to 0 → enter the Werewolf room → "Let it be" → enter the
+// Zombie room → "Skip room" → the Exit: the HUD says "1 ghost follows you
+// out…", screenshot the Werewolf ghost beside the path → "Skip to The
+// Reckoning" → the Verdict says "You banished 1 ghost. 1 still follows you."
+// and the session holds the Werewolf boss in ignoredIndices, the skipped
+// Zombie boss nowhere, and playedGame true.
+// Requirements 5.3, 8.1, 17.2, 17.4, 26.1, 30.1, 30.2, 30.3, 30.4, 30.6,
+// 30.8, 30.9, 30.11.
 //
 // WebGL comes from SwiftShader (launch args in playwright.config.ts). The test
 // requires the 3D scene: if WebGL is missing the game root reports
@@ -42,8 +48,21 @@ interface StoredSession {
       allFindings: StoredFinding[];
     } | null;
     banishedChoices: Record<string, number>;
+    ignoredIndices: number[];
+    playedGame: boolean;
   };
 }
+
+/** buildExitLine(1) in src/game/logic/exitLine.ts (written out: e2e tests don't import src/game). */
+const EXIT_LINE_ONE_GHOST = "1 ghost follows you out…";
+
+/**
+ * When to photograph the Exit, counted from the moment the HUD shows "Exit".
+ * The first Following_Ghost starts 0.6 s in and drifts for 3 s, so it has
+ * settled beside the path by 3.6 s; the door starts to swing shut at 4.4 s
+ * (src/game/hallway/exitGhosts.ts). 4.1 s sits between the two.
+ */
+const EXIT_SCREENSHOT_AT_MS = 4_100;
 
 /** A sharp enough frame after the ghost has risen (SwiftShader draws slowly). */
 const STABLE_FRAME_MS = 500;
@@ -58,7 +77,7 @@ const STABLE_FRAME_MS = 500;
 const FRONT_DOOR_OPEN_MS = 4_500;
 
 /** Per-test limit for a run through the real 3D scene (SwiftShader draws on the CPU). */
-const WEBGL_TEST_TIMEOUT_MS = 60_000;
+const WEBGL_TEST_TIMEOUT_MS = 120_000;
 
 test("Hollow Pines: the Vampire room renders in 3D, the ghost rises, and banishing with Rewrite 1 is saved", async ({
   page,
@@ -132,6 +151,74 @@ test("Hollow Pines: the Vampire room renders in 3D, the ghost rises, and banishi
   await expect.poll(async () => (await read())?.state.banishedChoices ?? null).toEqual({
     [String(bossIndex)]: 0,
   });
+
+  // Hallway → the Werewolf room → "Let it be". Door clicks are ignored while
+  // the camera glides back into the hallway, so wait for it to arrive first.
+  await waitForSceneReady(page, { requireWebGL: true });
+  await waitForCameraAtRest(page);
+  await page.getByRole("button", { name: "Enter the Werewolf room" }).click();
+  await waitForSceneReady(page, { requireWebGL: true });
+  const letItBe = page.getByRole("button", { name: "Let it be" });
+  await expect(letItBe).toBeVisible({ timeout: 15_000 });
+  await letItBe.click();
+  // The ghost grins and attaches (the outro), then the run is back in the Hallway.
+  const enterZombie = page.getByRole("button", { name: "Enter the Zombie room" });
+  await expect(enterZombie).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Enter the Werewolf room" })).toHaveCount(0);
+
+  // Hallway → the Zombie room → "Skip room". Skip is ignored while the camera
+  // glides in, so wait for it to stop. That was the last room: on to the Exit.
+  await waitForSceneReady(page, { requireWebGL: true });
+  await waitForCameraAtRest(page);
+  await enterZombie.click();
+  await waitForSceneReady(page, { requireWebGL: true });
+  await waitForCameraAtRest(page);
+  await page.getByRole("button", { name: "Skip room" }).click();
+
+  // The Exit: the HUD names it and says how many ghosts follow (buildExitLine(1)).
+  await expect(page.getByRole("heading", { name: "Exit", exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
+  const exitStartedAt = Date.now();
+  await expect(
+    page.getByRole("region", { name: "Game controls" }).getByText(EXIT_LINE_ONE_GHOST, { exact: true }),
+  ).toBeVisible();
+  await waitForSceneReady(page, { requireWebGL: true });
+  await waitForCameraAtRest(page);
+  // The Werewolf ghost settles beside the path about 3.6 s in; the door starts
+  // to shut at 4.4 s. Take the picture in between.
+  const untilSettled = EXIT_SCREENSHOT_AT_MS - (Date.now() - exitStartedAt);
+  if (untilSettled > 0) await page.waitForTimeout(untilSettled);
+  await page.screenshot({ path: "screenshots/game-exit-following-ghosts.png", fullPage: true });
+
+  // "Skip to The Reckoning" ends the run long before the 15 s Exit timeout.
+  await page.getByRole("button", { name: "Skip to The Reckoning" }).click();
+  await expect(page).toHaveURL("/reckoning", { timeout: 15_000 });
+  await expect(
+    page.getByText("You banished 1 ghost. 1 still follows you.", { exact: true }).filter({ visible: true }),
+  ).toBeVisible({ timeout: 15_000 });
+
+  // The saved choices: the Vampire banished with rewrite 0, the Werewolf let
+  // be, the skipped Zombie in neither (a skip writes nothing, Decision D1).
+  const indexOfBoss = (monsterType: string): number => {
+    const room = level.rooms.find((r) => r.monsterType === monsterType);
+    expect(room, `Hollow Pines has a ${monsterType} room`).toBeDefined();
+    const b = room!.bossFinding;
+    const found = level.allFindings
+      .map((f, i) => ({ f, i }))
+      .filter(({ f }) => f.startIndex === b.startIndex && f.endIndex === b.endIndex && f.quote === b.quote);
+    expect(found, `exactly one finding matches the ${monsterType} boss`).toHaveLength(1);
+    return found[0].i;
+  };
+  const werewolfIndex = indexOfBoss("Werewolf");
+  const zombieIndex = indexOfBoss("Zombie");
+
+  const final = await read();
+  expect(final?.state.playedGame).toBe(true);
+  expect(final?.state.banishedChoices).toEqual({ [String(bossIndex)]: 0 });
+  expect(final?.state.ignoredIndices).toContain(werewolfIndex);
+  expect(final?.state.ignoredIndices).not.toContain(zombieIndex);
+  expect(Object.keys(final?.state.banishedChoices ?? {})).not.toContain(String(zombieIndex));
 
   network.assertClean();
 });

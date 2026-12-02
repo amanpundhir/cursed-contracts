@@ -24,13 +24,14 @@
 // hallway unmounts (the Scene keys it). ClausePlane and the door plaques
 // dispose their own CanvasTextures.
 
-import { useMemo, type Dispatch } from "react";
+import { useEffect, useMemo, type Dispatch } from "react";
 import type { LevelDescription, RoomPlan } from "@/lib/types";
 import Ghost from "@/game/ghost/Ghost";
 import type { Quality } from "@/game/rooms/costume";
 import { buildCostumeContext, costumeFor } from "@/game/rooms/costumes";
 import type { GameAction } from "@/game/state/actions";
 import type { PlaythroughState } from "@/game/state/playthrough";
+import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
 import ClausePlane from "@/game/text/ClausePlane";
 import Door from "@/game/hallway/Door";
 import {
@@ -52,6 +53,8 @@ export interface HallwayProps {
   quality: Quality;
   /** The same (GameRoot-wrapped) dispatcher the HUD uses. */
   dispatch: Dispatch<GameAction>;
+  /** Plays the hallway drone while the hallway is mounted. Default: silent. */
+  sound?: GameSound;
 }
 
 const WALL_COLOUR = "#3d3646";
@@ -75,7 +78,18 @@ const LAMP_POSITION: [number, number, number] = [0, HALLWAY_LAYOUT.height - 0.3,
 
 const HALF_PI = Math.PI / 2;
 
-export default function Hallway({ level, state, reducedScares, reducedMotion, quality, dispatch }: HallwayProps) {
+export default function Hallway({
+  level,
+  state,
+  reducedScares,
+  reducedMotion,
+  quality,
+  dispatch,
+  sound = SILENT_SOUND,
+}: HallwayProps) {
+  // The hallway drone, from mount to unmount (the cleanup is the loop's stop function).
+  useEffect(() => sound.startLoop("hallway"), [sound]);
+
   const { halfWidth, height, nearZ, farZ } = HALLWAY_LAYOUT;
   const width = halfWidth * 2;
   const length = nearZ - farZ;

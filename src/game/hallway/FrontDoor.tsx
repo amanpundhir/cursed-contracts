@@ -8,7 +8,8 @@
 // the foot of the façade, +y up, the façade's front face in the plane z = 0
 // facing +z (towards the camera), the house interior at z < 0. The door is
 // centred at x = 0. The Arrival camera stands at (0, 1.6, 6) looking at
-// (0, 1.5, 0), fov 60; the Exit camera at (0, 1.6, 4.5). Everything that
+// (0, 1.5, 0), fov 60; the Exit camera backs out from (0, 1.6, 1.4) to
+// (0, 1.65, 5.2) (see EXIT_VIEWPOINT and hallway/ExitScene.tsx). Everything that
 // matters sits inside that view: the façade is 8.4 m wide, its gable peaks at
 // 4.5 m (just under the top of the Arrival view), the moon and stars hang in
 // the sky above the left eave.
@@ -27,7 +28,8 @@
 // - The porch lanterns flicker gently (never a flash). Off under reduced
 //   scares or reduced motion. Comfort flags are read on every frame, so a
 //   toggle applies at once.
-// No sound here: the creak arrives with the sound engine (task 11).
+// Sound: the door creaks once at the start of each swing (open or shut),
+// through the optional `sound` prop (GameRoot's sound host).
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -40,6 +42,7 @@ import {
   wantsOpen,
   type DoorSwing,
 } from "@/game/logic/doorSwing";
+import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
 
 export interface FrontDoorProps {
   /**
@@ -58,6 +61,8 @@ export interface FrontDoorProps {
    * open, so the Following_Ghosts can drift out; `open={false}` swings it shut.
    */
   variant?: "arrival" | "exit";
+  /** Plays the creak at the start of each swing. Default: silent. */
+  sound?: GameSound;
 }
 
 // ── Layout, in metres ──────────────────────────────────────────────
@@ -189,7 +194,14 @@ interface DoorAnim {
   reportedOpen: boolean;
 }
 
-export default function FrontDoor({ open, reducedMotion, reducedScares, onOpened, variant = "arrival" }: FrontDoorProps) {
+export default function FrontDoor({
+  open,
+  reducedMotion,
+  reducedScares,
+  onOpened,
+  variant = "arrival",
+  sound = SILENT_SOUND,
+}: FrontDoorProps) {
   const hingeRef = useRef<Group>(null);
   const hallLightRef = useRef<PointLight>(null);
   const lanternLightRefs = useRef<(PointLight | null)[]>([]);
@@ -217,6 +229,7 @@ export default function FrontDoor({ open, reducedMotion, reducedScares, onOpened
       a.target = target;
       a.swing = startSwing(a.angle, target, reducedMotion);
       a.swingElapsedSec = 0;
+      sound.play("creak"); // once per swing
     } else {
       a.swingElapsedSec += dt;
     }

@@ -15,7 +15,9 @@
 //   and the back wall about 5.4 m (≈ 0.08); from the doorway, where the glide
 //   starts, the ghost is about 7.2 m away (≈ 0.26) and the back wall about
 //   9.6 m (≈ 0.49).
-// - Sunrise beats: no fog (task 12 may change this for the dim bedroom).
+// - Sunrise beats: no fog and no flashlight. The bedroom is small and lit by
+//   its own pre-dawn / sunrise lights (sunrise/SunriseEnding.tsx); fog in the
+//   page's night colour would grey out the sunrise.
 
 import type { Beat } from "@/game/state/playthrough";
 
@@ -60,7 +62,12 @@ export function isHauntedHouseBeat(beat: Beat): boolean {
   return beat === "arrival" || beat === "hallway" || beat === "room" || beat === "exit";
 }
 
-/** The flashlight is on in every haunted-house Beat (task 12 decides the bedroom). */
+/** The sunrise Beats (the bedroom): bedroomDim, bedroomLit and computer. */
+export function isSunriseBeat(beat: Beat): boolean {
+  return beat === "bedroomDim" || beat === "bedroomLit" || beat === "computer";
+}
+
+/** The flashlight is on in every haunted-house Beat, and off in the sunrise bedroom. */
 export function hasFlashlight(beat: Beat): boolean {
   return isHauntedHouseBeat(beat);
 }

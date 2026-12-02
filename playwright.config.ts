@@ -18,7 +18,12 @@ const SWIFTSHADER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable
 // WEBGL_WORKERS at a time: six of them at once starve each other too (the
 // Summoning → Choice step missed its 15 s limit in five of six files).
 const WEBGL_WORKERS = 2;
-const WEBGL_TESTS = ["**/game-hollow-pines.test.ts", "**/game-spectresocial.test.ts", "**/game-room-*.test.ts"];
+const WEBGL_TESTS = [
+  "**/game-hollow-pines.test.ts",
+  "**/game-spectresocial.test.ts",
+  "**/game-sunny-side.test.ts",
+  "**/game-room-*.test.ts",
+];
 
 export default defineConfig({
   testDir: "./tests/e2e",

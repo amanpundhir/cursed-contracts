@@ -548,6 +548,130 @@
         "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
         "timestamp": 1796188116175
       }
+    ],
+    "11.1 Implement the sound engine": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796190401261
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796190855506
+      }
+    ],
+    "11.2 Write unit tests for sound decisions": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796190856225
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796191500724
+      }
+    ],
+    "11.3 Wire sound into the game": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796190857346
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796191501232
+      }
+    ],
+    "11. Procedural sound": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796191501316
+      }
+    ],
+    "12.1 Build the sunrise bedroom": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796191502192
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796192937339
+      }
+    ],
+    "12.2 Add the sunrise HUD": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796191503005
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796192938351
+      }
+    ],
+    "12.3 Write the Sunny Side play-through": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796192939002
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796193291711
+      }
+    ],
+    "12. Sunrise ending": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796193291865
+      }
+    ],
+    "13.1 Build the Exit scene": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796193292272
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796193993413
+      }
+    ],
+    "13.2 Complete the Hollow Pines play-through": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796193993843
+      },
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796194237051
+      }
+    ],
+    "13. Exit": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796194237183
+      }
+    ],
+    "14. Checkpoint: before the final e2e pass": [
+      {
+        "executionId": "dd8c0354-312b-4dcb-9b70-13865e7b2378",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796194256907
+      }
     ]
   }
 }

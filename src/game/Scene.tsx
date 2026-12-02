@@ -16,7 +16,16 @@
 //   so leaving the Hallway unmounts it and R3F disposes its meshes.
 // - In a Room: the RoomShell with that one room's costume and its ghost
 //   encounter (Requirements 12.2, 12.10).
-// - Everywhere else: an empty dark space (background colour).
+// - In the sunrise beats (bedroomDim, bedroomLit, computer): the
+//   SunriseEnding bedroom, one subtree keyed "sunrise" for all three beats,
+//   so the curtains and the light animate across them (Requirement 19). No
+//   fog and no flashlight there (effects/atmosphere.ts).
+// - At the Exit: the ExitScene (hallway/ExitScene.tsx), the FrontDoor again
+//   (variant "exit", already open) with the camera backing out down the path
+//   and every Following_Ghost (bosses let be in this run, never banished or
+//   skipped ones) drifting out of the doorway after it, then the door
+//   swinging shut behind them (Requirements 17.1, 17.3). Keyed "exit", so it
+//   unmounts cleanly when the run ends.
 // - Always: the GuidedCamera, which glides (or, under reduced motion, cuts)
 //   to the fixed viewpoint of each Beat / Room and adds the clamped mouse
 //   look (Requirements 9.1–9.6, 22.3, 22.4). See camera/viewpoints.ts.
@@ -68,7 +77,7 @@ import { DARK_THEME } from "@/lib/theme";
 import GuidedCamera from "@/game/camera/GuidedCamera";
 import type { PointerSample } from "@/game/camera/mouseLook";
 import { ARRIVAL_VIEWPOINT, DEFAULT_FOV, viewpointFor } from "@/game/camera/viewpoints";
-import { hasFlashlight } from "@/game/effects/atmosphere";
+import { hasFlashlight, isSunriseBeat } from "@/game/effects/atmosphere";
 import Effects from "@/game/effects/Effects";
 import Flashlight from "@/game/effects/Flashlight";
 import Fog from "@/game/effects/Fog";
@@ -78,11 +87,14 @@ import type { PlaythroughState } from "@/game/state/playthrough";
 import type { EncounterView } from "@/game/state/encounter";
 import { sceneFrameKey } from "@/game/state/frameKey";
 import Encounter from "@/game/ghost/Encounter";
+import ExitScene from "@/game/hallway/ExitScene";
 import FrontDoor from "@/game/hallway/FrontDoor";
 import Hallway from "@/game/hallway/Hallway";
 import RoomShell from "@/game/rooms/RoomShell";
 import type { Quality } from "@/game/rooms/costume";
 import { buildCostumeContext, costumeFor } from "@/game/rooms/costumes";
+import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
+import SunriseEnding from "@/game/sunrise/SunriseEnding";
 import { useReducedMotion } from "@/game/useReducedMotion";
 
 export interface SceneProps {
@@ -106,10 +118,17 @@ export interface SceneProps {
   onContextLost?: () => void;
   /** Called with true when a camera glide starts and false when it ends. */
   onGlideChange?: (gliding: boolean) => void;
+  /**
+   * GameRoot's sound host (mute, volume, suspend and close are applied there).
+   * Passed to the FrontDoor (creak), the Hallway (drone) and the RoomShell
+   * (costume drone). The encounter stinger and chime, and the sunrise alarm
+   * and sip, are played by GameRoot (so the text-only house hears them too).
+   */
+  sound?: GameSound;
 }
 
 export default function Scene(props: SceneProps) {
-  const { state, level, prefs, dispatch, encounter = null, running, quality } = props;
+  const { state, level, prefs, dispatch, encounter = null, running, quality, sound = SILENT_SOUND } = props;
   const frameKey = sceneFrameKey(state);
   const reducedMotion = useReducedMotion();
   const settings = qualitySettings(quality);
@@ -205,6 +224,7 @@ export default function Scene(props: SceneProps) {
             open="auto"
             reducedMotion={reducedMotion}
             reducedScares={prefs.reducedScares}
+            sound={sound}
           />
         )}
         {state.beat === "hallway" && (
@@ -216,6 +236,7 @@ export default function Scene(props: SceneProps) {
             reducedMotion={reducedMotion}
             quality={quality}
             dispatch={dispatch}
+            sound={sound}
           />
         )}
         {roomIndex !== null && room && (
@@ -228,6 +249,29 @@ export default function Scene(props: SceneProps) {
             quality={quality}
             encounter={encounter}
             dispatch={dispatch}
+            sound={sound}
+          />
+        )}
+        {state.beat === "exit" && (
+          <ExitScene
+            key="exit"
+            level={level}
+            state={state}
+            reducedMotion={reducedMotion}
+            reducedScares={prefs.reducedScares}
+            quality={quality}
+            sound={sound}
+          />
+        )}
+        {/* One subtree for all three sunrise beats, so the curtains and the light carry on between them. */}
+        {isSunriseBeat(state.beat) && (
+          <SunriseEnding
+            key="sunrise"
+            state={state}
+            dispatch={dispatch}
+            reducedMotion={reducedMotion}
+            reducedScares={prefs.reducedScares}
+            quality={quality}
           />
         )}
         {/* High only. Mounting / unmounting builds / disposes the composer; the Canvas stays. */}
@@ -246,6 +290,7 @@ interface RoomStageProps {
   quality: Quality;
   encounter: EncounterView | null;
   dispatch: Dispatch<GameAction>;
+  sound: GameSound;
 }
 
 /**
@@ -254,7 +299,7 @@ interface RoomStageProps {
  * belongs to this room, the ghost encounter in the shell's ghost slot.
  * Keyed by room index in the Scene, so each room gets fresh meshes.
  */
-function RoomStage({ roomIndex, room, reducedScares, reducedMotion, quality, encounter, dispatch }: RoomStageProps) {
+function RoomStage({ roomIndex, room, reducedScares, reducedMotion, quality, encounter, dispatch, sound }: RoomStageProps) {
   const costume = costumeFor(room.monsterType);
   const severity = room.bossFinding.severity;
   // Rebuilt when a comfort setting or the quality changes, so live toggles
@@ -268,7 +313,7 @@ function RoomStage({ roomIndex, room, reducedScares, reducedMotion, quality, enc
   const showParchment = active !== null && active.phase !== "rising";
 
   return (
-    <RoomShell room={room} costume={costume} ctx={ctx} showParchment={showParchment}>
+    <RoomShell room={room} costume={costume} ctx={ctx} showParchment={showParchment} sound={sound}>
       {active && (
         <Encounter
           boss={room.bossFinding}
