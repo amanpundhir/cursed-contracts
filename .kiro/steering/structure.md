@@ -20,7 +20,7 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   ├── summoning/page.tsx      #   Loading / analysis screen
 │   │   ├── choice/page.tsx         #   Enter the house vs. show results
 │   │   ├── lures/page.tsx          #   The two lure screens
-│   │   ├── game/page.tsx           #   Fine Print Manor (placeholder until the 3D game spec)
+│   │   ├── game/page.tsx           #   Fine Print Manor (renders GameClient)
 │   │   ├── reckoning/page.tsx      #   The Reckoning
 │   │   ├── _components/            #   Shared page parts (underscore = not a route)
 │   │   │   ├── SiteHeader.tsx, ComfortControls.tsx, PreferencesEffect.tsx  # header; reduced scares, mute, volume
@@ -49,20 +49,75 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   ├── madameClient.ts         #   Browser call to /api/madame-clause
 │   │   └── madameText.ts           #   Pure: Madame panel and "Ask Madame" wording
 │   │
-│   ├── game/                       # 3D game — Fine Print Manor
-│   │   ├── Scene.tsx               #   Root R3F canvas
-│   │   ├── camera/                 #   Guided camera paths
-│   │   ├── hallway/                #   Hallway mesh and wall text
-│   │   ├── rooms/                  #   Room shell + per-type costumes
-│   │   │   ├── RoomShell.tsx
-│   │   │   ├── VampireRoom.tsx
-│   │   │   ├── ZombieRoom.tsx
-│   │   │   ├── PhantomRoom.tsx
-│   │   │   ├── MummyRoom.tsx
-│   │   │   └── WerewolfRoom.tsx
-│   │   ├── ghost/                  #   Ghost encounter (rise, curse line, choice)
-│   │   ├── sunrise/                #   Sunrise ending
-│   │   └── effects/                #   Flashlight, fog, grain, vignette, bloom
+│   ├── game/                       # 3D game — Fine Print Manor (imports only src/game/ and src/lib/)
+│   │   ├── GameRoot.tsx            #   One playthrough: reducer, HUD, sound host; lazy-loads Scene
+│   │   ├── Scene.tsx               #   Root R3F <Canvas>: picks what to draw per beat and room
+│   │   ├── useReducedMotion.ts     #   Live `prefers-reduced-motion` hook
+│   │   ├── state/                  #   Pure game flow (no React, no Three.js)
+│   │   │   ├── playthrough.ts      #     Playthrough_State type and initial state
+│   │   │   ├── actions.ts          #     Game_Action: every event the HUD and Scene send
+│   │   │   ├── reducer.ts          #     playthroughReducer: the only flow transitions
+│   │   │   ├── encounter.ts        #     Ghost encounter phases, timings, choice menu
+│   │   │   ├── sessionWrites.ts    #     Boss choice → recordBanish / recordLetItBe
+│   │   │   └── frameKey.ts         #     Names the place being drawn (scene-ready signal)
+│   │   ├── logic/                  #   Pure helpers (no React, no Three.js)
+│   │   │   ├── openingLine.ts, exitLine.ts   # Front-door and leaving subtitles
+│   │   │   ├── rewrite.ts          #     "Rewrite n" button → rewrite index
+│   │   │   ├── severityGlow.ts     #     Glow strength per severity
+│   │   │   ├── flicker.ts          #     Room-light flicker on arrival
+│   │   │   ├── findFinding.ts      #     findFindingIndex: match a finding after the session round trip
+│   │   │   ├── scriptedTime.ts     #     Scripted-time budget (3-minute cap)
+│   │   │   ├── layoutClause.ts     #     Wall-clause word wrap and 240-char truncation
+│   │   │   └── doorSwing.ts        #     Front-door swing timing
+│   │   ├── hud/                    #   HTML overlay (no Three.js)
+│   │   │   ├── Hud.tsx             #     Subtitles, announcements, a button for every action
+│   │   │   ├── hudTheme.ts         #     HUD colours from DARK_THEME
+│   │   │   ├── ReadTheWalls.tsx    #     Full text of the wall clauses in this place
+│   │   │   └── QualityToggle.tsx   #     High / Low quality switch
+│   │   ├── camera/
+│   │   │   ├── viewpoints.ts       #     Pure: fixed viewpoints and glide plans
+│   │   │   ├── mouseLook.ts        #     Pure: small clamped mouse look
+│   │   │   └── GuidedCamera.tsx    #     Moves the camera along glide plans
+│   │   ├── hallway/
+│   │   │   ├── FrontDoor.tsx       #     House front with the swinging door (Arrival and Exit)
+│   │   │   ├── Door.tsx            #     One room's glowing door
+│   │   │   ├── Hallway.tsx         #     Corridor, doors, wall clauses, following ghosts
+│   │   │   ├── hallwayPlaces.ts    #     Pure: corridor layout and wall places
+│   │   │   ├── ExitScene.tsx       #     Leaving the house with the following ghosts
+│   │   │   └── exitGhosts.ts       #     Pure: exit ghost paths and timing
+│   │   ├── rooms/                  #   One room shell + per-type costumes
+│   │   │   ├── costume.ts          #     The RoomCostume contract
+│   │   │   ├── costumes.ts         #     Monster type → costume registry, shared room layout
+│   │   │   ├── RoomShell.tsx       #     Shared room: walls, ghost spot, wall clauses
+│   │   │   ├── wallPlaces.ts       #     Pure: room wall places and clause assignment
+│   │   │   ├── VampireRoom.tsx, ZombieRoom.tsx, PhantomRoom.tsx, MummyRoom.tsx, WerewolfRoom.tsx  # costumes
+│   │   │   └── werewolfWords.ts    #     Pure: the library's shifting words
+│   │   ├── ghost/
+│   │   │   ├── Ghost.tsx           #     Translucent emissive boss ghost
+│   │   │   ├── Encounter.tsx       #     Rise, curse line and choice in the room
+│   │   │   └── shape.ts            #     Pure: ghost body dimensions
+│   │   ├── sunrise/
+│   │   │   ├── SunriseEnding.tsx   #     Clean-contract bedroom at dawn
+│   │   │   ├── bedroomLayout.ts    #     Pure: bedroom layout
+│   │   │   └── sunriseLight.ts     #     Pure: curtains, light and fading ghosts over time
+│   │   ├── effects/
+│   │   │   ├── Fog.tsx, Flashlight.tsx       # Distance fog; the player's spotlight
+│   │   │   ├── Effects.tsx         #     High-quality bloom, vignette, film grain
+│   │   │   ├── NoBloom.tsx         #     Keeps readable surfaces out of the bloom
+│   │   │   ├── quality.ts          #     Pure: what High / Low changes
+│   │   │   ├── atmosphere.ts       #     Pure: fog and flashlight per beat
+│   │   │   ├── flashlightAim.ts    #     Pure: where the flashlight points
+│   │   │   └── triangleCount.ts    #     Pure: triangle budget probe for the e2e check
+│   │   ├── text/
+│   │   │   ├── drawClause.ts       #     Paints a clause on a 2D canvas (page font, no font files)
+│   │   │   └── ClausePlane.tsx     #     Clause plane with a CanvasTexture
+│   │   ├── sound/                  #   Procedural Web Audio, no sound files, no Three.js
+│   │   │   ├── SoundEngine.ts      #     Sound_Engine: loops, stingers, volume, mute
+│   │   │   ├── voices.ts           #     Oscillator and noise recipes
+│   │   │   ├── GameSound.ts        #     Type-only interface the components see
+│   │   │   └── soundHost.ts        #     Owns the engine for one GameRoot
+│   │   └── webgl/
+│   │       └── probe.ts            #     hasWebGL(): else the Text_Only_House
 │   │
 │   ├── analysis/                   # Contract analysis and Madame Clause (server side, except extract.ts)
 │   │   ├── extract.ts              #   pdf.js text extraction (browser only)
@@ -87,7 +142,7 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   ├── graveyard-shift/
 │   │   └── sunny-side/
 │   │
-│   ├── assets/                     # Static assets (models, textures, sounds, fonts)
+│   ├── assets/                     # Static assets (empty .gitkeep folders: the game's geometry, sound and text are procedural)
 │   │   ├── models/
 │   │   ├── textures/
 │   │   ├── sounds/
@@ -174,14 +229,20 @@ Neither the game nor The Reckoning imports from `src/analysis/` directly. Everyt
 
 - **One exception:** the Landing upload form (`src/app/_components/UploadForm.tsx`) imports the browser-only Extractor (`src/analysis/extract.ts`, plus its error type) so PDFs are read in the browser. No other page or component imports `src/analysis/`.
 - `src/reckoning/` imports only from `src/lib/`. It never imports `src/app/`: `ThemedLoading` and `RecoveryScreen` are passed to `ReckoningView` as props by `src/app/reckoning/page.tsx`.
-- `/game` renders `GameClient.tsx`, the only `src/app/` file that reaches `src/game/`, and only through `next/dynamic(() => import("@/game/GameRoot"), { ssr: false })`. Its other imports come from `src/lib/` and sibling components.
-- After the sessionStorage round trip, findings are copies. The game must find a room's boss in `allFindings` by `startIndex`/`endIndex`/`quote`, never by object identity.
+- `/game` renders `GameClient.tsx`, the only `src/app/` file that reaches `src/game/`, and only through `next/dynamic(() => import("@/game/GameRoot"), { ssr: false })`. Its other imports come from `src/lib/` and sibling components. `GameRoot` in turn lazy-loads `Scene` with `React.lazy`, so the 3D chunk loads last.
+- `src/game/` imports only from `src/lib/` and `src/game/`, and never `next` or `next/*` (navigation stays in `GameClient`). Three.js packages (`three`, `@react-three/*`, `postprocessing`) are imported only under `src/game/`, and never reached from `hud/`, `state/`, `logic/`, `sound/` or the pure helpers (the `PURE_HELPERS` list in the test). `src/game/` imports no audio or font files.
+- After the sessionStorage round trip, findings are copies. The game finds a room's boss in `allFindings` with `findFindingIndex` (`src/game/logic/findFinding.ts`), matching `startIndex` + `endIndex` + `quote`, never with `indexOf` or object identity.
+
+The same test enforces these game rules. It tracks `import type` separately: the pure helpers may not import React or Three.js even as types, and `sound/GameSound.ts` must be type-only.
 
 ---
 
 ## E2E request budget
 
 All e2e files share one dev server, and each API route allows 10 requests per minute. Keep each endpoint at **≤ 10 requests** across the whole suite, and state each file's share in its header comment. Mock LLM replies live in `tests/e2e/fixtures/` (`analyze-mock.json`, `madame-mock.json`).
+
+- Game e2e files use `guardNetwork` from `tests/e2e/helpers/game.ts` (it fails the test on any request to `/api/analyze`, `/api/madame-clause` or another origin) and state "0 requests" in their header.
+- The files that draw the real 3D scene run in the `chromium-webgl` project (SwiftShader, 2 workers), after the main `chromium` project finishes. Add new WebGL files to `WEBGL_TESTS` in `playwright.config.ts`.
 
 ---
 

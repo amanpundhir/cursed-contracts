@@ -55,6 +55,10 @@
 // disposes every declarative geometry and material; ClausePlane and the
 // encounter's plaques dispose their own CanvasTextures in effect cleanups.
 //
+// Triangle budget (Requirement 28.1): TriangleCounter (bottom of this file)
+// writes the triangles drawn per frame onto the Canvas wrapper as
+// `data-triangles`, for tests/e2e/game-performance.test.ts.
+//
 // Lifecycle contract (Requirements 24.2, 25.2, 30.2):
 // - `running` false  -> frameloop "never": no frames are drawn.
 // - `onFirstFrame(key)` fires once after the first frame drawn for each
@@ -69,7 +73,7 @@
 //   forceContextLoss() (see releaseCanvas below). Re-shown: a fresh canvas.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch } from "react";
-import { Canvas, addAfterEffect, useThree, type RootState } from "@react-three/fiber";
+import { Canvas, addAfterEffect, useFrame, useThree, type RootState } from "@react-three/fiber";
 import { Selection } from "@react-three/postprocessing";
 import type { LevelDescription, RoomPlan } from "@/lib/types";
 import type { Preferences } from "@/lib/session";
@@ -82,6 +86,10 @@ import Effects from "@/game/effects/Effects";
 import Flashlight from "@/game/effects/Flashlight";
 import Fog from "@/game/effects/Fog";
 import { qualitySettings } from "@/game/effects/quality";
+import {
+  TRIANGLE_COUNTER_PRIORITY,
+  shouldPublishTriangles,
+} from "@/game/effects/triangleCount";
 import type { GameAction } from "@/game/state/actions";
 import type { PlaythroughState } from "@/game/state/playthrough";
 import type { EncounterView } from "@/game/state/encounter";
@@ -166,6 +174,9 @@ export default function Scene(props: SceneProps) {
     const onLost = () => callbacksRef.current.onContextLost?.();
     canvas.addEventListener("webglcontextlost", onLost);
     detachLostListenerRef.current = () => canvas.removeEventListener("webglcontextlost", onLost);
+    // TriangleCounter resets the renderer's stats once per frame itself, so
+    // they add up every render() of a frame (composer passes included).
+    root.gl.info.autoReset = false;
     rootRef.current = root;
   }, []);
 
@@ -277,6 +288,7 @@ export default function Scene(props: SceneProps) {
         {/* High only. Mounting / unmounting builds / disposes the composer; the Canvas stays. */}
         {settings.composer && <Effects />}
         <FirstFrameSignal frameKey={frameKey} onFirstFrame={handleFirstFrame} />
+        <TriangleCounter frameKey={frameKey} />
       </Selection>
     </Canvas>
   );
@@ -361,6 +373,55 @@ function FirstFrameSignal({ frameKey, onFirstFrame }: { frameKey: string; onFirs
     invalidate(); // Ask for a frame in case the loop is idle (e.g. "demand").
     return stop;
   }, [frameKey, onFirstFrame, invalidate]);
+
+  return null;
+}
+
+/**
+ * Triangle budget probe (Requirement 28.1). Writes, on the Canvas wrapper
+ * (data-testid="game-scene"):
+ * - `data-triangles`: every triangle drawn in one whole frame (scene, shadow
+ *   maps and postprocessing passes), from `renderer.info.render.triangles`;
+ * - `data-triangles-frame`: the frame key that frame showed ("hallway:-", "room:1", …);
+ * - `data-triangles-sample`: a counter bumped on each write, so a test can wait for a fresh one.
+ *
+ * `info.autoReset` is turned off in handleCreated and `info.reset()` is called here, once per
+ * frame, before anything else runs or renders (see effects/triangleCount.ts
+ * for why). The value is read just before that reset, so it is the previous
+ * frame's total. It is written straight to the DOM, never into React state,
+ * and only at a new frame key or every TRIANGLE_PUBLISH_INTERVAL_FRAMES frames.
+ */
+function TriangleCounter({ frameKey }: { frameKey: string }) {
+  const keyRef = useRef(frameKey);
+  useLayoutEffect(() => {
+    keyRef.current = frameKey;
+  });
+  const statsRef = useRef({
+    drawnKey: null as string | null,
+    publishedKey: null as string | null,
+    frames: 0,
+    sample: 0,
+  });
+
+  useFrame(({ gl }) => {
+    const info = gl.info;
+    const stats = statsRef.current;
+    if (stats.drawnKey !== null) {
+      stats.frames += 1;
+      if (shouldPublishTriangles(stats.frames, stats.drawnKey, stats.publishedKey)) {
+        const target = gl.domElement.closest<HTMLElement>('[data-testid="game-scene"]') ?? gl.domElement;
+        stats.sample += 1;
+        target.setAttribute("data-triangles", String(info.render.triangles));
+        target.setAttribute("data-triangles-frame", stats.drawnKey);
+        target.setAttribute("data-triangles-sample", String(stats.sample));
+        stats.publishedKey = stats.drawnKey;
+        stats.frames = 0;
+      }
+    }
+    info.reset();
+    // The scene committed for this key is what this frame is about to draw.
+    stats.drawnKey = keyRef.current;
+  }, TRIANGLE_COUNTER_PRIORITY);
 
   return null;
 }

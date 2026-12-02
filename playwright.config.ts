@@ -23,6 +23,8 @@ const WEBGL_TESTS = [
   "**/game-spectresocial.test.ts",
   "**/game-sunny-side.test.ts",
   "**/game-room-*.test.ts",
+  "**/game-keyboard.test.ts",
+  "**/game-performance.test.ts",
 ];
 
 export default defineConfig({

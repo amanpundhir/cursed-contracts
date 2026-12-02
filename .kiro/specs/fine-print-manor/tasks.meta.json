@@ -672,6 +672,80 @@
         "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
         "timestamp": 1796194256907
       }
+    ],
+    "15.1 Write the keyboard-only play-through": [
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796195261366
+      },
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796195625180
+      }
+    ],
+    "15.2 Add an automated triangle-budget check": [
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796195261479
+      },
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796195625868
+      }
+    ],
+    "15.3 Audit the request budget and the visual diary": [
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796195627319
+      },
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796196022832
+      }
+    ],
+    "16. Final import-boundary re-check": [
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796195627616
+      },
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796196023073
+      }
+    ],
+    "15. Finish the end-to-end suite": [
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796196022922
+      }
+    ],
+    "17. Docs: structure, asset licences and build log": [
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796196023356
+      },
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796196352759
+      }
+    ],
+    "18. Final checkpoint": [
+      {
+        "executionId": "4e70cf62-c56e-43f5-b804-306c289f1d17",
+        "chatSessionId": "sess_3e055fd5-8703-4465-b384-e85041fbdbbb",
+        "timestamp": 1796196353028
+      }
     ]
   }
 }

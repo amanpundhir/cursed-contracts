@@ -9,11 +9,13 @@
 // Request budget (10 per minute per endpoint, one shared server for all files):
 // this file sends 0 requests to /api/analyze and 0 to /api/madame-clause.
 // It uses only the Hollow Pines sample, which is pre-computed (Requirement
-// 30.11), and the text-only test fails if any /api/* request is made.
+// 30.11), and the text-only test's guardNetwork fails on any request to
+// /api/analyze, /api/madame-clause or another origin.
 //
 // Cache Components keep hidden pages in the document (<Activity mode="hidden">),
 // so locators use getByRole (which skips hidden elements) or .filter({ visible: true }).
 import { expect, test, type Page } from "@playwright/test";
+import { guardNetwork, startSample } from "./helpers/game";
 
 const HOUSE_NAME = "Fine Print Manor";
 // Written out here (not imported from src/game/hud) so the test checks the
@@ -51,6 +53,7 @@ test("with JavaScript disabled, /game shows the Fine Print Manor heading and no 
 
 test("without WebGL, the text-only house shows its notice and the HUD reaches The Reckoning", async ({
   page,
+  baseURL,
 }) => {
   // Every canvas context request fails, so the WebGL probe reports no WebGL.
   await page.addInitScript(() => {
@@ -59,26 +62,10 @@ test("without WebGL, the text-only house shows its notice and the HUD reaches Th
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
 
-  const apiRequests: string[] = [];
-  page.on("request", (req) => {
-    const p = new URL(req.url()).pathname;
-    if (p.startsWith("/api/")) apiRequests.push(`${req.method()} ${p}`);
-  });
+  const network = guardNetwork(page, baseURL ?? "http://localhost:3100");
 
   // Landing → Hollow Pines (a sample, no AI call) → Choice → enter the house.
-  await page.goto("/");
-  await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("button", { name: "Reduced scares" })).toBeEnabled();
-  await page
-    .getByRole("region", { name: "Pick a cursed contract" })
-    .getByRole("button", { name: /Hollow Pines Apartments/ })
-    .click();
-  await expect(page).toHaveURL("/choice", { timeout: 15_000 });
-  await page
-    .getByRole("link", { name: "Enter the house… if you dare" })
-    .filter({ visible: true })
-    .click();
-  await expect(page).toHaveURL("/game", { timeout: 15_000 });
+  await startSample(page, "hollow-pines");
 
   // The Text_Only_House: notice, data attributes, no canvas (25.1, 25.3).
   await expect(page.getByText(TEXT_ONLY_NOTICE, { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -97,5 +84,5 @@ test("without WebGL, the text-only house shows its notice and the HUD reaches Th
     timeout: 15_000,
   });
 
-  expect(apiRequests, "requests to /api/*").toEqual([]);
+  network.assertClean();
 });

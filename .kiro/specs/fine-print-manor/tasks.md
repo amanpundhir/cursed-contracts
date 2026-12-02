@@ -425,18 +425,18 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
 - [x] 14. Checkpoint: before the final e2e pass
   - Ensure all tests pass (`npx vitest run`, `npm run build`, `npx playwright test`), ask the user if questions arise.
 
-- [ ] 15. Finish the end-to-end suite
-  - [ ] 15.1 Write the keyboard-only play-through
+- [x] 15. Finish the end-to-end suite
+  - [x] 15.1 Write the keyboard-only play-through
     - New `tests/e2e/game-keyboard.test.ts` (header: 0 requests to each API route, uses `guardNetwork`): play the Vampire room in Hollow Pines with only Tab, Enter and Space, checking focus moves to the first new choice each time.
     - **Check:** `npx playwright test tests/e2e/game-keyboard.test.ts`
     - _Requirements: 20.2, 20.3, 30.7_
 
-  - [ ]* 15.2 Add an automated triangle-budget check
+  - [x]* 15.2 Add an automated triangle-budget check
     - In `Scene.tsx`, expose `renderer.info.render.triangles` on a `data-triangles` attribute. New `tests/e2e/game-performance.test.ts` (0 requests per API route): in the hallway and each Hollow Pines room, the value is at most 100,000.
     - **Check:** `npx playwright test tests/e2e/game-performance.test.ts`
     - _Requirements: 28.1_
 
-  - [ ] 15.3 Audit the request budget and the visual diary
+  - [x] 15.3 Audit the request budget and the visual diary
     - Confirm every new game e2e file calls `guardNetwork` and states "0 requests" per API route in its header, and that the shares in the existing files' headers still add up to ≤ 10 per endpoint.
     - Delete the obsolete `screenshots/game-placeholder-hollow-pines.png` (`screenshots/` is not committed).
     - Run the whole suite and confirm all nine required screenshots exist: `game-arrival-hollow-pines.png`, `game-hallway-hollow-pines.png`, `game-vampire-room-hollow-pines.png`, `game-ghost-encounter-vampire.png`, `game-exit-following-ghosts.png`, `game-hallway-spectresocial-easter-egg.png`, `sunrise-bedroom-dim.png`, `sunrise-curtains-open.png`, `sunrise-approve-screen.png`.
@@ -444,13 +444,13 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
     - _Requirements: 26.1, 30.8, 30.9, 30.11, 30.12_
   - **Commit:** `test(game): add keyboard play-through and audit e2e budget`
 
-- [ ] 16. Final import-boundary re-check
+- [x] 16. Final import-boundary re-check
   - Re-read `tests/unit/import-boundaries.test.ts` against everything now under `src/game/` (sound, sunrise, camera, effects, costumes). Add a rule for any new pattern, for example that `src/game/hud/` and `src/game/state/` never import Three.js packages, so the HUD stays light.
   - **Check:** `npx vitest run` passes in full.
   - **Commit:** `test(game): tighten import-boundary rules for the finished game`
   - _Requirements: 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 29.3, 29.4_
 
-- [ ] 17. Docs: structure, asset licences and build log
+- [x] 17. Docs: structure, asset licences and build log
   - Update the `src/game/` part of the folder layout in `.kiro/steering/structure.md` with the real folders (`state/`, `logic/`, `hud/`, `camera/`, `hallway/`, `rooms/`, `ghost/`, `sunrise/`, `effects/`, `text/`, `sound/`, `webgl/`), replace `GamePlaceholderClient.tsx` with `GameClient.tsx` in the `_components/` list, and update the one-connection rule note about `/game`. Leave the `game-design.md` `fileMatchPattern` as `src/game/**`.
   - Confirm `src/assets/` gained no files, so `ASSETS-LICENSES.md` needs no new rows. Record that in the build log.
   - Append a dated `BUILD-LOG.md` entry (what was asked, what was done, Kiro features used, anything surprising), including the hand-checked frame rate on Low quality.
@@ -458,7 +458,7 @@ All TypeScript is strict mode. All game code lives under `src/game/` and imports
   - **Commit:** `docs: update structure and build log for Fine Print Manor`
   - _Requirements: 26.3, 26.4, 28.2_
 
-- [ ] 18. Final checkpoint
+- [x] 18. Final checkpoint
   - Ensure all tests pass (`npx tsc --noEmit`, `npx vitest run`, `npm run build`, `npx playwright test`), ask the user if questions arise.
 
 ## Notes
