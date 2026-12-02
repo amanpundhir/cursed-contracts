@@ -77,7 +77,7 @@ test("SpectreSocial: the Phantom portrait gallery renders in 3D and the HUD show
 
   await expect(gameRoot(page).locator("canvas")).toBeVisible();
   await page.waitForTimeout(STABLE_FRAME_MS);
-  await page.screenshot({ path: "screenshots/game-phantom-room-spectresocial.png", fullPage: true });
+  await page.screenshot({ path: "screenshots/game-room-phantom.png", fullPage: true });
 
   network.assertClean();
 });

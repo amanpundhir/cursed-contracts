@@ -26,7 +26,7 @@ import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { LevelDescription, RoomPlan } from "@/lib/types";
-import Ghost from "@/game/ghost/Ghost";
+import WraithSilhouette from "@/game/ghost/WraithSilhouette";
 import FrontDoor from "@/game/hallway/FrontDoor";
 import {
   EXIT_GHOST_FADE_SEC,
@@ -38,7 +38,7 @@ import {
 } from "@/game/hallway/exitGhosts";
 import { followingGhostRooms } from "@/game/hallway/hallwayPlaces";
 import type { Quality } from "@/game/rooms/costume";
-import { buildCostumeContext, costumeFor } from "@/game/rooms/costumes";
+import { buildCostumeContext } from "@/game/rooms/costumes";
 import type { PlaythroughState } from "@/game/state/playthrough";
 import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
 
@@ -54,6 +54,7 @@ export interface ExitSceneProps {
 
 /** A long pause (tab switch) must not make the ghosts jump. */
 const MAX_DELTA_SEC = 0.1;
+
 
 /** How many of `count` ghosts have been released `t` seconds into the Exit. */
 function releasedCount(count: number, t: number, reducedMotion: boolean): number {
@@ -149,14 +150,11 @@ interface ExitGhostProps {
 }
 
 /**
- * One let-be Boss_Ghost in its Monster_Colour, with its costume's
- * GhostFeature. It uses the Ghost's "rising" phase as a gentle fade-in. The
- * context always sets reducedScares, because the Exit has no scares: the
- * Ghost then drifts up a little while fading in instead of rising from under
- * the floor. (Only the Ghost's rise and dissolve read that flag; no
- * GhostFeature does.) Once the fade is over, the "rising" pose is the plain
- * visible pose with the idle float and sway (off under reduced motion, where
- * the fade has length 0).
+ * One let-be Boss_Ghost: the lightweight veiled wraith (WraithSilhouette) in
+ * its muted monster colour. It forms from the hem up over EXIT_GHOST_FADE_SEC
+ * as it is released (at once under reduced motion), then drifts gently (still
+ * under reduced motion). The Exit has no scares: no rise from the floor, no
+ * flash.
  */
 function ExitGhost({ room, reducedMotion, quality }: ExitGhostProps) {
   const severity = room.bossFinding.severity;
@@ -164,13 +162,13 @@ function ExitGhost({ room, reducedMotion, quality }: ExitGhostProps) {
     () => buildCostumeContext({ monsterType: room.monsterType, severity, reducedScares: true, reducedMotion, quality }),
     [room.monsterType, severity, reducedMotion, quality],
   );
-  const { GhostFeature } = costumeFor(room.monsterType);
   return (
-    <Ghost
-      ctx={ctx}
-      Feature={GhostFeature}
-      phase="rising"
-      phaseDurationSec={reducedMotion ? 0 : EXIT_GHOST_FADE_SEC}
+    <WraithSilhouette
+      colour={ctx.colour}
+      glow={ctx.glow}
+      pulsing={ctx.pulsing}
+      reducedMotion={reducedMotion}
+      fadeInSec={reducedMotion ? 0 : EXIT_GHOST_FADE_SEC}
     />
   );
 }

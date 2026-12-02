@@ -57,7 +57,7 @@ test("Graveyard Shift: the Mummy crypt renders in 3D and the HUD shows the boss 
   await expect(page.getByRole("button", { name: "Banish it" })).toBeVisible({ timeout: 15_000 });
   await waitForCameraAtRest(page);
   await page.waitForTimeout(STABLE_FRAME_MS);
-  await page.screenshot({ path: "screenshots/game-mummy-room-graveyard-shift.png", fullPage: true });
+  await page.screenshot({ path: "screenshots/game-room-mummy.png", fullPage: true });
 
   // The HUD quotes the Mummy boss clause exactly as stored in the session.
   const session = await page.evaluate((key) => {

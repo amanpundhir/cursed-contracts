@@ -44,7 +44,7 @@ import {
   type SpotLight,
 } from "three";
 import type { LookState, PointerNdc, PointerSample } from "@/game/camera/mouseLook";
-import { WALK_BOUNDS } from "@/game/camera/walk";
+import { WALK_BOUNDS, type WalkObstacle } from "@/game/camera/walk";
 import type { CameraSpace } from "@/game/camera/viewpoints";
 import DustMotes from "@/game/effects/DustMotes";
 import { AIM_CENTRE, flashlightAimNdc, followAim } from "@/game/effects/flashlightAim";
@@ -52,7 +52,9 @@ import {
   BOB_REST,
   HAND_FOLLOW_RATE,
   HAND_LENS_OFFSET,
+  HAND_WALL_MARGIN_M,
   bobOffset,
+  distanceToBox,
   distanceToWall,
   handRetract,
   stepBob,
@@ -74,7 +76,11 @@ export interface FlashlightProps {
   shadows: boolean;
   /** Dust motes floating in the beam (High quality, no reduced motion). */
   dust: boolean;
+  /** Large props in this space (camera/walk.ts): the hand pulls back from them as from a wall. */
+  obstacles?: readonly WalkObstacle[];
 }
+
+const NO_OBSTACLES: readonly WalkObstacle[] = [];
 
 /** Warm white, like an old torch bulb. */
 export const FLASHLIGHT_COLOUR = "#ffe2b8";
@@ -147,7 +153,15 @@ function prepareTorch(root: Object3D): void {
   });
 }
 
-export default function Flashlight({ pointerRef, lookRef, reducedMotion, space, shadows, dust }: FlashlightProps) {
+export default function Flashlight({
+  pointerRef,
+  lookRef,
+  reducedMotion,
+  space,
+  shadows,
+  dust,
+  obstacles = NO_OBSTACLES,
+}: FlashlightProps) {
   const torch = useManorModel("vintage_flashlight", { castShadow: false, receiveShadow: false, prepare: prepareTorch });
 
   const lightRef = useRef<SpotLight>(null);
@@ -224,11 +238,28 @@ export default function Flashlight({ pointerRef, lookRef, reducedMotion, space, 
       const flat = Math.hypot(dir.x, dir.z);
       const toWall = flat > 1e-6 ? distanceToWall(walls, camera.position.x, camera.position.z, dir.x / flat, dir.z / flat) / flat : Infinity;
       aimDistance = toWall;
-      // The wall straight ahead of the view decides how far the hand pulls back.
+      // The nearest thing straight ahead of the view (a wall with its door
+      // frames, or a large prop) decides how far the hand pulls back. Both the
+      // view and the hand's own side are checked, so a frame just right of
+      // the crosshair counts too.
       const fwd = lens.set(0, 0, -1).applyQuaternion(camera.quaternion);
       const fFlat = Math.hypot(fwd.x, fwd.z);
-      const ahead = fFlat > 1e-6 ? distanceToWall(walls, camera.position.x, camera.position.z, fwd.x / fFlat, fwd.z / fFlat) : Infinity;
-      retract = handRetract(ahead);
+      if (fFlat > 1e-6) {
+        const fx = fwd.x / fFlat;
+        const fz = fwd.z / fFlat;
+        const near = wallBox(bounds, HAND_WALL_MARGIN_M);
+        // The hand sits HAND_LENS_OFFSET[0] to the right of the eye: (fz, -fx) is "right" on the floor.
+        const hx = camera.position.x - fz * HAND_LENS_OFFSET[0];
+        const hz = camera.position.z + fx * HAND_LENS_OFFSET[0];
+        let ahead = Math.min(
+          distanceToWall(near, camera.position.x, camera.position.z, fx, fz),
+          distanceToWall(near, hx, hz, fx, fz),
+        );
+        for (const box of obstacles) {
+          ahead = Math.min(ahead, distanceToBox(box, camera.position.x, camera.position.z, fx, fz), distanceToBox(box, hx, hz, fx, fz));
+        }
+        retract = handRetract(ahead);
+      }
     }
     aimDistance = Math.min(MAX_AIM_M, Math.max(MIN_AIM_M, aimDistance));
     aim.copy(camera.position).addScaledVector(dir, aimDistance);

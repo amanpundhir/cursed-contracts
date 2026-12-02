@@ -1,228 +1,306 @@
-// Zombie costume: a low cellar with barrels, crates, a shelf of murky jars and
-// low ceiling beams, lit by a hanging bulb in the sickly green Zombie
-// Monster_Colour. A side door in the back wall keeps creaking open, pausing
-// and easing shut again. The ghost's feature is a pair of long dragging arms
-// (Requirements 12.3, 12.5, 13.2).
-//
-// Room frame (see RoomLayout): origin at the floor centre, +y up, entrance at
-// z = +depth/2, the player looks towards -z. The shell owns the ghost spot
-// (0, 0, -3), the parchment (1.6, 1.5, -2.0), the encounter's choice plaques
-// (about x ±0.9, y 0.6–1.0, z -1.7) and the wall-clause planes on both side
-// walls (z 3.2 … -4.2, y 1.05–2.55). Props here keep clear of all of them:
-//
-// - Barrels and crates stand against the side walls with their tops at
-//   y ≤ 0.85, under the wall-text band.
-// - The creaking door, the jar shelf and the hanging bulb are on the back
-//   wall, LEFT of the ghost: from the encounter viewpoint the parchment covers
-//   the back wall's right half, so anything there would be hidden. The door's
-//   swing (at most 0.8 rad) stays more than 1 m from the ghost's clear circle.
-// - The ceiling beams sit at y 3.32–3.52, above the ghost and the camera's
-//   glide corridor (|x| ≤ 0.6, y 1.5–2.0, z 0.2–4.7).
-// - Floor props outside the side-wall strips stay out of the plaques' zone
-//   (|x| < 2.4, z -2.4 … -1.2) and the camera's view of the ghost.
-//
-// Performance: repeated parts are InstancedMeshes (about 35 draw calls and
-// about 2.5k triangles for the props, about 250 for the ghost's arms). No
-// shadows; at most three point lights on "High" and one on "Low".
-//
-// Disposal: geometry and materials are declared in JSX, so React Three Fiber
-// disposes them when the room unmounts. Nothing is created by hand except the
-// lathe profile points (plain data, nothing to dispose).
+"use client";
 
-import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+// Zombie costume: a damp, sickly cellar (Requirements 12.3, 12.5, 13.2;
+// horror-design.md "Visual direction" and "Ghost visual rules"), rebuilt for
+// the gritty PC-horror look with the local CC0 Poly Haven assets.
+//
+// What the room looks like:
+// - Surfaces (the shell draws them, from ZOMBIE_SURFACES): full-height dark
+//   brick walls (no wainscot), worn flagstones (the old_stone_wall set, dark
+//   and a little glossy, as if damp), a stained plaster ceiling with dark oak
+//   beams, dark oak skirting and door frame.
+// - Barrels: seven CC0 `Barrel_01` (2,682 triangles each) as two
+//   ModelInstances: a cluster of four in the back-right corner (one lying on
+//   its side), two by the entrance on the right and one in the back-left
+//   corner. They are 0.87 m tall, under the wall-text band (0.9 m), so they
+//   may stand against the side walls below the notices.
+// - Crates: dark-oak PBR boxes, one stack in the corner cluster and one low
+//   stack left of the wraith, under the choice plaques (tops at 0.88 m, below
+//   the lowest plaque at 1.09 m). From the spawn they frame the wraith: the
+//   corner cluster on the right below the parchment, the crates and the
+//   cellar door on the left.
+// - The creaking cellar door: a plank door with iron straps in the back wall,
+//   left of the wraith, that keeps creaking slowly open and easing shut. It
+//   never slams; under reduced scares it opens less far, and under reduced
+//   motion it stays ajar and still. Behind it is a pitch-dark void with a faint
+//   sick-green seep: a sliver of light in the gap and low mist on the floor
+//   (hallway/doorMist.ts), both stronger as the door opens.
+// - A CC0 `caged_hanging_light` (22,893 triangles; an industrial cage lamp on
+//   two chains, origin at the top of the chains) hangs from the back ceiling
+//   beam above the door, swinging very slowly about its top (perfectly still
+//   under reduced motion). Its bulbs glow through the emissive map and dim in
+//   a slow, dying flicker (never brighter than steady; steady under reduced
+//   scares or reduced motion).
+// - Two dark, glossy puddles on the flagstones catch the flashlight.
+//
+// Lighting: the lamp's greenish-grey point light, swinging and flickering
+// with it, and on High a faint green seep from the cellar door. Low keeps the
+// lamp only. Neither casts shadows (the flashlight casts the only shadows).
+//
+// The wraith's feature (ZombieGhostFeature): two gaunt, shadowed arms reach
+// out of the robe's sleeves at shoulder height, thin and bony, with long
+// curled fingers, heavy iron shackles at the wrists and a short broken chain
+// hanging from each. They sway slowly (still under reduced motion). A drift
+// of small, sickly green-grey spores floats around the body (fewer on Low,
+// frozen under reduced motion). The arms carry a faint inner glow in the
+// muted monster colour that scales with the severity glow and pulses only
+// when ctx.pulsing.
+//
+// Room frame (ROOM_LAYOUT, rooms/costumes.ts): origin at the floor centre, +y
+// up, entrance at z = +5, back wall at z = -5, side walls at x = ±4, ceiling
+// at 4 m. The pure helpers below (placements, prop boxes, obstacles, door,
+// lamp, flicker and emissive maths, triangle estimate) are unit tested in
+// tests/unit/game/zombieRoom.test.ts, including the shared keep-out rules
+// (tests/unit/game/roomRules.ts).
+//
+// Assets load only through effects/manorAssets.ts (useManorModel,
+// usePbrMaterial) and effects/ModelInstances.tsx. Geometry declared in JSX is
+// disposed by React Three Fiber; geometry and materials made with `new` are
+// disposed in effect cleanups. No prop blocks the crosshair.
+
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CylinderGeometry,
   DoubleSide,
-  Euler,
-  Matrix4,
-  Quaternion,
-  Vector2,
-  Vector3,
+  Mesh,
+  MeshStandardMaterial,
+  NormalBlending,
+  ShaderMaterial,
+  SphereGeometry,
+  TorusGeometry,
   type Group,
-  type InstancedMesh,
-  type Material,
-  type Mesh,
+  type Object3D,
   type PointLight,
+  type Points,
 } from "three";
 import { blend, type HexColour } from "@/lib/theme";
-import { KILLER_PULSE_HZ } from "@/game/logic/severityGlow";
+import { MODEL_TRIANGLES } from "@/game/effects/assetIds";
+import { tileRepeat, useManorModel, usePbrMaterial } from "@/game/effects/manorAssets";
+import ModelInstances, { type ModelTransform } from "@/game/effects/ModelInstances";
+import { ROOM_FLOOR } from "@/game/camera/walk";
 import { GHOST_SHAPE } from "@/game/ghost/shape";
-import type { Quality, RoomCostume, RoomCostumeContext, RoomLayout, Vec3 } from "@/game/rooms/costume";
+import { mutedColour } from "@/game/ghost/wraithMaterial";
+import { createDoorCrack, createDoorMist, eerieTint } from "@/game/hallway/doorMist";
+import { KILLER_PULSE_HZ } from "@/game/logic/severityGlow";
+import type {
+  Quality,
+  RoomCostume,
+  RoomCostumeContext,
+  RoomLayout,
+  RoomSurfaces,
+  Vec3,
+  WalkObstacle,
+} from "@/game/rooms/costume";
+
+// ── Surfaces ─────────────────────────────────────────────────────────
+
+/** The cellar's PBR surfaces: brick to the ceiling, damp flagstones, stained plaster, dark oak beams. */
+export const ZOMBIE_SURFACES: RoomSurfaces = {
+  floor: { texture: "old_stone_wall", tint: "#5d5f56", tileMetres: 1.6, roughness: 0.72 },
+  wall: { texture: "dark_brick_wall", tint: "#8a8074", roughness: 0.95 },
+  wainscot: null,
+  ceiling: { texture: "damaged_plaster", tint: "#4d4f47" },
+  beams: { texture: "dark_wooden_planks", tint: "#3b3229", roughness: 0.92 },
+  trim: { texture: "dark_wooden_planks", tint: "#3a3027", roughness: 0.9 },
+};
 
 // ── Pure placement data (unit tested) ────────────────────────────────
 
-/** Where one instance of a repeated part goes, in the room frame. */
-export interface Placement {
-  readonly position: Vec3;
-  /** Euler rotation in radians (XYZ). Default: none. */
-  readonly rotation?: Vec3;
+/** The CC0 Barrel_01 model, measured from its file: radius and height (origin at the centre of its base). */
+export const BARREL = { radius: 0.2815, height: 0.8734 } as const;
+/** Barrels stand this far up, so the model's lowest vertex (y -0.0066) does not sink into the floor. */
+const BARREL_LIFT = 0.007;
+
+/** One barrel: standing upright (turned by `yaw`), or lying on its side with its axis along -x from (x, z). */
+export interface BarrelSpot {
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly lying?: boolean;
 }
 
-/** A barrel: base at the placement's y, bulging in the middle. */
-export const BARREL = { height: 0.84, endRadius: 0.25, bulgeRadius: 0.3 } as const;
-/** Crates: a big one on the floor and a small one stacked on some of them (top at 0.85). */
-export const CRATE = { size: 0.55, smallSize: 0.3 } as const;
+/** A crate: a dark-oak cube of side `size`, its base at `y`, turned by `yaw`. */
+export interface CrateSpot {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly size: number;
+  readonly yaw: number;
+}
 
-/** The jar shelf against the back wall, left of the ghost. */
-export const ZOMBIE_SHELF = {
-  x: -1.45,
-  z: -4.32,
-  width: 0.8,
-  depth: 0.3,
-  height: 2.0,
-  boards: [0.3, 0.8, 1.3, 1.8],
-} as const;
-const JAR_RADIUS = 0.065;
-const JAR_HEIGHT = 0.18;
-const BOARD_THICKNESS = 0.03;
+/** A puddle: an ellipse on the floor. */
+export interface PuddleSpot {
+  readonly x: number;
+  readonly z: number;
+  readonly radiusX: number;
+  readonly radiusZ: number;
+  readonly yaw: number;
+}
 
 /**
- * The creaking side door in the back wall. The hinge is the leaf's left edge
- * (x = hingeX); the leaf runs towards +x and swings into the room (+z).
+ * The creaking cellar door in the back wall, left of the wraith. The hinge is
+ * the leaf's left edge (x = hingeX); the leaf runs towards +x and swings into
+ * the room (+z).
  */
 export const CELLAR_DOOR = { hingeX: -3.15, z: -4.93, width: 1.0, height: 2.1, thickness: 0.06 } as const;
-const DOOR_FRAME = { thickness: 0.12, depth: 0.16 } as const;
+/** The door's oak frame: jamb width and depth (out from the back wall). */
+export const DOOR_FRAME = { thickness: 0.12, depth: 0.16 } as const;
 
-/** Ceiling beams across the room (x), above the ghost and the glide corridor. */
-export const ZOMBIE_BEAMS = { y: 3.42, height: 0.2, depth: 0.24, zs: [3.0, 0.9, -1.2, -4.2] } as const;
+/**
+ * The caged hanging lamp. Its pivot (the top of its chains) is under the
+ * shell's back ceiling beam (RoomShell: beams every 2.4 m at z ±1.2 and ±3.6,
+ * 0.24 m deep, so the beam's underside is at 3.76 m), above and right of the
+ * cellar door. The model is 1.16 m wide (x), 0.31 m deep and hangs 0.75 m.
+ */
+export const CAGED_LAMP = {
+  pivot: [-2.0, 3.76, -3.6] as Vec3,
+  halfWidth: 0.58,
+  halfDepth: 0.16,
+  drop: 0.75,
+  /** The lamp's light hangs this far under the pivot, among the bulbs inside the cage. */
+  lightDrop: 0.6,
+} as const;
 
-/** The hanging bulb, on a cord from the back beam. */
-export const ZOMBIE_BULB = { position: [-2.05, 2.8, -4.2] as Vec3, radius: 0.07 } as const;
-
-/** A dark puddle seeping out from under the door. */
-export const ZOMBIE_PUDDLE = { x: -2.45, z: -4.15, radiusX: 0.75, radiusZ: 0.42 } as const;
-
-/** Every repeated prop part, by name. Each name is drawn as one InstancedMesh (or a few plain meshes). */
+/** Everything the cellar's props are built from. */
 export interface ZombiePlacements {
-  barrels: Placement[];
-  barrelHoops: Placement[];
-  crates: Placement[];
-  smallCrates: Placement[];
-  shelfPosts: Placement[];
-  shelfBoards: Placement[];
-  jars: Placement[];
-  jarLids: Placement[];
-  beams: Placement[];
-  doorFrame: Placement[];
-  cobwebs: Placement[];
-  bulb: Placement[];
-  puddle: Placement[];
+  /** The back-right cluster: cast shadows on High. */
+  cornerBarrels: readonly BarrelSpot[];
+  /** The other barrels: no shadows. */
+  sideBarrels: readonly BarrelSpot[];
+  crates: readonly CrateSpot[];
+  puddles: readonly PuddleSpot[];
+}
+
+/** All prop placements for the cellar. Pure; depends only on the layout's walls. */
+export function zombiePlacements(layout: RoomLayout): ZombiePlacements {
+  const hw = layout.width / 2;
+  const hd = layout.depth / 2;
+  return {
+    cornerBarrels: [
+      { x: hw - 0.34, z: -hd + 0.34, yaw: 0.4 },
+      { x: hw - 0.94, z: -hd + 0.32, yaw: 1.9 },
+      { x: hw - 0.36, z: -hd + 0.94, yaw: 2.7 },
+      // On its side in front of the cluster, its base towards the right wall.
+      { x: hw - 1.05, z: -hd + 1.12, yaw: 0, lying: true },
+    ],
+    sideBarrels: [
+      { x: hw - 0.34, z: hd - 1.58, yaw: 1.1 },
+      { x: hw - 0.36, z: hd - 2.18, yaw: 2.4 },
+      { x: -hw + 0.34, z: -hd + 0.38, yaw: 0.7 },
+    ],
+    crates: [
+      // In the corner cluster, a small crate on a big one.
+      { x: hw - 2.0, y: 0, z: -hd + 0.45, size: 0.6, yaw: 0.2 },
+      { x: hw - 2.02, y: 0.6, z: -hd + 0.47, size: 0.36, yaw: -0.3 },
+      // Left of the wraith, under the choice plaques (tops below 1.09 m).
+      { x: -1.95, y: 0, z: -2.62, size: 0.56, yaw: 0.3 },
+      { x: -1.97, y: 0.56, z: -2.6, size: 0.32, yaw: -0.4 },
+    ],
+    puddles: [
+      { x: CELLAR_DOOR.hingeX + 0.6, z: -hd + 0.95, radiusX: 0.7, radiusZ: 0.36, yaw: 0.1 },
+      { x: 1.15, z: 0.35, radiusX: 0.55, radiusZ: 0.3, yaw: -0.5 },
+    ],
+  };
+}
+
+/** The ModelInstances transform of a barrel. */
+export function barrelTransform(b: BarrelSpot): ModelTransform {
+  return b.lying
+    ? // Rotating +90° about z turns the barrel's +y axis to -x; it rests on its staves.
+      { position: [b.x, BARREL.radius + BARREL_LIFT, b.z], rotation: [0, b.yaw, Math.PI / 2] }
+    : { position: [b.x, BARREL_LIFT, b.z], rotation: b.yaw };
+}
+
+/** A prop's 3D box in the room frame (the same fields as the room-rules PropBox). */
+export interface ZombiePropBox {
+  name: string;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+  allowInWallBand?: boolean;
+}
+
+function barrelBox(name: string, b: BarrelSpot): ZombiePropBox {
+  const r = BARREL.radius;
+  if (b.lying) {
+    // Lying barrels are placed with yaw 0: the axis runs along -x from (x, z).
+    return { name, minX: b.x - BARREL.height, maxX: b.x + 0.01, minY: 0, maxY: 2 * r + BARREL_LIFT, minZ: b.z - r, maxZ: b.z + r };
+  }
+  return { name, minX: b.x - r, maxX: b.x + r, minY: 0, maxY: BARREL.height + BARREL_LIFT, minZ: b.z - r, maxZ: b.z + r };
+}
+
+function crateBox(name: string, c: CrateSpot): ZombiePropBox {
+  const half = (c.size / 2) * (Math.abs(Math.cos(c.yaw)) + Math.abs(Math.sin(c.yaw)));
+  return { name, minX: c.x - half, maxX: c.x + half, minY: c.y, maxY: c.y + c.size, minZ: c.z - half, maxZ: c.z + half };
 }
 
 /**
- * Size of each part around its placement, for the clearance tests:
- * horizontal radius (half the longest side) and how far it reaches below and
- * above the placement's y.
+ * Every prop as a box in the room frame, for the shared room rules: barrels,
+ * crates, the door with its frame and its whole swing, the floor mist and
+ * puddles, the lamp with its swing. Pure.
  */
-export const ZOMBIE_PART_BOUNDS: Readonly<
-  Record<keyof ZombiePlacements, { radius: number; below: number; above: number }>
-> = {
-  barrels: { radius: BARREL.bulgeRadius, below: 0, above: BARREL.height },
-  barrelHoops: { radius: BARREL.bulgeRadius, below: 0.02, above: 0.02 },
-  crates: { radius: CRATE.size * 0.71, below: CRATE.size / 2, above: CRATE.size / 2 },
-  smallCrates: { radius: CRATE.smallSize * 0.71, below: CRATE.smallSize / 2, above: CRATE.smallSize / 2 },
-  shelfPosts: { radius: 0.03, below: ZOMBIE_SHELF.height / 2, above: ZOMBIE_SHELF.height / 2 },
-  shelfBoards: { radius: ZOMBIE_SHELF.width / 2, below: BOARD_THICKNESS / 2, above: BOARD_THICKNESS / 2 },
-  jars: { radius: JAR_RADIUS, below: JAR_HEIGHT / 2, above: JAR_HEIGHT / 2 + 0.03 },
-  jarLids: { radius: JAR_RADIUS, below: 0.015, above: 0.015 },
-  // Beams run wall to wall: their horizontal reach is half the room width.
-  beams: { radius: 4, below: ZOMBIE_BEAMS.height / 2, above: ZOMBIE_BEAMS.height / 2 },
-  doorFrame: { radius: DOOR_FRAME.depth / 2, below: (CELLAR_DOOR.height + 0.12) / 2, above: (CELLAR_DOOR.height + 0.12) / 2 },
-  cobwebs: { radius: 0.45, below: 0.5, above: 0.25 },
-  bulb: { radius: 0.12, below: 0.08, above: 0.6 },
-  puddle: { radius: ZOMBIE_PUDDLE.radiusX, below: 0, above: 0.01 },
-};
-
-const at = (x: number, y: number, z: number, rotation?: Vec3): Placement =>
-  rotation === undefined ? { position: [x, y, z] } : { position: [x, y, z], rotation };
-
-/** Cobweb triangle size (circumradius): its upper corners touch both walls of a back corner. */
-const COBWEB_RADIUS = 0.5;
-
-/** All prop placements for the cellar. Pure; depends only on the layout. */
-export function zombiePlacements(layout: RoomLayout): ZombiePlacements {
-  const halfW = layout.width / 2;
-  const halfD = layout.depth / 2;
-  const wallX = halfW - 0.45;
-
-  // Barrels along both side walls, under the wall-text band.
-  const barrelSpots: [number, number][] = [
-    [-wallX, 2.45],
-    [-wallX, 1.8],
-    [-wallX, 0.1],
-    [-wallX, -0.75],
-    [-wallX, -3.65],
-    [-wallX, -4.45],
-    [wallX, -3.6],
-    [wallX, -4.4],
-  ];
-  const barrels = barrelSpots.map(([x, z]) => at(x, 0, z));
-  const barrelHoops = barrelSpots.flatMap(([x, z]) => [at(x, 0.18, z), at(x, BARREL.height - 0.18, z)]);
-
-  // Crates against the right wall, a small one stacked on two of them.
-  const crateX = halfW - 0.55;
-  const crates = [
-    at(crateX, CRATE.size / 2, 2.5, [0, 0.18, 0]),
-    at(crateX + 0.03, CRATE.size / 2, 1.85, [0, -0.1, 0]),
-    at(crateX, CRATE.size / 2, -0.3, [0, 0.32, 0]),
-  ];
-  const smallCrates = [
-    at(crateX, CRATE.size + CRATE.smallSize / 2, 2.5, [0, -0.25, 0]),
-    at(crateX + 0.05, CRATE.size + CRATE.smallSize / 2, -0.3, [0, 0.5, 0]),
-  ];
-
-  // The jar shelf: four posts, four boards, a few jars on each board.
-  const s = ZOMBIE_SHELF;
-  const shelfPosts = [-1, 1].flatMap((sx) =>
-    [-1, 1].map((sz) => at(s.x + sx * (s.width / 2 - 0.02), s.height / 2, s.z + sz * (s.depth / 2 - 0.02))),
-  );
-  const shelfBoards = s.boards.map((y) => at(s.x, y, s.z));
-  // Jar x offsets per board (fixed, no randomness): some boards are not full.
-  const jarRows: readonly (readonly number[])[] = [[-0.25, 0.02, 0.24], [-0.2, 0.12], [-0.27, -0.05, 0.2], [-0.1, 0.22]];
-  const jars: Placement[] = [];
-  const jarLids: Placement[] = [];
-  s.boards.forEach((y, i) => {
-    for (const dx of jarRows[i]) {
-      const jy = y + BOARD_THICKNESS / 2 + JAR_HEIGHT / 2;
-      jars.push(at(s.x + dx, jy, s.z + 0.02));
-      jarLids.push(at(s.x + dx, jy + JAR_HEIGHT / 2 + 0.012, s.z + 0.02));
-    }
-  });
-
-  const beams = ZOMBIE_BEAMS.zs.map((z) => at(0, ZOMBIE_BEAMS.y, z));
-
-  // Door frame: two jambs and a header around the opening.
+export function zombiePropBoxes(layout: RoomLayout): ZombiePropBox[] {
+  const p = zombiePlacements(layout);
   const d = CELLAR_DOOR;
   const ft = DOOR_FRAME.thickness;
-  const doorFrame = [
-    at(d.hingeX - ft / 2, (d.height + ft) / 2, d.z),
-    at(d.hingeX + d.width + ft / 2, (d.height + ft) / 2, d.z),
+  const backZ = -layout.depth / 2;
+  const [lx, ly, lz] = CAGED_LAMP.pivot;
+  // The lamp's lowest point moves sideways by drop × sin(swing) as it swings.
+  const reachX = CAGED_LAMP.drop * Math.sin(LAMP_SWING.amplitudeZ) + 0.02;
+  const reachZ = CAGED_LAMP.drop * Math.sin(LAMP_SWING.amplitudeX) + 0.02;
+  const swingOut = d.width * Math.sin(DOOR_OPEN_ANGLE) + d.thickness;
+  return [
+    ...p.cornerBarrels.map((b, i) => barrelBox(`corner barrel ${i + 1}`, b)),
+    ...p.sideBarrels.map((b, i) => barrelBox(`side barrel ${i + 1}`, b)),
+    ...p.crates.map((c, i) => crateBox(`crate ${i + 1}`, c)),
+    { name: "door frame", minX: d.hingeX - ft, maxX: d.hingeX + d.width + ft, minY: 0, maxY: d.height + ft, minZ: backZ, maxZ: backZ + DOOR_FRAME.depth },
+    { name: "door swing", minX: d.hingeX, maxX: d.hingeX + d.width + d.thickness, minY: 0, maxY: d.height + 0.02, minZ: backZ, maxZ: d.z + swingOut },
+    { name: "door mist", minX: DOOR_MIST.x - DOOR_MIST.width / 2, maxX: DOOR_MIST.x + DOOR_MIST.width / 2, minY: 0, maxY: 0.02, minZ: backZ, maxZ: backZ + DOOR_MIST.depth },
+    ...p.puddles.map((q, i) => ({
+      name: `puddle ${i + 1}`,
+      minX: q.x - q.radiusX,
+      maxX: q.x + q.radiusX,
+      minY: 0,
+      maxY: 0.01,
+      minZ: q.z - q.radiusX,
+      maxZ: q.z + q.radiusX,
+    })),
+    {
+      name: "caged lamp",
+      minX: lx - CAGED_LAMP.halfWidth - reachX,
+      maxX: lx + CAGED_LAMP.halfWidth + reachX,
+      minY: ly - CAGED_LAMP.drop,
+      maxY: layout.height,
+      minZ: lz - CAGED_LAMP.halfDepth - reachZ,
+      maxZ: lz + CAGED_LAMP.halfDepth + reachZ,
+    },
   ];
+}
 
-  // Cobwebs across both back corners, just under the ceiling. Each triangle
-  // stands across the corner's diagonal, `offset` in from the corner, so its
-  // two upper corners touch the side wall and the back wall.
-  const offset = (COBWEB_RADIUS * Math.sqrt(3)) / 2 / Math.SQRT2;
-  const webY = layout.height - 0.02 - COBWEB_RADIUS / 2;
-  const cobwebs = [-1, 1].map((sx) =>
-    at(sx * (halfW - offset), webY, -halfD + offset, [0, sx * -Math.PI / 4, 0]),
-  );
-
-  return {
-    barrels,
-    barrelHoops,
-    crates,
-    smallCrates,
-    shelfPosts,
-    shelfBoards,
-    jars,
-    jarLids,
-    beams,
-    doorFrame,
-    cobwebs,
-    bulb: [{ position: ZOMBIE_BULB.position }],
-    puddle: [at(ZOMBIE_PUDDLE.x, 0.006, ZOMBIE_PUDDLE.z)],
-  };
+/**
+ * The props the player walks around (camera/walk.ts): each is against a wall
+ * or leaves a walkway of 1.1 m or more. `floor` is the room's floor size.
+ */
+export function zombieObstacles(floor: { width: number; depth: number }): WalkObstacle[] {
+  const hw = floor.width / 2;
+  const hd = floor.depth / 2;
+  return [
+    // The back-right cluster of barrels and crates.
+    { minX: hw - 2.4, maxX: hw, minZ: -hd, maxZ: -hd + 1.45 },
+    // The two barrels by the entrance, against the right wall.
+    { minX: hw - 0.7, maxX: hw, minZ: hd - 2.5, maxZ: hd - 1.25 },
+    // The back-left barrel and the cellar door's swing.
+    { minX: -hw, maxX: CELLAR_DOOR.hingeX + CELLAR_DOOR.width + 0.1, minZ: -hd, maxZ: -hd + 0.85 },
+    // The low crates left of the wraith.
+    { minX: -2.32, maxX: -1.58, minZ: -3.0, maxZ: -2.25 },
+  ];
 }
 
 // ── The creaking door (pure, unit tested) ───────────────────────────
@@ -232,15 +310,15 @@ export const DOOR_REST_ANGLE = 0.05;
 /** How far it creaks open, in radians. */
 export const DOOR_OPEN_ANGLE = 0.8;
 /** How far it creaks open under reduced scares (a smaller, calmer swing). */
-export const DOOR_GENTLE_OPEN_ANGLE = 0.55;
+export const DOOR_GENTLE_OPEN_ANGLE = 0.5;
 /** The fixed angle under reduced motion: left ajar, never moving. */
-export const DOOR_AJAR_ANGLE = 0.35;
+export const DOOR_AJAR_ANGLE = 0.3;
 /** One creak cycle: rest, creak open, hold, ease shut, rest. */
-export const DOOR_CYCLE_SEC = 9;
+export const DOOR_CYCLE_SEC = 10;
 const DOOR_OPEN_START = 1.5;
-const DOOR_OPEN_END = 4.5;
-const DOOR_CLOSE_START = 6;
-const DOOR_CLOSE_END = 8.5;
+const DOOR_OPEN_END = 5;
+const DOOR_CLOSE_START = 6.5;
+const DOOR_CLOSE_END = 9.3;
 
 function clamp01(x: number): number {
   return Math.min(1, Math.max(0, x));
@@ -253,8 +331,8 @@ function smooth(x: number): number {
 
 /**
  * The door's opening angle (radians, 0 = shut) `timeSec` into the room. It
- * rests nearly shut, creaks open over 3 s in small stutters (the speed dips
- * but never reverses), holds, eases shut over 2.5 s, and repeats. It never
+ * rests nearly shut, creaks open over 3.5 s in small stutters (the speed dips
+ * but never reverses), holds, eases shut over 2.8 s, and repeats. It never
  * slams: both ends of every move ease in and out. Under reduced motion it is
  * fixed at DOOR_AJAR_ANGLE; under reduced scares it opens less far.
  */
@@ -277,471 +355,671 @@ export function cellarDoorAngle(timeSec: number, reducedMotion: boolean, reduced
   return DOOR_REST_ANGLE;
 }
 
-// ── Lights (pure, unit tested) ──────────────────────────────────────
-
-/** One point light: where it sits, how bright it is and its flicker phase. */
-export interface CellarLightSpot {
-  readonly kind: "bulb" | "fill" | "doorway";
-  readonly position: Vec3;
-  readonly intensity: number;
-  readonly distance: number;
-  readonly phase: number;
-}
-
-/**
- * The room's point lights. "High": the hanging bulb, a dim fill near the
- * entrance and a faint glow at the creaking door (3 lights). "Low": the bulb
- * only, a little brighter. Intensities are physical (candela, decay 2).
- */
-export function zombieLightSpots(quality: Quality): readonly CellarLightSpot[] {
-  const [bx, by, bz] = ZOMBIE_BULB.position;
-  const bulb: Vec3 = [bx, by - 0.05, bz + 0.05];
-  if (quality === "Low") {
-    return [{ kind: "bulb", position: bulb, intensity: 14, distance: 13, phase: 0 }];
-  }
-  return [
-    { kind: "bulb", position: bulb, intensity: 11, distance: 12, phase: 0 },
-    { kind: "fill", position: [0.4, 3.1, 1.2], intensity: 3.5, distance: 8, phase: 1.9 },
-    {
-      kind: "doorway",
-      position: [CELLAR_DOOR.hingeX + CELLAR_DOOR.width / 2, 0.7, CELLAR_DOOR.z + 0.25],
-      intensity: 2.2,
-      distance: 3.5,
-      phase: 0,
-    },
-  ];
-}
-
-/** Dim green fill so the cellar reads even outside the bulb's reach. */
-export const ZOMBIE_FILL_INTENSITY = 0.55;
-
-/** Largest change in the bulb's brightness, as a fraction (±12 %). */
-export const BULB_FLICKER_DEPTH = 0.12;
-
-/**
- * Brightness multiplier for a light at `timeSec`: a smooth, slow buzz (sum of
- * three sines, no on/off steps, so no flashes), within 1 ± BULB_FLICKER_DEPTH.
- * Returns exactly 1 when `steady` (reduced scares or reduced motion).
- */
-export function bulbFlicker(timeSec: number, phase: number, steady: boolean): number {
-  if (steady) return 1;
-  const wave =
-    0.55 * Math.sin(timeSec * 2.3 + phase) +
-    0.3 * Math.sin(timeSec * 7.9 + phase * 1.7) +
-    0.15 * Math.sin(timeSec * 17.3 + phase * 2.9);
-  return 1 + BULB_FLICKER_DEPTH * wave;
-}
-
-/** The doorway glow brightens as the door opens: 40 % when shut, 100 % fully open. */
+/** The seep from the cellar grows as the door opens: 40 % when shut, 100 % fully open. Never above 1. */
 export function doorwayGlow(angle: number): number {
   return 0.4 + 0.6 * clamp01(angle / DOOR_OPEN_ANGLE);
 }
 
-// ── The ghost's dragging arms (pure, unit tested) ────────────────────
+/** The free edge of the leaf (room frame, x and z) at `angle`: where it reaches into the room. */
+export function doorFreeEdge(angle: number): { x: number; z: number } {
+  return { x: CELLAR_DOOR.hingeX + CELLAR_DOOR.width * Math.cos(angle), z: CELLAR_DOOR.z + CELLAR_DOOR.width * Math.sin(angle) };
+}
+
+/** Low floor mist creeping out under the door, in the room frame. */
+const DOOR_MIST = { x: CELLAR_DOOR.hingeX + CELLAR_DOOR.width / 2, width: 1.4, depth: 1.1 } as const;
+/** The gap (the leaf's free edge at rest) across the mist plane, 0 … 1. */
+const DOOR_MIST_GAP_U = 0.5 + CELLAR_DOOR.width / 2 / DOOR_MIST.width;
+/** Mist and sliver strength at full glow (doorwayGlow 1). Faint: a hint, never a neon panel. */
+const DOOR_MIST_STRENGTH = 0.11;
+const DOOR_CRACK_STRENGTH = 0.28;
+
+// ── The caged lamp (pure, unit tested) ──────────────────────────────
+
+/** The lamp's slow pendulum: amplitudes (radians) and periods (seconds) about x and z. */
+export const LAMP_SWING = { amplitudeX: 0.05, periodX: 4.6, amplitudeZ: 0.018, periodZ: 6.7 } as const;
+
+/**
+ * The lamp's swing about its pivot at `timeSec`: a slow rock about x (the
+ * lamp nods towards and away from the player) and a smaller one about z.
+ * Exactly still under reduced motion.
+ */
+export function lampSwing(timeSec: number, reducedMotion: boolean): { x: number; z: number } {
+  if (reducedMotion) return { x: 0, z: 0 };
+  return {
+    x: LAMP_SWING.amplitudeX * Math.sin((2 * Math.PI * timeSec) / LAMP_SWING.periodX),
+    z: LAMP_SWING.amplitudeZ * Math.sin((2 * Math.PI * timeSec) / LAMP_SWING.periodZ + 1.1),
+  };
+}
+
+/** Lowest brightness of the lamp's flicker, as a share of steady. */
+export const LAMP_FLICKER_MIN = 0.66;
+
+/**
+ * The lamp's dying-bulb flicker, LAMP_FLICKER_MIN … 1: a slow, uneven buzz
+ * and now and then a soft dip, all smooth (no steps, so no flashes). It only
+ * dims: never brighter than steady. Exactly 1 when `steady` (reduced scares
+ * or reduced motion).
+ */
+export function lampFlicker(timeSec: number, steady: boolean): number {
+  if (steady) return 1;
+  const buzz = 0.95 + 0.025 * Math.sin(timeSec * 3.1) + 0.025 * Math.sin(timeSec * 7.3 + 1.2);
+  const dip = Math.max(0, Math.sin(timeSec * 0.7 + 0.4)) ** 30 * 0.26;
+  return Math.min(1, Math.max(LAMP_FLICKER_MIN, buzz - dip));
+}
+
+/** One of the room's own point lights. */
+export interface CellarLightSpot {
+  readonly kind: "lamp" | "seep";
+  /** Where the light is when everything is still (the lamp light swings about CAGED_LAMP.pivot). */
+  readonly position: Vec3;
+  readonly intensity: number;
+  readonly distance: number;
+}
+
+/**
+ * The room's point lights. "High": the caged lamp's light and a faint green
+ * seep at the cellar door (2 lights). "Low": the lamp only, a little brighter.
+ * Intensities are physical (candela, decay 2) and dim: the flashlight does
+ * the real work.
+ */
+export function zombieLightSpots(quality: Quality): readonly CellarLightSpot[] {
+  const [px, py, pz] = CAGED_LAMP.pivot;
+  const lampAt: Vec3 = [px, py - CAGED_LAMP.lightDrop, pz];
+  if (quality === "Low") return [{ kind: "lamp", position: lampAt, intensity: 6.5, distance: 10 }];
+  return [
+    { kind: "lamp", position: lampAt, intensity: 5.5, distance: 9 },
+    { kind: "seep", position: [DOOR_MIST.x, 0.55, CELLAR_DOOR.z + 0.25], intensity: 1.3, distance: 3.4 },
+  ];
+}
+
+/** A whisper of sick green-grey fill, so the brick never goes fully flat black. */
+export const ZOMBIE_AMBIENT_INTENSITY = 0.06;
+
+// ── The ghost's reaching arms (pure, unit tested) ───────────────────
 
 /** Upper arm and forearm length, in metres. */
-export const ARM_UPPER_LENGTH = 0.72;
-export const ARM_FORE_LENGTH = 0.88;
-/** Where the arms hang from, in the ghost frame: just inside the shoulders. */
-export const ARM_SHOULDER: Vec3 = [GHOST_SHAPE.shoulderHalfWidth - 0.02, GHOST_SHAPE.shoulderY - 0.03, -0.02];
+export const ARM_UPPER_LENGTH = 0.42;
+export const ARM_FORE_LENGTH = 0.4;
+/** From the wrist to the fingertips (palm and straight fingers). */
+export const ARM_HAND_REACH = 0.26;
+/** Where the arms start, in the ghost frame (x for the right arm): inside the robe, just under the shoulders. */
+export const ARM_SHOULDER: Vec3 = [GHOST_SHAPE.shoulderHalfWidth - 0.06, GHOST_SHAPE.shoulderY - 0.04, 0];
 
-/** Joint angles (radians) of one arm: shoulder, elbow and wrist. */
+/** Joint angles of one arm (radians, three.js Euler XYZ). */
 export interface ArmPose {
-  /** Shoulder: + x swings the arm back (-z); z tilts it outwards. */
+  /** Shoulder: negative x swings the arm forward (+z); z tilts it outwards. */
   readonly shoulderX: number;
   readonly shoulderZ: number;
+  /** Elbow and wrist bend about x (negative lifts the forearm, positive drops the hand). */
   readonly elbowX: number;
-  readonly elbowZ: number;
-  /** Wrist: the hand bends back and outwards until it lies along the floor. */
   readonly wristX: number;
-  readonly wristZ: number;
+  /** Finger curl at the knuckles (positive curls them down). */
+  readonly curl: number;
+  /** Swing of the broken chain under the shackle. */
+  readonly chain: number;
 }
 
-const ARM_SWAY_HZ = 0.3;
+const ARM_SWAY_HZ = 0.2;
 
 /**
- * The pose of the arm on `side` (-1 left, +1 right) at `timeSec`. The arms
- * are too long: they slump down and outwards from the shoulders, past the
- * hem, and the hands bend back and out so they lie along the floor beside the
- * ghost. They swing slowly, with each lower joint lagging the one above, like
- * limbs being dragged along. The two arms swing half a cycle apart. Under
- * reduced motion the pose is fixed.
+ * The pose of the arm on `side` (-1 left, +1 right) at `timeSec`: reaching
+ * forward out of the sleeves at shoulder height, the forearms level, the hands
+ * drooping and the long fingers curled. The arms sway slowly, each lower joint
+ * lagging the one above, and the fingers flex; the two arms are out of step.
+ * Fixed under reduced motion.
  */
 export function armPose(side: -1 | 1, timeSec: number, reducedMotion: boolean): ArmPose {
-  const base = {
-    shoulderX: 0.1,
-    shoulderZ: side * 0.3,
-    elbowX: 0.25,
-    elbowZ: side * 0.12,
-    wristX: 1.0,
-    wristZ: side * 0.35,
-  };
+  const base: ArmPose = { shoulderX: -1.35, shoulderZ: side * 0.14, elbowX: -0.3, wristX: 0.22, curl: 0.32, chain: 0 };
   if (reducedMotion) return base;
-  const w = 2 * Math.PI * ARM_SWAY_HZ * timeSec + (side === 1 ? Math.PI : 0);
+  const w = 2 * Math.PI * ARM_SWAY_HZ * timeSec + (side === 1 ? 2.1 : 0);
   return {
     shoulderX: base.shoulderX + 0.07 * Math.sin(w),
-    shoulderZ: base.shoulderZ + side * 0.03 * Math.sin(w * 0.5 + 0.7),
-    elbowX: base.elbowX + 0.08 * Math.sin(w - 0.9),
-    elbowZ: base.elbowZ,
-    wristX: base.wristX + 0.1 * Math.sin(w - 1.8),
-    wristZ: base.wristZ,
+    shoulderZ: base.shoulderZ + side * 0.03 * Math.sin(w * 0.6 + 0.7),
+    elbowX: base.elbowX + 0.09 * Math.sin(w - 0.8),
+    wristX: base.wristX + 0.08 * Math.sin(w - 1.6),
+    curl: base.curl + 0.12 * Math.sin(w * 1.7 + 0.5),
+    chain: 0.12 * Math.sin(w * 1.3 - 0.4),
   };
 }
 
+type Mat3 = readonly [number, number, number, number, number, number, number, number, number];
+
+/** The rotation matrix of a three.js Euler (order XYZ): Rx · Ry · Rz, row-major. */
+function eulerXYZ(ax: number, ay: number, az: number): Mat3 {
+  const [a, b] = [Math.cos(ax), Math.sin(ax)];
+  const [c, d] = [Math.cos(ay), Math.sin(ay)];
+  const [e, f] = [Math.cos(az), Math.sin(az)];
+  return [c * e, -c * f, d, a * f + b * e * d, a * e - b * f * d, -b * c, b * f - a * e * d, b * e + a * f * d, a * c];
+}
+function mul(m: Mat3, n: Mat3): Mat3 {
+  const r = (i: number, j: number) => m[i * 3] * n[j] + m[i * 3 + 1] * n[3 + j] + m[i * 3 + 2] * n[6 + j];
+  return [r(0, 0), r(0, 1), r(0, 2), r(1, 0), r(1, 1), r(1, 2), r(2, 0), r(2, 1), r(2, 2)];
+}
+/** p + m · (0, -length, 0): one bone hanging down its own -y axis. */
+function along(p: Vec3, m: Mat3, length: number): Vec3 {
+  return [p[0] - m[1] * length, p[1] - m[4] * length, p[2] - m[7] * length];
+}
+
 /**
- * Emissive intensity of the arms: steady at `0.2 + 0.35 * glow`; when
- * `pulsing` (a Killer with reduced motion off) it swells at KILLER_PULSE_HZ
- * between 75 % and 100 % of the glow part, in step with the ghost body.
+ * Where an arm's joints are in the ghost frame for `pose` (forward
+ * kinematics, matching the component's groups): shoulder, elbow, wrist and
+ * the tip of the straightened hand.
+ */
+export function armJoints(side: -1 | 1, pose: ArmPose): { shoulder: Vec3; elbow: Vec3; wrist: Vec3; tip: Vec3 } {
+  const shoulder: Vec3 = [side * ARM_SHOULDER[0], ARM_SHOULDER[1], ARM_SHOULDER[2]];
+  const rs = eulerXYZ(pose.shoulderX, 0, pose.shoulderZ);
+  const elbow = along(shoulder, rs, ARM_UPPER_LENGTH);
+  const re = mul(rs, eulerXYZ(pose.elbowX, 0, 0));
+  const wrist = along(elbow, re, ARM_FORE_LENGTH);
+  const rw = mul(re, eulerXYZ(pose.wristX, 0, 0));
+  return { shoulder, elbow, wrist, tip: along(wrist, rw, ARM_HAND_REACH) };
+}
+
+/** The arms' emissive at the steady glow: a base plus a share per unit of severityGlow. */
+export const LIMB_EMISSIVE_BASE = 0.04;
+export const LIMB_EMISSIVE_PER_GLOW = 0.14;
+
+/**
+ * Emissive intensity of the arms: steady at BASE + PER_GLOW × glow; when
+ * `pulsing` (a Killer with reduced motion off) the glow part swells between
+ * 75 % and 100 % at KILLER_PULSE_HZ. Never above the steady value.
  */
 export function limbEmissive(glow: number, pulsing: boolean, timeSec: number): number {
   const g = pulsing ? glow * (0.875 + 0.125 * Math.sin(2 * Math.PI * KILLER_PULSE_HZ * timeSec)) : glow;
-  return 0.2 + 0.35 * g;
+  return LIMB_EMISSIVE_BASE + LIMB_EMISSIVE_PER_GLOW * g;
 }
 
-// ── Materials (colours only; each mesh declares its own material) ────
-
-const WOOD: HexColour = "#3A2A1C";
-const DARK_WOOD: HexColour = "#24190F";
-const IRON: HexColour = "#2B2A27";
-const GLASS: HexColour = "#3E4A2A";
-const COBWEB: HexColour = "#C9CCBF";
-const PUDDLE: HexColour = "#0C140B";
-/** Grey-green mixed into the room colour for the ghost's arms. */
-const LIMB_GREY: HexColour = "#6E7868";
-/** Warm white mixed into the room colour for the bulb. */
-const BULB_WARM: HexColour = "#FFF4C8";
-
-// ── Components ───────────────────────────────────────────────────────
-
-/** Keeps the latest value in a ref, so useFrame reads live settings every frame. */
-function useLatest<T>(value: T): RefObject<T> {
-  const ref = useRef(value);
-  useLayoutEffect(() => {
-    ref.current = value;
-  });
-  return ref;
+/**
+ * Brightness of the spores (a multiplier on their muted colour), the same
+ * way: faint, well under the bloom threshold, pulsing only when `pulsing`.
+ */
+export function sporeBrightness(glow: number, pulsing: boolean, timeSec: number): number {
+  const g = pulsing ? glow * (0.875 + 0.125 * Math.sin(2 * Math.PI * KILLER_PULSE_HZ * timeSec)) : glow;
+  return 0.2 + 0.16 * g;
 }
 
-const NO_ROTATION: Vec3 = [0, 0, 0];
+/** Spore particles per quality. */
+export const ZOMBIE_SPORE_COUNT: Readonly<Record<Quality, number>> = { High: 90, Low: 30 };
 
-/** One InstancedMesh: the child geometry and material, drawn once per placement. */
-function Instanced({ placements, children }: { placements: readonly Placement[]; children: ReactNode }) {
-  const ref = useRef<InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const mesh = ref.current;
-    if (mesh === null) return;
-    const matrix = new Matrix4();
-    const position = new Vector3();
-    const rotation = new Quaternion();
-    const euler = new Euler();
-    const scale = new Vector3(1, 1, 1);
-    placements.forEach((p, i) => {
-      const [rx, ry, rz] = p.rotation ?? NO_ROTATION;
-      position.set(p.position[0], p.position[1], p.position[2]);
-      rotation.setFromEuler(euler.set(rx, ry, rz));
-      mesh.setMatrixAt(i, matrix.compose(position, rotation, scale));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [placements]);
+// ── Geometry sizes shared by the components and the triangle estimate ──
+
+const SEG = {
+  sleeve: 8,
+  upper: 6,
+  joint: [6, 4] as const,
+  bone: 5,
+  palm: [7, 5] as const,
+  finger: 5,
+  shackle: [6, 14] as const,
+  link: [4, 10] as const,
+  knuckle: 6,
+  ring: [6, 12] as const,
+  puddle: 24,
+} as const;
+
+/** Fingers of a hand: x offset on the palm, knuckle-to-tip length and sideways splay. */
+const FINGERS = [
+  { x: -0.027, length: 0.17, splay: -0.12 },
+  { x: -0.009, length: 0.19, splay: -0.04 },
+  { x: 0.009, length: 0.185, splay: 0.04 },
+  { x: 0.027, length: 0.155, splay: 0.12 },
+] as const;
+const PALM_LENGTH = 0.07;
+const THUMB_LENGTH = 0.11;
+const CHAIN_LINKS = 3;
+
+/** Triangles of three.js geometry, from its segment counts. */
+const tri = {
+  box: 12,
+  plane: 2,
+  circle: (segments: number) => segments,
+  cylinder: (radial: number, capped = true) => radial * 2 + (capped ? radial * 2 : 0),
+  sphere: (w: number, h: number) => 2 * w * (h - 1),
+  torus: (radial: number, tubular: number) => 2 * radial * tubular,
+};
+
+/** Triangles in the ghost feature (both arms; the spores are points, not triangles). */
+export function zombieFeatureTriangles(): number {
+  const fingers = (FINGERS.length + 1) * 2 * tri.cylinder(SEG.finger);
+  const arm =
+    tri.cylinder(SEG.sleeve, false) +
+    tri.cylinder(SEG.upper) +
+    2 * tri.sphere(...SEG.joint) +
+    2 * tri.cylinder(SEG.bone) +
+    tri.sphere(...SEG.palm) +
+    fingers +
+    tri.torus(...SEG.shackle) +
+    CHAIN_LINKS * tri.torus(...SEG.link);
+  return 2 * arm;
+}
+
+/** Triangles in the procedural props (door, frame, seep planes, crates, puddles, the lamp's hook). */
+function proceduralPropTriangles(): number {
+  const door =
+    3 * tri.box + // planks
+    3 * tri.box + // straps
+    3 * tri.cylinder(SEG.knuckle) + // hinge knuckles
+    tri.box + // handle plate
+    tri.torus(...SEG.ring) + // ring handle
+    3 * tri.box + // frame
+    3 * tri.plane; // void, sliver, mist
+  const crates = 4 * tri.box;
+  const puddles = 2 * tri.circle(SEG.puddle);
+  return door + crates + puddles + tri.box;
+}
+
+/**
+ * The room's added triangles: the glTF models (MODEL_TRIANGLES × copies),
+ * the procedural props and the ghost feature. Must stay within
+ * ROOM_PROP_TRIANGLE_BUDGET (rooms/roomGeometry.ts).
+ */
+export function zombieTriangleEstimate(layout: RoomLayout = ZOMBIE_ESTIMATE_LAYOUT): number {
+  const p = zombiePlacements(layout);
+  const barrels = p.cornerBarrels.length + p.sideBarrels.length;
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, placements.length]}>
-      {children}
-    </instancedMesh>
+    barrels * MODEL_TRIANGLES.Barrel_01 +
+    MODEL_TRIANGLES.caged_hanging_light +
+    proceduralPropTriangles() +
+    zombieFeatureTriangles()
   );
 }
 
-/** Barrel silhouette (radius, height) for a closed lathe: bottom cap, bulging staves, top cap. */
-const BARREL_PROFILE: Vector2[] = (
-  [
-    [0, 0],
-    [BARREL.endRadius, 0],
-    [0.285, 0.2],
-    [BARREL.bulgeRadius, BARREL.height / 2],
-    [0.285, BARREL.height - 0.2],
-    [BARREL.endRadius, BARREL.height],
-    [0, BARREL.height],
-  ] as const
-).map(([r, y]) => new Vector2(r, y));
+/** Only the walls matter for counting props; the shared floor size is enough. */
+const ZOMBIE_ESTIMATE_LAYOUT: RoomLayout = {
+  width: ROOM_FLOOR.width,
+  depth: ROOM_FLOOR.depth,
+  height: 4,
+  ghostSpot: [0, 0, -3],
+  ghostClearRadius: 1.3,
+  parchmentSpot: [0, 0, 0],
+  wallTextMinY: 0.9,
+  wallTextMaxY: 2.7,
+  wallTextDepth: 0.5,
+};
 
-/** Three vertical planks across the door leaf (x centre offsets from the hinge). */
-const PLANK_GAP = 0.015;
-const PLANK_WIDTH = (CELLAR_DOOR.width - 2 * PLANK_GAP) / 3;
-const PLANK_XS = [0, 1, 2].map((i) => PLANK_WIDTH / 2 + i * (PLANK_WIDTH + PLANK_GAP));
+// ── Colours ──────────────────────────────────────────────────────────
 
-/** The door leaf on its hinge, creaking open and shut (still under reduced motion). */
-function CreakingDoor({ reducedMotion, reducedScares }: { reducedMotion: boolean; reducedScares: boolean }) {
-  const hinge = useRef<Group>(null);
-  const live = useLatest({ reducedMotion, reducedScares });
-  useFrame(({ clock }) => {
-    const g = hinge.current;
-    if (g === null) return;
-    // A negative turn about y swings the leaf's free edge (+x) into the room (+z).
-    g.rotation.y = -cellarDoorAngle(clock.elapsedTime, live.current.reducedMotion, live.current.reducedScares);
+const DOOR_TINT = "#5b4b3d";
+const FRAME_TINT = "#43372c";
+const CRATE_TINT = "#6a5848";
+const IRON: HexColour = "#24231f";
+const PUDDLE: HexColour = "#090b08";
+/** Lamp light: grey-white tungsten, pulled a little towards the sick green. */
+const LAMP_WHITE: HexColour = "#d6d3c2";
+/** The lamp's bulbs (its emissive map), bright enough to bloom. */
+const LAMP_BULB: HexColour = "#e4e8c6";
+const LAMP_EMISSIVE = 2.6;
+/** The arms: near-black, ashen; the robe's sleeves the wraith's charcoal. */
+const LIMB: HexColour = "#181a16";
+const SLEEVE: HexColour = "#1c1c20";
+
+const MAX_DELTA_SEC = 0.1;
+const NO_RAYCAST = () => undefined;
+
+// ── Props ────────────────────────────────────────────────────────────
+
+/** Each lamp's own copy of its material, lit through the emissive map so it can flicker. */
+function lightLamp(root: Object3D): void {
+  root.traverse((o) => {
+    o.raycast = NO_RAYCAST;
+    if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial)) return;
+    const m = o.material.clone();
+    m.emissive.set(LAMP_BULB);
+    m.emissiveIntensity = LAMP_EMISSIVE;
+    m.name = "zombie-lamp-lit";
+    o.material = m;
   });
-  const d = CELLAR_DOOR;
-  const startAngle = cellarDoorAngle(0, reducedMotion, reducedScares);
+}
+
+function setEmissive(materials: readonly MeshStandardMaterial[], intensity: number): void {
+  for (const m of materials) m.emissiveIntensity = intensity;
+}
+
+/** The caged lamp on its chains, swinging about its pivot and flickering. */
+function CagedLamp({ steady, reducedMotion }: { steady: boolean; reducedMotion: boolean }) {
+  const lamp = useManorModel("caged_hanging_light", { castShadow: false, prepare: lightLamp });
+  const swingRef = useRef<Group>(null);
+  const litRef = useRef<MeshStandardMaterial[]>([]);
+  useEffect(() => {
+    const found: MeshStandardMaterial[] = [];
+    lamp.traverse((o) => {
+      if (o instanceof Mesh && o.material instanceof MeshStandardMaterial && o.material.name === "zombie-lamp-lit") found.push(o.material);
+    });
+    litRef.current = found;
+  }, [lamp]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const s = lampSwing(t, reducedMotion);
+    swingRef.current?.rotation.set(s.x, 0, s.z);
+    const k = lampFlicker(t, steady);
+    setEmissive(litRef.current, LAMP_EMISSIVE * k);
+  });
   return (
-    <group name="zombie-door" ref={hinge} position={[d.hingeX, 0, d.z]} rotation={[0, -startAngle, 0]}>
-      <Instanced placements={PLANK_XS.map((x) => at(x, d.height / 2 + 0.01, 0))}>
-        <boxGeometry args={[PLANK_WIDTH, d.height, d.thickness]} />
-        <meshStandardMaterial color={WOOD} roughness={0.9} />
-      </Instanced>
-      {/* Two iron straps and a ring handle on the room side. */}
-      <Instanced placements={[at(d.width / 2, 0.45, d.thickness / 2 + 0.008), at(d.width / 2, 1.65, d.thickness / 2 + 0.008)]}>
-        <boxGeometry args={[d.width - 0.04, 0.07, 0.016]} />
-        <meshStandardMaterial color={IRON} metalness={0.6} roughness={0.6} />
-      </Instanced>
-      <mesh position={[d.width - 0.13, 1.0, d.thickness / 2 + 0.02]}>
-        <torusGeometry args={[0.05, 0.01, 4, 10]} />
-        <meshStandardMaterial color={IRON} metalness={0.6} roughness={0.6} />
+    <group name="zombie-lamp" position={[...CAGED_LAMP.pivot]}>
+      {/* An iron hook under the beam */}
+      <mesh position={[0, -0.02, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[0.08, 0.04, 0.08]} />
+        <meshStandardMaterial color={IRON} metalness={0.7} roughness={0.6} />
       </mesh>
+      <group ref={swingRef}>
+        <primitive object={lamp} />
+      </group>
     </group>
   );
 }
 
-function ZombieProps({ colour, layout, reducedMotion, reducedScares }: RoomCostumeContext) {
-  const p = useMemo(() => zombiePlacements(layout), [layout]);
+/** Three vertical planks across the door leaf (x centres from the hinge). */
+const PLANK_GAP = 0.012;
+const PLANK_WIDTH = (CELLAR_DOOR.width - 2 * PLANK_GAP) / 3;
+const PLANK_XS = [0, 1, 2].map((i) => PLANK_WIDTH / 2 + i * (PLANK_WIDTH + PLANK_GAP));
+const STRAP_YS = [0.32, 1.05, 1.78] as const;
+
+/** The creaking cellar door: oak frame, a dark void with a faint green seep, and the leaf on its hinge. */
+function CellarDoor({ colour, reducedMotion, reducedScares, layout, quality }: RoomCostumeContext) {
   const d = CELLAR_DOOR;
   const ft = DOOR_FRAME.thickness;
-  const beyond = blend(colour, "#000000", 0.26);
-  const bulbColour = blend(colour, BULB_WARM, 0.45);
-  const [bx, by, bz] = ZOMBIE_BULB.position;
-  const cordTop = ZOMBIE_BEAMS.y - ZOMBIE_BEAMS.height / 2;
-  const cordLength = cordTop - (by + 0.1);
+  const backZ = -layout.depth / 2;
+  const leafWood = usePbrMaterial("dark_wooden_planks", tileRepeat("dark_wooden_planks", d.width, d.height), {
+    color: DOOR_TINT,
+    roughness: 0.92,
+  });
+  const frameWood = usePbrMaterial("dark_wooden_planks", [0.08, 1.1], { color: FRAME_TINT, roughness: 0.9 });
+  const tint = eerieTint(colour, 0.6);
+  const mist = useMemo(() => createDoorMist(tint, DOOR_MIST_GAP_U), [tint]);
+  const crack = useMemo(() => createDoorCrack(tint, 1), [tint]);
+  useEffect(
+    () => () => {
+      mist.dispose();
+      crack.dispose();
+    },
+    [mist, crack],
+  );
+
+  const hingeRef = useRef<Group>(null);
+  const mistMeshRef = useRef<Mesh>(null);
+  const crackMeshRef = useRef<Mesh>(null);
+  const driftRef = useRef(0);
+  useFrame(({ clock }, delta) => {
+    if (!reducedMotion) driftRef.current += Math.min(MAX_DELTA_SEC, Math.max(0, delta));
+    const angle = cellarDoorAngle(clock.elapsedTime, reducedMotion, reducedScares);
+    // A negative turn about y swings the leaf's free edge (+x) into the room (+z).
+    if (hingeRef.current) hingeRef.current.rotation.y = -angle;
+    const k = doorwayGlow(angle);
+    for (const [mesh, strength] of [
+      [mistMeshRef.current, DOOR_MIST_STRENGTH],
+      [crackMeshRef.current, DOOR_CRACK_STRENGTH],
+    ] as const) {
+      const m = mesh?.material;
+      if (!(m instanceof ShaderMaterial)) continue;
+      m.uniforms.uStrength.value = strength * k;
+      m.uniforms.uTime.value = driftRef.current;
+    }
+  });
+
+  const centreX = d.hingeX + d.width / 2;
+  const startAngle = cellarDoorAngle(0, reducedMotion, reducedScares);
+  return (
+    <group name="zombie-cellar-door">
+      {/* Frame: two jambs and a header, proud of the brick */}
+      {[d.hingeX - ft / 2, d.hingeX + d.width + ft / 2].map((x) => (
+        <mesh key={x} position={[x, (d.height + ft) / 2, backZ + DOOR_FRAME.depth / 2]} material={frameWood} receiveShadow raycast={NO_RAYCAST}>
+          <boxGeometry args={[ft, d.height + ft, DOOR_FRAME.depth]} />
+        </mesh>
+      ))}
+      <mesh position={[centreX, d.height + ft / 2, backZ + DOOR_FRAME.depth / 2]} material={frameWood} receiveShadow raycast={NO_RAYCAST}>
+        <boxGeometry args={[d.width + 2 * ft, ft, DOOR_FRAME.depth]} />
+      </mesh>
+
+      {/* The dark beyond, and a faint sick-green sliver seeping through the gap */}
+      <mesh position={[centreX, d.height / 2, backZ + 0.012]} raycast={NO_RAYCAST}>
+        <planeGeometry args={[d.width, d.height]} />
+        <meshBasicMaterial color="#030503" />
+      </mesh>
+      <mesh ref={crackMeshRef} position={[centreX, d.height / 2, backZ + 0.02]} material={crack} raycast={NO_RAYCAST}>
+        <planeGeometry args={[d.width, d.height]} />
+      </mesh>
+      <mesh
+        ref={mistMeshRef}
+        position={[DOOR_MIST.x, 0.012, backZ + DOOR_MIST.depth / 2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={mist}
+        raycast={NO_RAYCAST}
+      >
+        <planeGeometry args={[DOOR_MIST.width, DOOR_MIST.depth]} />
+      </mesh>
+
+      {/* The leaf on its hinge */}
+      <group ref={hingeRef} position={[d.hingeX, 0, d.z]} rotation={[0, -startAngle, 0]}>
+        {PLANK_XS.map((x) => (
+          <mesh key={x} position={[x, d.height / 2 + 0.01, 0]} material={leafWood} castShadow={quality === "High"} receiveShadow raycast={NO_RAYCAST}>
+            <boxGeometry args={[PLANK_WIDTH, d.height, d.thickness]} />
+          </mesh>
+        ))}
+        {STRAP_YS.map((y) => (
+          <group key={y}>
+            <mesh position={[d.width / 2 - 0.03, y, d.thickness / 2 + 0.007]} raycast={NO_RAYCAST}>
+              <boxGeometry args={[d.width - 0.1, 0.07, 0.014]} />
+              <meshStandardMaterial color={IRON} metalness={0.75} roughness={0.55} />
+            </mesh>
+            <mesh position={[-0.01, y, 0]} raycast={NO_RAYCAST}>
+              <cylinderGeometry args={[0.022, 0.022, 0.12, SEG.knuckle]} />
+              <meshStandardMaterial color={IRON} metalness={0.75} roughness={0.55} />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[d.width - 0.13, 1.0, d.thickness / 2 + 0.008]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[0.07, 0.12, 0.012]} />
+          <meshStandardMaterial color={IRON} metalness={0.75} roughness={0.55} />
+        </mesh>
+        <mesh position={[d.width - 0.13, 0.95, d.thickness / 2 + 0.03]} raycast={NO_RAYCAST}>
+          <torusGeometry args={[0.05, 0.01, SEG.ring[0], SEG.ring[1]]} />
+          <meshStandardMaterial color={IRON} metalness={0.75} roughness={0.5} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+function ZombieProps(ctx: RoomCostumeContext) {
+  const { layout, quality, reducedMotion, reducedScares } = ctx;
+  const high = quality === "High";
+  const p = useMemo(() => zombiePlacements(layout), [layout]);
+  const cornerBarrels = useMemo(() => p.cornerBarrels.map(barrelTransform), [p]);
+  const sideBarrels = useMemo(() => p.sideBarrels.map(barrelTransform), [p]);
+  const crateWood = usePbrMaterial("dark_wooden_planks", [0.32, 0.32], { color: CRATE_TINT, roughness: 0.92 });
 
   return (
     <group name="zombie-props">
-      {/* Barrels with iron hoops. */}
-      <Instanced placements={p.barrels}>
-        <latheGeometry args={[BARREL_PROFILE, 10]} />
-        <meshStandardMaterial color={WOOD} roughness={0.85} />
-      </Instanced>
-      <Instanced placements={p.barrelHoops}>
-        <cylinderGeometry args={[0.292, 0.292, 0.04, 10, 1, true]} />
-        <meshStandardMaterial color={IRON} metalness={0.6} roughness={0.6} />
-      </Instanced>
+      <ModelInstances id="Barrel_01" transforms={cornerBarrels} castShadow={high} name="zombie-barrels-corner" />
+      <ModelInstances id="Barrel_01" transforms={sideBarrels} name="zombie-barrels-side" />
 
-      {/* Crates, two with a small crate on top. */}
-      <Instanced placements={p.crates}>
-        <boxGeometry args={[CRATE.size, CRATE.size, CRATE.size]} />
-        <meshStandardMaterial color={WOOD} roughness={0.9} />
-      </Instanced>
-      <Instanced placements={p.smallCrates}>
-        <boxGeometry args={[CRATE.smallSize, CRATE.smallSize, CRATE.smallSize]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.9} />
-      </Instanced>
-
-      {/* The jar shelf. Jars glow faintly, murky green. */}
-      <Instanced placements={p.shelfPosts}>
-        <boxGeometry args={[0.04, ZOMBIE_SHELF.height, 0.04]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.9} />
-      </Instanced>
-      <Instanced placements={p.shelfBoards}>
-        <boxGeometry args={[ZOMBIE_SHELF.width, BOARD_THICKNESS, ZOMBIE_SHELF.depth]} />
-        <meshStandardMaterial color={WOOD} roughness={0.9} />
-      </Instanced>
-      <Instanced placements={p.jars}>
-        <cylinderGeometry args={[JAR_RADIUS, JAR_RADIUS, JAR_HEIGHT, 8]} />
-        <meshStandardMaterial color={GLASS} emissive={colour} emissiveIntensity={0.22} roughness={0.25} metalness={0.1} />
-      </Instanced>
-      <Instanced placements={p.jarLids}>
-        <cylinderGeometry args={[JAR_RADIUS * 0.8, JAR_RADIUS * 0.8, 0.025, 8]} />
-        <meshStandardMaterial color={IRON} metalness={0.5} roughness={0.6} />
-      </Instanced>
-
-      {/* Low ceiling beams. */}
-      <Instanced placements={p.beams}>
-        <boxGeometry args={[layout.width, ZOMBIE_BEAMS.height, ZOMBIE_BEAMS.depth]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.95} />
-      </Instanced>
-
-      {/* The creaking door: frame, a dim green "beyond" behind the opening, the leaf. */}
-      <Instanced placements={p.doorFrame}>
-        <boxGeometry args={[ft, d.height + ft, DOOR_FRAME.depth]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.9} />
-      </Instanced>
-      <mesh position={[d.hingeX + d.width / 2, d.height + ft / 2, d.z]}>
-        <boxGeometry args={[d.width + 2 * ft, ft, DOOR_FRAME.depth]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.9} />
-      </mesh>
-      <mesh position={[d.hingeX + d.width / 2, d.height / 2, -layout.depth / 2 + 0.012]}>
-        <planeGeometry args={[d.width, d.height]} />
-        <meshBasicMaterial color={beyond} />
-      </mesh>
-      <CreakingDoor reducedMotion={reducedMotion} reducedScares={reducedScares} />
-
-      {/* A dark puddle seeping out under the door. */}
-      <mesh
-        position={p.puddle[0].position as [number, number, number]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        scale={[ZOMBIE_PUDDLE.radiusX, ZOMBIE_PUDDLE.radiusZ, 1]}
-      >
-        <circleGeometry args={[1, 16]} />
-        <meshStandardMaterial color={PUDDLE} emissive={colour} emissiveIntensity={0.05} roughness={0.08} metalness={0.4} />
-      </mesh>
-
-      {/* The hanging bulb: cord from the back beam, a tin shade, the glowing bulb (bloom picks it up). */}
-      <mesh position={[bx, cordTop - cordLength / 2, bz]}>
-        <cylinderGeometry args={[0.006, 0.006, cordLength, 4]} />
-        <meshStandardMaterial color={IRON} roughness={0.8} />
-      </mesh>
-      <mesh position={[bx, by + 0.08, bz]}>
-        <coneGeometry args={[0.13, 0.1, 8, 1, true]} />
-        <meshStandardMaterial color={IRON} metalness={0.5} roughness={0.6} side={DoubleSide} />
-      </mesh>
-      <mesh position={[bx, by, bz]}>
-        <icosahedronGeometry args={[ZOMBIE_BULB.radius, 1]} />
-        <meshBasicMaterial color={bulbColour} toneMapped={false} />
-      </mesh>
-
-      {/* Cobwebs across the back corners. */}
-      {p.cobwebs.map((web) => (
+      {p.crates.map((c) => (
         <mesh
-          key={web.position[0]}
-          position={web.position as [number, number, number]}
-          rotation={(web.rotation ?? NO_ROTATION) as [number, number, number]}
+          key={`${c.x}-${c.y}`}
+          position={[c.x, c.y + c.size / 2, c.z]}
+          rotation={[0, c.yaw, 0]}
+          material={crateWood}
+          receiveShadow
+          raycast={NO_RAYCAST}
         >
-          {/* A three-sided "circle" is a triangle; thetaStart -π/2 points one corner down. */}
-          <circleGeometry args={[COBWEB_RADIUS, 3, -Math.PI / 2]} />
-          <meshStandardMaterial color={COBWEB} transparent opacity={0.16} side={DoubleSide} depthWrite={false} />
+          <boxGeometry args={[c.size, c.size, c.size]} />
         </mesh>
       ))}
+
+      {/* Dark, still water on the flagstones: glossy, so the flashlight glints in it */}
+      {p.puddles.map((q) => (
+        <mesh
+          key={q.x}
+          position={[q.x, 0.003, q.z]}
+          rotation={[-Math.PI / 2, 0, q.yaw]}
+          scale={[q.radiusX, q.radiusZ, 1]}
+          receiveShadow
+          raycast={NO_RAYCAST}
+        >
+          <circleGeometry args={[1, SEG.puddle]} />
+          <meshStandardMaterial
+            color={PUDDLE}
+            roughness={0.05}
+            metalness={0.1}
+            envMapIntensity={1.4}
+            transparent
+            opacity={0.8}
+            depthWrite={false}
+            polygonOffset
+            polygonOffsetFactor={-4}
+          />
+        </mesh>
+      ))}
+
+      <CellarDoor {...ctx} />
+      <CagedLamp steady={reducedScares || reducedMotion} reducedMotion={reducedMotion} />
     </group>
   );
 }
 
-/** One cellar light. The bulb and fill buzz unless steady; the doorway glow follows the door. */
-function CellarLight({
-  spot,
-  colour,
-  steady,
-  reducedMotion,
-  reducedScares,
-}: {
-  spot: CellarLightSpot;
-  colour: HexColour;
-  steady: boolean;
-  reducedMotion: boolean;
-  reducedScares: boolean;
-}) {
-  const ref = useRef<PointLight>(null);
-  const live = useLatest({ steady, reducedMotion, reducedScares });
+// ── Lighting ─────────────────────────────────────────────────────────
+
+/** The lamp's light: hangs under the pivot, swinging and flickering with the lamp. */
+function LampLight({ spot, colour, steady, reducedMotion }: { spot: CellarLightSpot; colour: string; steady: boolean; reducedMotion: boolean }) {
+  const swingRef = useRef<Group>(null);
+  const lightRef = useRef<PointLight>(null);
   useFrame(({ clock }) => {
-    const light = ref.current;
-    if (light === null) return;
     const t = clock.elapsedTime;
-    const { steady: s, reducedMotion: rm, reducedScares: rs } = live.current;
-    light.intensity =
-      spot.kind === "doorway"
-        ? spot.intensity * doorwayGlow(cellarDoorAngle(t, rm, rs))
-        : spot.intensity * bulbFlicker(t, spot.phase, s);
+    const s = lampSwing(t, reducedMotion);
+    swingRef.current?.rotation.set(s.x, 0, s.z);
+    if (lightRef.current) lightRef.current.intensity = spot.intensity * lampFlicker(t, steady);
   });
   return (
-    <pointLight
-      ref={ref}
-      color={colour}
-      intensity={spot.intensity}
-      distance={spot.distance}
-      decay={2}
-      position={spot.position as [number, number, number]}
-    />
+    <group ref={swingRef} position={[...CAGED_LAMP.pivot]}>
+      <pointLight ref={lightRef} color={colour} intensity={spot.intensity} distance={spot.distance} decay={2} position={[0, -CAGED_LAMP.lightDrop, 0]} />
+    </group>
   );
+}
+
+/** The seep from the cellar door: brighter as the door opens. */
+function SeepLight({ spot, colour, reducedMotion, reducedScares }: { spot: CellarLightSpot; colour: string; reducedMotion: boolean; reducedScares: boolean }) {
+  const lightRef = useRef<PointLight>(null);
+  useFrame(({ clock }) => {
+    if (lightRef.current) lightRef.current.intensity = spot.intensity * doorwayGlow(cellarDoorAngle(clock.elapsedTime, reducedMotion, reducedScares));
+  });
+  return <pointLight ref={lightRef} color={colour} intensity={spot.intensity} distance={spot.distance} decay={2} position={[...spot.position]} />;
 }
 
 function ZombieLighting({ colour, quality, reducedScares, reducedMotion }: RoomCostumeContext) {
   const spots = zombieLightSpots(quality);
+  const lampColour = blend(colour, LAMP_WHITE, 0.2);
+  const seepColour = eerieTint(colour, 0.7);
   const steady = reducedScares || reducedMotion;
-  const bulbColour = blend(colour, BULB_WARM, 0.75);
   return (
     <group name="zombie-lighting">
-      <ambientLight color={colour} intensity={ZOMBIE_FILL_INTENSITY} />
-      {spots.map((spot) => (
-        <CellarLight
-          key={`${quality}-${spot.kind}`}
-          spot={spot}
-          colour={spot.kind === "bulb" ? bulbColour : colour}
-          steady={steady}
-          reducedMotion={reducedMotion}
-          reducedScares={reducedScares}
-        />
-      ))}
+      <ambientLight color={blend(colour, "#8a8f86", 0.3)} intensity={ZOMBIE_AMBIENT_INTENSITY} />
+      {spots.map((spot) =>
+        spot.kind === "lamp" ? (
+          <LampLight key={`${quality}-lamp`} spot={spot} colour={lampColour} steady={steady} reducedMotion={reducedMotion} />
+        ) : (
+          <SeepLight key={`${quality}-seep`} spot={spot} colour={seepColour} reducedMotion={reducedMotion} reducedScares={reducedScares} />
+        ),
+      )}
     </group>
   );
 }
 
-/** One translucent limb material. Transparent, so the Ghost can fade it with the body. */
-function LimbMaterial({ colour, glow }: { colour: HexColour; glow: number }) {
-  return (
-    <meshStandardMaterial
-      color={blend(colour, LIMB_GREY, 0.2)}
-      emissive={colour}
-      emissiveIntensity={limbEmissive(glow, false, 0)}
-      roughness={0.7}
-      transparent
-      opacity={0.78}
-      depthWrite={false}
-    />
-  );
+// ── Ghost feature ────────────────────────────────────────────────────
+
+interface ArmGeometry {
+  sleeve: CylinderGeometry;
+  upper: CylinderGeometry;
+  joint: SphereGeometry;
+  bone: CylinderGeometry;
+  palm: SphereGeometry;
+  fingers: CylinderGeometry[];
+  thumb: CylinderGeometry;
+  shackle: TorusGeometry;
+  link: TorusGeometry;
+  brokenLink: TorusGeometry;
 }
 
-/**
- * One arm: shoulder pivot → upper arm → elbow → forearm → wrist → a hand with
- * three fingers. Swings slowly with armPose (still under reduced motion).
- */
-function DraggingArm({
-  side,
-  colour,
-  glow,
-  reducedMotion,
-}: {
-  side: -1 | 1;
-  colour: HexColour;
-  glow: number;
-  reducedMotion: boolean;
-}) {
-  const shoulder = useRef<Group>(null);
-  const elbow = useRef<Group>(null);
-  const wrist = useRef<Group>(null);
-  const live = useLatest(reducedMotion);
+interface ArmMaterials {
+  limb: MeshStandardMaterial;
+  sleeve: MeshStandardMaterial;
+  iron: MeshStandardMaterial;
+}
+
+/** A finger bone along its own -y axis: from the knuckle (y 0) down to a thin tip. */
+function fingerGeometry(length: number): CylinderGeometry {
+  const g = new CylinderGeometry(0.0045, 0.009, length, SEG.finger);
+  g.translate(0, -length / 2, 0);
+  return g;
+}
+
+/** One gaunt arm: sleeve, upper arm, elbow, two forearm bones, a shackled wrist, a drooping hand with long fingers. */
+function ReachingArm({ side, geo, mat, reducedMotion }: { side: -1 | 1; geo: ArmGeometry; mat: ArmMaterials; reducedMotion: boolean }) {
+  const shoulderRef = useRef<Group>(null);
+  const elbowRef = useRef<Group>(null);
+  const wristRef = useRef<Group>(null);
+  const chainRef = useRef<Group>(null);
+  const fingerRefs = useRef<(Group | null)[]>([]);
   useFrame(({ clock }) => {
-    const p = armPose(side, clock.elapsedTime, live.current);
-    shoulder.current?.rotation.set(p.shoulderX, 0, p.shoulderZ);
-    elbow.current?.rotation.set(p.elbowX, 0, p.elbowZ);
-    wrist.current?.rotation.set(p.wristX, 0, p.wristZ);
+    const p = armPose(side, clock.elapsedTime, reducedMotion);
+    shoulderRef.current?.rotation.set(p.shoulderX, 0, p.shoulderZ);
+    elbowRef.current?.rotation.set(p.elbowX, 0, 0);
+    wristRef.current?.rotation.set(p.wristX, 0, 0);
+    chainRef.current?.rotation.set(p.chain, 0, 0);
+    fingerRefs.current.forEach((g, i) => g?.rotation.set(p.curl, 0, i < FINGERS.length ? FINGERS[i].splay : -side * 0.55));
   });
+
   const pose = armPose(side, 0, true);
   const [sx, sy, sz] = ARM_SHOULDER;
+  const U = ARM_UPPER_LENGTH;
+  const F = ARM_FORE_LENGTH;
+  const fingerSpots = [
+    ...FINGERS.map((f) => ({ x: f.x, y: -PALM_LENGTH, splay: f.splay })),
+    // The thumb, on the inner side of the hand.
+    { x: -side * 0.03, y: -0.025, splay: -side * 0.55 },
+  ];
   return (
-    <group ref={shoulder} position={[side * sx, sy, sz]} rotation={[pose.shoulderX, 0, pose.shoulderZ]}>
-      <mesh>
-        <sphereGeometry args={[0.09, 8, 6]} />
-        <LimbMaterial colour={colour} glow={glow} />
-      </mesh>
-      <mesh position={[0, -ARM_UPPER_LENGTH / 2, 0]}>
-        <cylinderGeometry args={[0.085, 0.07, ARM_UPPER_LENGTH, 7]} />
-        <LimbMaterial colour={colour} glow={glow} />
-      </mesh>
-      <group ref={elbow} position={[0, -ARM_UPPER_LENGTH, 0]} rotation={[pose.elbowX, 0, pose.elbowZ]}>
-        <mesh>
-          <sphereGeometry args={[0.072, 8, 6]} />
-          <LimbMaterial colour={colour} glow={glow} />
-        </mesh>
-        <mesh position={[0, -ARM_FORE_LENGTH / 2, 0]}>
-          <cylinderGeometry args={[0.07, 0.05, ARM_FORE_LENGTH, 7]} />
-          <LimbMaterial colour={colour} glow={glow} />
-        </mesh>
-        <group ref={wrist} position={[0, -ARM_FORE_LENGTH, 0]} rotation={[pose.wristX, 0, pose.wristZ]}>
-          <mesh position={[0, -0.07, 0]} scale={[1.15, 1.4, 0.6]}>
-            <sphereGeometry args={[0.065, 8, 6]} />
-            <LimbMaterial colour={colour} glow={glow} />
-          </mesh>
-          {[-0.04, 0, 0.04].map((fx, i) => (
-            // A cone's tip points up (+y); half a turn about x points it down the hand.
-            <mesh key={fx} position={[fx, -0.19 - (i === 1 ? 0.02 : 0), 0]} rotation={[Math.PI, 0, fx * 3]}>
-              <coneGeometry args={[0.022, 0.16 + (i === 1 ? 0.04 : 0), 5]} />
-              <LimbMaterial colour={colour} glow={glow} />
-            </mesh>
+    <group ref={shoulderRef} position={[side * sx, sy, sz]} rotation={[pose.shoulderX, 0, pose.shoulderZ]}>
+      {/* The robe's tattered sleeve, the arm sliding out of it */}
+      <mesh geometry={geo.sleeve} material={mat.sleeve} position={[0, -0.12, 0]} raycast={NO_RAYCAST} />
+      <mesh geometry={geo.upper} material={mat.limb} position={[0, -U / 2, 0]} raycast={NO_RAYCAST} />
+      <group ref={elbowRef} position={[0, -U, 0]} rotation={[pose.elbowX, 0, 0]}>
+        <mesh geometry={geo.joint} material={mat.limb} raycast={NO_RAYCAST} />
+        {/* Two thin forearm bones under taut skin */}
+        <mesh geometry={geo.bone} material={mat.limb} position={[0.012, -F / 2, 0.004]} raycast={NO_RAYCAST} />
+        <mesh geometry={geo.bone} material={mat.limb} position={[-0.012, -F / 2, -0.004]} raycast={NO_RAYCAST} />
+        {/* The shackle round the wrist, and its broken chain hanging below (local -z is down when the arm reaches) */}
+        <mesh geometry={geo.shackle} material={mat.iron} position={[0, -F + 0.06, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={NO_RAYCAST} />
+        <group ref={chainRef} position={[0, -F + 0.06, -0.04]}>
+          {Array.from({ length: CHAIN_LINKS }, (_, i) => (
+            <mesh
+              key={i}
+              geometry={i === CHAIN_LINKS - 1 ? geo.brokenLink : geo.link}
+              material={mat.iron}
+              position={[0, 0, -0.012 - i * 0.034]}
+              rotation={i % 2 === 0 ? [0, Math.PI / 2, 0] : [Math.PI / 2, 0, 0]}
+              scale={i % 2 === 0 ? [1.45, 1, 1] : [1, 1.45, 1]}
+              raycast={NO_RAYCAST}
+            />
+          ))}
+        </group>
+        <group ref={wristRef} position={[0, -F, 0]} rotation={[pose.wristX, 0, 0]}>
+          <mesh geometry={geo.joint} material={mat.limb} scale={0.8} raycast={NO_RAYCAST} />
+          <mesh geometry={geo.palm} material={mat.limb} position={[0, -PALM_LENGTH / 2 - 0.01, 0]} scale={[0.042, PALM_LENGTH / 2 + 0.01, 0.014]} raycast={NO_RAYCAST} />
+          {fingerSpots.map((f, i) => (
+            <group
+              key={i}
+              ref={(g) => {
+                fingerRefs.current[i] = g;
+              }}
+              position={[f.x, f.y, 0]}
+              rotation={[pose.curl, 0, f.splay]}
+            >
+              {/* Knuckle to middle joint, then a second bone curled further */}
+              <mesh geometry={i < FINGERS.length ? geo.fingers[i] : geo.thumb} material={mat.limb} scale={[1, 0.55, 1]} raycast={NO_RAYCAST} />
+              <group position={[0, -(i < FINGERS.length ? FINGERS[i].length : THUMB_LENGTH) * 0.55, 0]} rotation={[pose.curl * 1.3, 0, 0]}>
+                <mesh geometry={i < FINGERS.length ? geo.fingers[i] : geo.thumb} material={mat.limb} scale={[0.75, 0.45, 0.75]} raycast={NO_RAYCAST} />
+              </group>
+            </group>
           ))}
         </group>
       </group>
@@ -749,29 +1027,176 @@ function DraggingArm({
   );
 }
 
-/** Two long, translucent arms hanging from the shoulders, the hands dragging behind near the floor. */
-function ZombieGhostFeature({ colour, glow, pulsing, reducedMotion }: RoomCostumeContext) {
-  const root = useRef<Group>(null);
-  const live = useLatest({ glow, pulsing });
-  useFrame(({ clock }) => {
-    const intensity = limbEmissive(live.current.glow, live.current.pulsing, clock.elapsedTime);
-    root.current?.traverse((obj) => {
-      const mat = (obj as Mesh).material as Material | undefined;
-      if (mat !== undefined && "emissiveIntensity" in mat) {
-        (mat as Material & { emissiveIntensity: number }).emissiveIntensity = intensity;
-      }
-    });
+const SPORE_VERTEX = /* glsl */ `
+  attribute vec4 seed;   // x: angle, y: radius share, z: phase, w: height share
+  uniform float uTime;
+  uniform float uPixelRatio;
+  varying float vLife;
+  void main() {
+    float life = fract(seed.z + uTime * 0.035);
+    vLife = life;
+    float r = 0.35 + seed.y * 0.6;
+    float a = seed.x + uTime * 0.07 + 0.25 * sin(uTime * 0.3 + seed.z * 6.2831);
+    float y = 0.15 + seed.w * 1.9 + life * 0.5;
+    vec3 p = vec3(cos(a) * r, y, sin(a) * r * 0.85 + 0.05);
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = clamp(uPixelRatio * 9.0 / max(-mv.z, 0.3), 1.0, 8.0);
+  }
+`;
+
+const SPORE_FRAGMENT = /* glsl */ `
+  uniform vec3 uColour;
+  uniform float uBright;
+  uniform float uOpacity;
+  varying float vLife;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    float soft = smoothstep(0.5, 0.1, d);
+    float alpha = soft * 0.55 * sin(vLife * 3.14159) * uOpacity;
+    gl_FragColor = vec4(uColour * uBright, alpha);
+  }
+`;
+
+/** Deterministic pseudo-random numbers, so the spores drift the same way every visit. */
+function seeded(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Necrotic spores drifting slowly round the body: small, soft, sickly
+ * green-grey points, placed in the shader from one time uniform (frozen under
+ * reduced motion). They fade with the ghost: the Ghost sets this material's
+ * `opacity`, and the shader reads it every frame.
+ */
+function SporeMist({ count, colour, glow, pulsing, reducedMotion }: { count: number; colour: Color; glow: number; pulsing: boolean; reducedMotion: boolean }) {
+  const pointsRef = useRef<Points>(null);
+  const timeRef = useRef(0);
+  const geometry = useMemo(() => {
+    const rand = seeded(0x2b0b + count);
+    const seeds = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) seeds.set([rand() * Math.PI * 2, rand(), rand(), rand()], i * 4);
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(count * 3), 3));
+    g.setAttribute("seed", new BufferAttribute(seeds, 4));
+    return g;
+  }, [count]);
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        vertexShader: SPORE_VERTEX,
+        fragmentShader: SPORE_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+        blending: NormalBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uPixelRatio: { value: 1 },
+          uColour: { value: colour.clone() },
+          uBright: { value: 0.3 },
+          uOpacity: { value: 1 },
+        },
+      }),
+    [colour],
+  );
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material],
+  );
+  useFrame((state, delta) => {
+    if (!reducedMotion) timeRef.current += Math.min(MAX_DELTA_SEC, Math.max(0, delta));
+    const m = pointsRef.current?.material;
+    if (!(m instanceof ShaderMaterial)) return;
+    m.uniforms.uTime.value = timeRef.current;
+    m.uniforms.uBright.value = sporeBrightness(glow, pulsing, state.clock.elapsedTime);
+    m.uniforms.uOpacity.value = m.opacity;
+    m.uniforms.uPixelRatio.value = state.gl.getPixelRatio() * (state.size.height / 800);
   });
+  if (count <= 0) return null;
+  // frustumCulled off: the spores are placed in the shader, so the empty position buffer says nothing about their bounds.
+  return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} raycast={NO_RAYCAST} renderOrder={3} />;
+}
+
+/** Two gaunt reaching arms in iron shackles, and a drift of spores, on the wraith. */
+function ZombieGhostFeature({ colour, glow, pulsing, reducedMotion, quality }: RoomCostumeContext) {
+  const accent = useMemo(() => mutedColour(colour, 0.45), [colour]);
+  const sporeColour = useMemo(() => mutedColour(colour, 0.4), [colour]);
+  const geo = useMemo<ArmGeometry>(
+    () => ({
+      sleeve: new CylinderGeometry(0.05, 0.085, 0.26, SEG.sleeve, 1, true),
+      upper: new CylinderGeometry(0.03, 0.022, ARM_UPPER_LENGTH, SEG.upper),
+      joint: new SphereGeometry(0.028, SEG.joint[0], SEG.joint[1]),
+      bone: new CylinderGeometry(0.014, 0.01, ARM_FORE_LENGTH, SEG.bone),
+      palm: new SphereGeometry(1, SEG.palm[0], SEG.palm[1]),
+      fingers: FINGERS.map((f) => fingerGeometry(f.length)),
+      thumb: fingerGeometry(THUMB_LENGTH),
+      shackle: new TorusGeometry(0.036, 0.011, SEG.shackle[0], SEG.shackle[1]),
+      link: new TorusGeometry(0.016, 0.005, SEG.link[0], SEG.link[1]),
+      brokenLink: new TorusGeometry(0.016, 0.005, SEG.link[0], SEG.link[1], Math.PI * 1.5),
+    }),
+    [],
+  );
+  const mat = useMemo<ArmMaterials>(
+    () => ({
+      limb: new MeshStandardMaterial({
+        color: LIMB,
+        roughness: 0.85,
+        emissive: accent,
+        emissiveIntensity: limbEmissive(glow, false, 0),
+        transparent: true,
+        opacity: 0.96,
+      }),
+      sleeve: new MeshStandardMaterial({ color: SLEEVE, roughness: 0.95, side: DoubleSide, transparent: true, opacity: 0.94 }),
+      iron: new MeshStandardMaterial({ color: IRON, metalness: 0.75, roughness: 0.5, transparent: true, opacity: 1 }),
+    }),
+    [accent, glow],
+  );
+  useEffect(
+    () => () => {
+      for (const g of Object.values(geo).flat()) g.dispose();
+    },
+    [geo],
+  );
+  useEffect(
+    () => () => {
+      mat.limb.dispose();
+      mat.sleeve.dispose();
+      mat.iron.dispose();
+    },
+    [mat],
+  );
+  // The limb material, reached through a ref for the per-frame glow.
+  const limbRef = useRef<MeshStandardMaterial | null>(null);
+  useEffect(() => {
+    limbRef.current = mat.limb;
+  }, [mat]);
+  useFrame(({ clock }) => {
+    if (limbRef.current) limbRef.current.emissiveIntensity = limbEmissive(glow, pulsing, clock.elapsedTime);
+  });
+
   return (
-    <group name="zombie-arms" ref={root}>
-      <DraggingArm side={-1} colour={colour} glow={glow} reducedMotion={reducedMotion} />
-      <DraggingArm side={1} colour={colour} glow={glow} reducedMotion={reducedMotion} />
+    <group name="zombie-feature">
+      <ReachingArm side={-1} geo={geo} mat={mat} reducedMotion={reducedMotion} />
+      <ReachingArm side={1} geo={geo} mat={mat} reducedMotion={reducedMotion} />
+      <SporeMist count={ZOMBIE_SPORE_COUNT[quality]} colour={sporeColour} glow={glow} pulsing={pulsing} reducedMotion={reducedMotion} />
     </group>
   );
 }
 
 export const zombieCostume: RoomCostume = {
   monsterType: "Zombie",
+  surfaces: ZOMBIE_SURFACES,
+  obstacles: zombieObstacles(ROOM_FLOOR),
   Props: ZombieProps,
   Lighting: ZombieLighting,
   GhostFeature: ZombieGhostFeature,

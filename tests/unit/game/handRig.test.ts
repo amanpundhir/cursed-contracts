@@ -13,6 +13,8 @@ import {
   handRetract,
   stepBob,
   wallBox,
+  HAND_WALL_MARGIN_M,
+  distanceToBox,
   type BobState,
 } from "@/game/effects/handRig";
 import { HALLWAY_LAYOUT } from "@/game/hallway/hallwayPlaces";
@@ -85,5 +87,25 @@ describe("walls and the hand", () => {
     expect(z).toBeLessThan(0);
     // Pulled all the way back, the lens is still in front of the near plane (0.05 m).
     expect(z + HAND_MAX_RETRACT_M).toBeLessThan(-0.05);
+  });
+});
+
+describe("door frames and props in front of the hand", () => {
+  const hallway = WALK_BOUNDS.hallway!;
+
+  it("treats the walls as closer by the frame margin", () => {
+    const near = wallBox(hallway, HAND_WALL_MARGIN_M);
+    expect(near.maxX).toBeCloseTo(HALLWAY_LAYOUT.halfWidth - HAND_WALL_MARGIN_M);
+    // Standing at the walk limit, facing a side wall: the hand pulls back.
+    const x = hallway.maxX;
+    expect(handRetract(distanceToWall(near, x, 0, 1, 0))).toBeGreaterThan(0.3);
+  });
+
+  it("measures the distance to a prop box ahead, and ignores boxes behind or beside", () => {
+    const box = { minX: -0.5, maxX: 0.5, minZ: -3, maxZ: -2 };
+    expect(distanceToBox(box, 0, 0, 0, -1)).toBeCloseTo(2);
+    expect(distanceToBox(box, 0, 0, 0, 1)).toBe(Infinity);
+    expect(distanceToBox(box, 2, 0, 0, -1)).toBe(Infinity);
+    expect(distanceToBox(box, 0, -2.5, 0, -1)).toBe(Infinity); // inside it
   });
 });

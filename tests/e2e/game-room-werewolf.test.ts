@@ -3,7 +3,7 @@
 // for the Boss_Ghost to rise and the camera to come to rest → the HUD shows
 // the boss clause exactly as quoted (the library's shifting words are
 // decoration only and never touch clause text, Requirement 12.9) → save
-// screenshots/game-werewolf-room-hollow-pines.png.
+// screenshots/game-room-werewolf.png.
 // Requirements 12.8, 12.9, 13.2, 14.3, 30.11.
 //
 // WebGL comes from SwiftShader (launch args in playwright.config.ts). The test
@@ -72,7 +72,7 @@ test("Hollow Pines: the Werewolf library renders in 3D and the HUD shows the bos
   await expect(quote).toBeVisible();
   expect(await quote.textContent()).toBe(werewolfRoom!.bossFinding.quote);
 
-  await page.screenshot({ path: "screenshots/game-werewolf-room-hollow-pines.png", fullPage: true });
+  await page.screenshot({ path: "screenshots/game-room-werewolf.png", fullPage: true });
 
   network.assertClean();
 });

@@ -8,9 +8,13 @@
 //   light (1) over SUNRISE_FILL_SEC, within the 3 s of Requirement 19.3.
 //   Under reduced motion it is a quick fade (SUNRISE_FILL_REDUCED_SEC): a
 //   brightness change, not movement, but short so nothing lingers.
-// - The silhouettes fade out as the light comes in and are fully gone at
-//   SILHOUETTE_GONE_AT of the light, before the room is fully lit. They drift
-//   up a little as they go (not under reduced motion).
+// - The silhouettes (the faint smoky presences) fade out as the light comes
+//   in and are fully gone at SILHOUETTE_GONE_AT of the light, before the room
+//   is fully lit. They drift up a little as they go (not under reduced
+//   motion), and their smoke holds still under reduced motion or reduced
+//   scares (presencesStill).
+// - The sunbeams and the dust in them follow the light (sunbeamStrength),
+//   never brighter than SUNBEAM_PEAK.
 
 /** Seconds for the light to fill the room after the curtains open. */
 export const SUNRISE_FILL_SEC = 2.4;
@@ -68,6 +72,23 @@ export function lightLevel(sinceOpenSec: number, curtainsOpen: boolean, reducedM
 /** How much of the silhouettes is left at a light level: 1 = all there, 0 = dissolved. */
 export function silhouettePresence(level: number): number {
   return 1 - smooth(level / SILHOUETTE_GONE_AT);
+}
+
+/** Peak strength of the additive sunbeam shafts (a soft haze, well below the 1.4 bloom threshold). */
+export const SUNBEAM_PEAK = 0.22;
+
+/**
+ * Strength of the sunbeams and the dust lit inside them at a light level: 0
+ * in the dim room, SUNBEAM_PEAK in full light, following the light linearly
+ * (so the beams are never brighter than the light that makes them).
+ */
+export function sunbeamStrength(level: number): number {
+  return SUNBEAM_PEAK * clamp01(level);
+}
+
+/** Whether the faint presences hold still (no drifting smoke): under reduced motion or reduced scares. */
+export function presencesStill(reducedMotion: boolean, reducedScares: boolean): boolean {
+  return reducedMotion || reducedScares;
 }
 
 /** Silhouette opacity at a light level (faint at most; fainter under reduced scares; 0 once dissolved). */

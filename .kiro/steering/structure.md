@@ -91,22 +91,30 @@ Full brief is at `docs/design-brief.md` — open it only when a task needs detai
 │   │   │   ├── ExitScene.tsx       #     Leaving the house with the following ghosts
 │   │   │   └── exitGhosts.ts       #     Pure: exit ghost paths and timing
 │   │   ├── rooms/                  #   One room shell + per-type costumes
-│   │   │   ├── costume.ts          #     The RoomCostume contract
+│   │   │   ├── costume.ts          #     The RoomCostume contract (props, lights, surfaces, walk obstacles)
 │   │   │   ├── costumes.ts         #     Monster type → costume registry, shared room layout
-│   │   │   ├── RoomShell.tsx       #     Shared room: walls, ghost spot, wall clauses
+│   │   │   ├── RoomShell.tsx       #     Shared room: PBR walls, wainscot, door, ghost spot, wall clauses
+│   │   │   ├── roomGeometry.ts     #     Pure: shared room sizes (parchment, wainscot, walkway, prop triangle budget)
+│   │   │   ├── Candlestick.tsx     #     Low-poly lathe candlestick (stands in for the 213k-triangle model)
 │   │   │   ├── wallPlaces.ts       #     Pure: room wall places and clause assignment
 │   │   │   ├── VampireRoom.tsx, ZombieRoom.tsx, PhantomRoom.tsx, MummyRoom.tsx, WerewolfRoom.tsx  # costumes
 │   │   │   └── werewolfWords.ts    #     Pure: the library's shifting words
 │   │   ├── ghost/
-│   │   │   ├── Ghost.tsx           #     Translucent emissive boss ghost
-│   │   │   ├── Encounter.tsx       #     Rise, curse line and choice in the room
-│   │   │   └── shape.ts            #     Pure: ghost body dimensions
+│   │   │   ├── Ghost.tsx           #     Boss wraith: gothic_statue, dissolve shader, face void, eye glints, monster feature
+│   │   │   ├── wraithMaterial.ts   #     Wraith shader patch: hem dissolve, Fresnel rim, pull to black
+│   │   │   ├── WraithMist.tsx      #     Ash and smoke points around the boss (fewer on Low, still under reduced motion)
+│   │   │   ├── WraithSilhouette.tsx #    Light lathe wraith for the Following_Ghosts (hallway and Exit)
+│   │   │   ├── Encounter.tsx       #     Rise, curse line, slate plaques and parchment in the room
+│   │   │   ├── encounterLayout.ts  #     Pure: where the plaques and the parchment stand
+│   │   │   └── shape.ts            #     Pure: wraith dimensions, outline, face void and eye placement
 │   │   ├── sunrise/
 │   │   │   ├── SunriseEnding.tsx   #     Clean-contract bedroom at dawn
 │   │   │   ├── bedroomLayout.ts    #     Pure: bedroom layout
 │   │   │   └── sunriseLight.ts     #     Pure: curtains, light and fading ghosts over time
 │   │   ├── effects/
 │   │   │   ├── manorAssets.ts      #     The ONLY loader of public/models + public/textures (useGLTF, PBR maps, preload, dispose)
+│   │   │   ├── assetIds.ts         #     Pure: model and texture ids, tile sizes, model triangle counts
+│   │   │   ├── ModelInstances.tsx  #     Instanced copies of one manor model (chairs, barrels)
 │   │   │   ├── PbrMaterial.tsx     #     meshStandardMaterial in one CC0 PBR texture set
 │   │   │   ├── ManorEnvironment.tsx #    Very dim procedural environment map (PMREM, no HDR file)
 │   │   │   ├── Fog.tsx             #     Distance fog

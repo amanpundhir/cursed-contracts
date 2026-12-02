@@ -46,57 +46,13 @@ import {
   type Object3D,
 } from "three";
 
-/** The CC0 PBR texture sets in public/textures/. */
-export const MANOR_TEXTURE_IDS = [
-  "old_wood_floor",
-  "dark_wooden_planks",
-  "decrepit_wallpaper",
-  "dirty_carpet",
-  "damaged_plaster",
-  "old_stone_wall",
-  "dark_brick_wall",
-] as const;
-export type ManorTextureId = (typeof MANOR_TEXTURE_IDS)[number];
+import { TEXTURE_TILE_METRES, type ManorModelId, type ManorTextureId } from "@/game/effects/assetIds";
 
-/** The CC0 glTF models in public/models/. */
-export const MANOR_MODEL_IDS = [
-  "vintage_flashlight",
-  "large_castle_door",
-  "industrial_wall_sconce",
-  "vintage_grandfather_clock_01",
-  "gothic_statue",
-  "dining_table",
-  "ArmChair_01",
-  "lantern_chandelier_01",
-  "wooden_candlestick",
-  "brass_goblets",
-  "Barrel_01",
-  "caged_hanging_light",
-  "fancy_picture_frame_01",
-  "wooden_bookshelf_worn",
-  "book_encyclopedia_set_01",
-  "GothicBed_01",
-  "alarm_clock_01",
-  "ClassicNightstand_01",
-] as const;
-export type ManorModelId = (typeof MANOR_MODEL_IDS)[number];
+export { MANOR_MODEL_IDS, MANOR_TEXTURE_IDS, MODEL_TRIANGLES, TEXTURE_TILE_METRES } from "@/game/effects/assetIds";
+export type { ManorModelId, ManorTextureId } from "@/game/effects/assetIds";
 
-/**
- * Real-world size of one texture tile, in metres (from Poly Haven's
- * dimensions), so a surface can repeat a texture at its true scale.
- */
-export const TEXTURE_TILE_METRES: Readonly<Record<ManorTextureId, number>> = {
-  old_wood_floor: 3,
-  dark_wooden_planks: 2,
-  decrepit_wallpaper: 2.5,
-  dirty_carpet: 0.6,
-  damaged_plaster: 1.85,
-  old_stone_wall: 2,
-  dark_brick_wall: 1.05,
-};
-
-/** The places whose assets can be preloaded. */
-export type ManorPlace = "arrival" | "hallway";
+/** The places whose assets can be preloaded: the Arrival, the Hallway, each room by monster type, and the sunrise bedroom. */
+export type ManorPlace = "arrival" | "hallway" | "Vampire" | "Zombie" | "Phantom" | "Mummy" | "Werewolf" | "bedroom";
 
 /** What each place draws, so it can be fetched before the player gets there. */
 export const PLACE_ASSETS: Readonly<Record<ManorPlace, { textures: ManorTextureId[]; models: ManorModelId[] }>> = {
@@ -107,6 +63,31 @@ export const PLACE_ASSETS: Readonly<Record<ManorPlace, { textures: ManorTextureI
   hallway: {
     textures: ["old_wood_floor", "dark_wooden_planks", "decrepit_wallpaper", "dirty_carpet", "damaged_plaster"],
     models: ["vintage_flashlight", "industrial_wall_sconce", "vintage_grandfather_clock_01"],
+  },
+  // Every room has the wraith (gothic_statue); the rest is each costume's own set.
+  Vampire: {
+    textures: ["old_wood_floor", "decrepit_wallpaper", "dark_wooden_planks", "damaged_plaster", "dirty_carpet"],
+    models: ["gothic_statue", "dining_table", "ArmChair_01", "lantern_chandelier_01", "brass_goblets"],
+  },
+  Zombie: {
+    textures: ["dark_brick_wall", "old_stone_wall", "damaged_plaster", "dark_wooden_planks"],
+    models: ["gothic_statue", "Barrel_01", "caged_hanging_light"],
+  },
+  Phantom: {
+    textures: ["old_wood_floor", "decrepit_wallpaper", "dark_wooden_planks", "damaged_plaster", "dirty_carpet"],
+    models: ["gothic_statue", "fancy_picture_frame_01", "ArmChair_01", "vintage_grandfather_clock_01"],
+  },
+  Mummy: {
+    textures: ["old_stone_wall", "dark_brick_wall", "damaged_plaster"],
+    models: ["gothic_statue"],
+  },
+  Werewolf: {
+    textures: ["old_wood_floor", "decrepit_wallpaper", "dark_wooden_planks", "damaged_plaster", "dirty_carpet"],
+    models: ["gothic_statue", "wooden_bookshelf_worn", "book_encyclopedia_set_01", "ArmChair_01"],
+  },
+  bedroom: {
+    textures: ["old_wood_floor", "decrepit_wallpaper", "dark_wooden_planks", "damaged_plaster", "dirty_carpet"],
+    models: ["GothicBed_01", "ClassicNightstand_01", "alarm_clock_01", "ArmChair_01", "fancy_picture_frame_01"],
   },
 };
 

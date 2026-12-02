@@ -19,7 +19,9 @@
 // - Two industrial_wall_sconce models beside the door, dim and warm.
 // - Behind the door, a short entrance hall in old_wood_floor and
 //   decrepit_wallpaper, lit by a warm light that grows as the door opens.
-// - Bare trees, a pale moon and a few dim stars.
+// - Bare trees, a few dim stars, and the moon behind the house: a soft core,
+//   a wide halo and drifting cloud haze (MoonHaze), so the manor stands as a
+//   dark silhouette against the glow and no hard moon disc is ever cut off.
 //
 // Animation (useFrame, on refs, no React state per frame):
 // - The leaves swing over DOOR_SWING_SEC, eased (logic/doorSwing.ts).
@@ -32,9 +34,9 @@
 //
 // The textures and models suspend while loading (the Scene's <Suspense>).
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Mesh, MeshStandardMaterial, Shape, type Object3D, type PointLight } from "three";
+import { AdditiveBlending, Color, Mesh, MeshStandardMaterial, ShaderMaterial, Shape, Vector2, type Object3D, type PointLight } from "three";
 import { tileRepeat, useManorModel, usePbrMaterial } from "@/game/effects/manorAssets";
 import {
   DOOR_OPEN_ANGLE,
@@ -312,11 +314,8 @@ export default function FrontDoor({
       <hemisphereLight args={[SKY_COLOUR, GROUND_BOUNCE, HEMI_INTENSITY]} />
       <directionalLight color={MOON_LIGHT_COLOUR} intensity={MOON_LIGHT_INTENSITY} position={[-8, 10, 8]} />
 
-      {/* Sky: a pale moon and dim stars. Unfogged, so they read at any distance. */}
-      <mesh name="moon" position={[-19, 12.5, -20]}>
-        <circleGeometry args={[1.1, 32]} />
-        <meshBasicMaterial color={MOON_COLOUR} fog={false} />
-      </mesh>
+      {/* Sky: the moon behind the house in soft haze, and dim stars. Unfogged, so they read at any distance. */}
+      <MoonHaze reducedMotion={reducedMotion} />
       <points name="stars">
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[STAR_POSITIONS, 3]} />
@@ -437,6 +436,89 @@ export default function FrontDoor({
         <boxGeometry args={[2.6, 0.15, 0.4]} />
       </mesh>
     </group>
+  );
+}
+
+/** Where the moon hangs: behind the gable, a little left, so the house stands dark against its glow. */
+const MOON_SKY_POSITION: [number, number, number] = [-4, 7.5, -34];
+const MOON_SKY_SIZE: [number, number] = [90, 46];
+
+const MOON_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+/**
+ * The moon as light in the sky, not a flat disc: a small soft core (most of
+ * it behind the roof), a wide halo and drifting cloud haze that thins and
+ * thickens over it. All soft gradients, so nothing ever ends in a hard edge
+ * where the roof, the screen edge or the HUD band crosses it.
+ */
+const MOON_FRAGMENT = /* glsl */ `
+  uniform vec3 uColour;
+  uniform float uTime;
+  uniform vec2 uSize;
+  varying vec2 vUv;
+  float mHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float mNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mHash(i), mHash(i + vec2(1.0, 0.0)), u.x), mix(mHash(i + vec2(0.0, 1.0)), mHash(i + vec2(1.0, 1.0)), u.x), u.y);
+  }
+  float mFbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * mNoise(p); p *= 2.1; a *= 0.5; }
+    return v;
+  }
+  void main() {
+    // Metres from the moon's centre on the sky plane.
+    vec2 p = (vUv - 0.5) * uSize;
+    float d = length(p);
+    float core = smoothstep(2.6, 1.9, d);
+    float halo = exp(-d * d / 60.0) * 0.55 + exp(-d * d / 600.0) * 0.18;
+    float clouds = mFbm(p * 0.09 + vec2(uTime * 0.01, 0.0));
+    float veil = mix(0.45, 1.0, smoothstep(0.35, 0.75, clouds));
+    // Fade the whole plane out towards its edges, so it never shows a border.
+    vec2 e = abs(vUv - 0.5) * 2.0;
+    float edge = (1.0 - smoothstep(0.6, 1.0, e.x)) * (1.0 - smoothstep(0.5, 1.0, e.y));
+    vec3 c = uColour * (core * 1.6 * mix(0.6, 1.0, veil) + halo * veil) * edge;
+    gl_FragColor = vec4(c, 1.0);
+  }
+`;
+
+function MoonHaze({ reducedMotion }: { reducedMotion: boolean }) {
+  const meshRef = useRef<Mesh>(null);
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        vertexShader: MOON_VERTEX,
+        fragmentShader: MOON_FRAGMENT,
+        uniforms: {
+          uColour: { value: new Color(MOON_COLOUR) },
+          uTime: { value: 0 },
+          uSize: { value: new Vector2(...MOON_SKY_SIZE) },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        fog: false,
+      }),
+    [],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  useFrame((_, delta) => {
+    const m = meshRef.current?.material;
+    if (!reducedMotion && m instanceof ShaderMaterial) m.uniforms.uTime.value += Math.min(0.1, Math.max(0, delta));
+  });
+  return (
+    <mesh ref={meshRef} name="moon" position={MOON_SKY_POSITION} material={material} renderOrder={-1} raycast={() => undefined}>
+      <planeGeometry args={MOON_SKY_SIZE} />
+    </mesh>
   );
 }
 

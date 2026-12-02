@@ -53,14 +53,50 @@ export function bobOffset(state: Readonly<BobState>): [number, number] {
   return [Math.sin(state.phase) * BOB_SWAY_M * state.amount, -Math.abs(Math.sin(state.phase)) * BOB_HEIGHT_M * state.amount];
 }
 
-/** The walls of a space: its walkable box grown by the body radius. */
-export function wallBox(bounds: Readonly<WalkBounds>): WalkBounds {
+/**
+ * Door frames, nameplates, sconces and wall notices stand up to about 0.2 m
+ * out from the walls. The hand treats the walls as this much closer, so the
+ * torch pulls back before it reaches a door frame.
+ */
+export const HAND_WALL_MARGIN_M = 0.22;
+
+/**
+ * The walls of a space: its walkable box grown by the body radius, then
+ * pulled in by `margin` (the things that stand out from the walls).
+ */
+export function wallBox(bounds: Readonly<WalkBounds>, margin = 0): WalkBounds {
+  const grow = BODY_RADIUS_M - Math.max(0, margin);
   return {
-    minX: bounds.minX - BODY_RADIUS_M,
-    maxX: bounds.maxX + BODY_RADIUS_M,
-    minZ: bounds.minZ - BODY_RADIUS_M,
-    maxZ: bounds.maxZ + BODY_RADIUS_M,
+    minX: bounds.minX - grow,
+    maxX: bounds.maxX + grow,
+    minZ: bounds.minZ - grow,
+    maxZ: bounds.maxZ + grow,
   };
+}
+
+/**
+ * Distance from (x, z) along the horizontal direction (dx, dz) to where the
+ * ray enters `box` (a prop seen from outside), or Infinity when the ray misses
+ * it or starts inside it. Slab method.
+ */
+export function distanceToBox(box: Readonly<WalkBounds>, x: number, z: number, dx: number, dz: number): number {
+  let near = -Infinity;
+  let far = Infinity;
+  for (const [p, d, lo, hi] of [
+    [x, dx, box.minX, box.maxX],
+    [z, dz, box.minZ, box.maxZ],
+  ] as const) {
+    if (Math.abs(d) < 1e-9) {
+      if (p < lo || p > hi) return Infinity;
+      continue;
+    }
+    const t1 = (lo - p) / d;
+    const t2 = (hi - p) / d;
+    near = Math.max(near, Math.min(t1, t2));
+    far = Math.min(far, Math.max(t1, t2));
+  }
+  if (near > far || far < 0 || near < 0) return Infinity;
+  return near;
 }
 
 /**

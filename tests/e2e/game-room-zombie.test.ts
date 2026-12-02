@@ -1,7 +1,7 @@
 // E2E test for the Zombie cellar costume with real WebGL (fine-print-manor task 10.1):
 // Hollow Pines → skip the intro → enter the Zombie room → wait for the
 // Boss_Ghost to rise and the camera to come to rest → check the HUD shows the
-// Zombie boss's exact quote → save screenshots/game-zombie-room-hollow-pines.png.
+// Zombie boss's exact quote → save screenshots/game-room-zombie.png.
 // Requirements 12.3, 12.5, 13.2.
 //
 // WebGL comes from SwiftShader (launch args in playwright.config.ts). The test
@@ -70,7 +70,7 @@ test("Hollow Pines: the Zombie cellar renders in 3D with its risen ghost and the
   await expect(page.getByTestId("boss-quote").filter({ visible: true })).toHaveText(zombieRoom!.bossFinding.quote);
 
   await page.waitForTimeout(STABLE_FRAME_MS);
-  await page.screenshot({ path: "screenshots/game-zombie-room-hollow-pines.png", fullPage: true });
+  await page.screenshot({ path: "screenshots/game-room-zombie.png", fullPage: true });
 
   network.assertClean();
 });

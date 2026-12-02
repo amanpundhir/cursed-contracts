@@ -39,9 +39,9 @@ import { useFrame } from "@react-three/fiber";
 import { Mesh, MeshStandardMaterial, type Object3D, type PointLight } from "three";
 import type { LevelDescription, RoomPlan } from "@/lib/types";
 import { tileRepeat, useManorModel, usePbrMaterial } from "@/game/effects/manorAssets";
-import Ghost from "@/game/ghost/Ghost";
+import WraithSilhouette from "@/game/ghost/WraithSilhouette";
 import type { Quality } from "@/game/rooms/costume";
-import { buildCostumeContext, costumeFor } from "@/game/rooms/costumes";
+import { buildCostumeContext } from "@/game/rooms/costumes";
 import type { GameAction } from "@/game/state/actions";
 import type { PlaythroughState } from "@/game/state/playthrough";
 import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
@@ -427,9 +427,10 @@ interface FollowingGhostProps {
 }
 
 /**
- * A let-be Boss_Ghost, small and translucent, floating steadily. The Ghost's
- * "choosing" phase is its plain visible pose (no rise, no fade); its idle bob
- * and sway stop under reduced motion, and a Killer's pulse stops with them.
+ * A let-be Boss_Ghost trailing the player: a small, lightweight veiled wraith
+ * (WraithSilhouette, a few hundred triangles, no particles) in its muted
+ * monster colour. Its drift and sway stop under reduced motion, and a
+ * Killer's pulse stops with them.
  */
 function FollowingGhost({ room, position, yaw, reducedScares, reducedMotion, quality }: FollowingGhostProps) {
   const severity = room.bossFinding.severity;
@@ -437,7 +438,6 @@ function FollowingGhost({ room, position, yaw, reducedScares, reducedMotion, qua
     () => buildCostumeContext({ monsterType: room.monsterType, severity, reducedScares, reducedMotion, quality }),
     [room.monsterType, severity, reducedScares, reducedMotion, quality],
   );
-  const { GhostFeature } = costumeFor(room.monsterType);
   return (
     <group
       name={`following-ghost-${room.monsterType}`}
@@ -445,7 +445,7 @@ function FollowingGhost({ room, position, yaw, reducedScares, reducedMotion, qua
       rotation={[0, yaw, 0]}
       scale={FOLLOWING_GHOST_SCALE}
     >
-      <Ghost ctx={ctx} Feature={GhostFeature} phase="choosing" phaseDurationSec={0} />
+      <WraithSilhouette colour={ctx.colour} glow={ctx.glow} pulsing={ctx.pulsing} reducedMotion={reducedMotion} />
     </group>
   );
 }

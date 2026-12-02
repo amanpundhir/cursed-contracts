@@ -26,6 +26,7 @@
 // so locators use getByRole (which skips hidden elements) or .filter({ visible: true }).
 import { expect, test } from "@playwright/test";
 import {
+  SLOW_WEBGL_TIMEOUT_MS,
   SESSION_STORAGE_KEY,
   gameRoot,
   guardNetwork,
@@ -56,13 +57,6 @@ interface StoredSession {
 /** buildExitLine(1) in src/game/logic/exitLine.ts (written out: e2e tests don't import src/game). */
 const EXIT_LINE_ONE_GHOST = "1 ghost follows you out…";
 
-/**
- * When to photograph the Exit, counted from the moment the HUD shows "Exit".
- * The first Following_Ghost starts 0.6 s in and drifts for 3 s, so it has
- * settled beside the path by 3.6 s; the door starts to swing shut at 4.4 s
- * (src/game/hallway/exitGhosts.ts). 4.1 s sits between the two.
- */
-const EXIT_SCREENSHOT_AT_MS = 4_100;
 
 /** A sharp enough frame after the ghost has risen (SwiftShader draws slowly). */
 const STABLE_FRAME_MS = 500;
@@ -77,7 +71,7 @@ const STABLE_FRAME_MS = 500;
 const FRONT_DOOR_OPEN_MS = 4_500;
 
 /** Per-test limit for a run through the real 3D scene (SwiftShader draws on the CPU). */
-const WEBGL_TEST_TIMEOUT_MS = 120_000;
+const WEBGL_TEST_TIMEOUT_MS = 240_000;
 
 test("Hollow Pines: the Vampire room renders in 3D, the ghost rises, and banishing with Rewrite 1 is saved", async ({
   page,
@@ -100,7 +94,7 @@ test("Hollow Pines: the Vampire room renders in 3D, the ghost rises, and banishi
 
   // Arrival → Hallway → the Vampire room. Door clicks are ignored while the
   // camera glides into the hallway, so wait for it to arrive first.
-  await skipIntro.click({ timeout: 15_000 });
+  await skipIntro.click({ timeout: SLOW_WEBGL_TIMEOUT_MS });
   await waitForSceneReady(page, { requireWebGL: true });
   await waitForCameraAtRest(page);
   await page.screenshot({ path: "screenshots/game-hallway-hollow-pines.png", fullPage: true });
@@ -173,22 +167,24 @@ test("Hollow Pines: the Vampire room renders in 3D, the ghost rises, and banishi
   await enterZombie.click();
   await waitForSceneReady(page, { requireWebGL: true });
   await waitForCameraAtRest(page);
+  // The Exit is photographed under reduced motion (see below).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByRole("button", { name: "Skip room" }).click();
 
   // The Exit: the HUD names it and says how many ghosts follow (buildExitLine(1)).
   await expect(page.getByRole("heading", { name: "Exit", exact: true })).toBeVisible({
     timeout: 15_000,
   });
-  const exitStartedAt = Date.now();
   await expect(
     page.getByRole("region", { name: "Game controls" }).getByText(EXIT_LINE_ONE_GHOST, { exact: true }),
   ).toBeVisible();
   await waitForSceneReady(page, { requireWebGL: true });
   await waitForCameraAtRest(page);
-  // The Werewolf ghost settles beside the path about 3.6 s in; the door starts
-  // to shut at 4.4 s. Take the picture in between.
-  const untilSettled = EXIT_SCREENSHOT_AT_MS - (Date.now() - exitStartedAt);
-  if (untilSettled > 0) await page.waitForTimeout(untilSettled);
+  // Under reduced motion every Following_Ghost is at its spot beside the path
+  // from the first frame and the door stays open, so the picture does not
+  // depend on how fast SwiftShader draws (the animated drift runs on the
+  // scene clock, far slower than the wall-clock 15 s Exit timeout here).
+  await page.waitForTimeout(STABLE_FRAME_MS);
   await page.screenshot({ path: "screenshots/game-exit-following-ghosts.png", fullPage: true });
 
   // "Skip to The Reckoning" ends the run long before the 15 s Exit timeout.

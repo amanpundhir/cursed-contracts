@@ -105,28 +105,27 @@ export const HALLWAY_VIEWPOINT: Viewpoint = {
  * It does not move again in the room, so the plaques never slide under the
  * pointer while the player chooses.
  *
- * Framing (fov 60, game canvas aspect ≈ 1.85), checked by
- * tests/unit/game/viewpoints.test.ts. Normalised screen x / y, -1 … 1:
- * - ghost mouth (0, 1.87, -2.63): 3.0 m away, at about (-0.06, 0.30); the
- *   ghost spans y -0.47 (hem) … 0.63 (top of the head).
- * - parchment (x 0.85 … 2.35, y 1.03 … 1.98, z -2.0): x 0.26 … 0.85.
- * - choice plaques (z -1.7, y 0.65 … 0.95): the two main plaques span
- *   x -0.65 … 0.49; the widest menu (3 rewrites + Back, x ±1.78) -0.84 … 0.68.
- * Before this (camera at z 4.2) the mouth was 6.8 m away; from here the
- * Vampire's 17 cm fangs are about 2.3 times taller on screen than they would
- * be from there.
+ * Framing (fov 60), checked by tests/unit/game/viewpoints.test.ts for the
+ * game canvas at aspect 1.42 … 1.85. Normalised screen x / y, -1 … 1:
+ * - the wraith (ghost/shape.ts) stands about 4.5 m away, a little left of
+ *   centre: its crown near y 0.38, its pinpoint eyes near y 0.28, its hem
+ *   near y -0.5, so the room's furniture frames it on both sides.
+ * - the boss parchment (ROOM_LAYOUT.parchmentSpot, right of the wraith):
+ *   x 0.19 … 0.72, y -0.12 … 0.33, fully inside the view at every aspect.
+ * - the choice plaques (ghost/encounterLayout.ts, a column left of the
+ *   wraith): x -0.79 … -0.34, and the lowest plaque's bottom edge stays at
+ *   y ≥ -0.2, above the bottom HUD band, so the HUD never hides one.
  *
- * Path: entry (0, 1.7, 4.6), 0.4 m inside the entrance wall, to (0.3, 1.75,
- * 0.35). The straight line stays at y 1.70 … 1.75 and |x| ≤ 0.3, above every
- * Vampire prop (table candelabra flames y ≈ 1.13) and well below the
- * chandelier (y 3.0). Room costumes must keep this corridor (|x| ≤ 0.6,
- * y 1.5 … 2.0, z 0.2 … 4.7) free of props.
+ * Path: entry (0, 1.7, 4.6), 0.4 m inside the entrance wall, to the spawn
+ * (0.1, 1.7, 1.3), about 2.1 s. The straight line stays at y 1.7 and
+ * |x| ≤ 0.1. Room costumes must keep this corridor (|x| ≤ 0.6, y 1.4 … 2.0,
+ * z 1.0 … 4.7) free of props.
  */
 export const ROOM_VIEWPOINT: Viewpoint = {
   space: "room",
-  position: [0.3, 1.75, 0.35],
-  target: [0.2, 1.38, -2.5],
-  entry: { position: [0, 1.7, 4.6], target: [0, 1.35, -2.5] },
+  position: [0.1, 1.7, 1.3],
+  target: [0.25, 1.35, -3],
+  entry: { position: [0, 1.7, 4.6], target: [0, 1.4, -3] },
 };
 
 /**
@@ -149,17 +148,19 @@ export const EXIT_VIEWPOINT: Viewpoint = {
 
 // ── Sunrise ────────────────────────────────────────────────────────
 // The bedroom frame (sunrise/bedroomLayout.ts): origin on the floor in the
-// middle of the room, the window and curtains on the back wall (z -2.2), the
-// bed along the left wall with its head at the back, the nightstand and alarm
-// clock beside the bed head, the desk with the computer and the mug right of
-// the window. All three share the "bedroom" space, so the camera glides
-// between them (or cuts, under reduced motion). Framing checked by
-// tests/unit/game/viewpoints.test.ts.
+// middle of the room, the window and curtains on the back wall (z -2.3), the
+// GothicBed_01 along the left wall with its head at the back, the nightstand
+// and alarm clock beside the bed head, the desk with the computer and the mug
+// right of the window. All three share the "bedroom" space, so the camera
+// glides between them (or cuts, under reduced motion). Framing checked by
+// tests/unit/game/viewpoints.test.ts; each viewpoint (also a walk spawn) stays
+// clear of the furniture plus the body radius
+// (tests/unit/game/bedroomLayout.test.ts).
 
 /**
  * The dim room on waking: a seated view from the middle of the room that takes
  * in the whole back wall (bed, nightstand and clock, curtains, desk) and the
- * ghost silhouettes in the corners. First sunrise beat: no entry path.
+ * faint smoky presences in the corners. First sunrise beat: no entry path.
  */
 export const BEDROOM_DIM_VIEWPOINT: Viewpoint = {
   space: "bedroom",
@@ -175,14 +176,15 @@ export const BEDROOM_LIT_VIEWPOINT: Viewpoint = {
 };
 
 /**
- * At the desk, about 0.8 m from the monitor, looking slightly down at it
- * ("Approve this contract?" and the two [YES] plaques). The glide from the lit
- * view crosses the open middle of the room above the rug (about 1.5 s).
+ * At the desk, about 0.8 m from the monitor (SCREEN at x 1.92, z -2.06) and
+ * just clear of the desk's front edge, looking slightly down at it ("Approve
+ * this contract?" and the two [YES] plaques). The glide from the lit view
+ * crosses the open middle of the room above the rug (about 1.5 s).
  */
 export const COMPUTER_VIEWPOINT: Viewpoint = {
   space: "bedroom",
-  position: [1.62, 1.28, -1.2],
-  target: [1.64, 1.06, -2.1],
+  position: [1.9, 1.3, -1.28],
+  target: [1.92, 1.08, -2.1],
 };
 
 /**

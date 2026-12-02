@@ -21,7 +21,8 @@ import {
   type Viewpoint,
 } from "@/game/camera/viewpoints";
 import { GHOST_SHAPE } from "@/game/ghost/shape";
-import { ROOM_LAYOUT } from "@/game/rooms/costumes";
+import { PARCHMENT_SIZE, ROOM_LAYOUT } from "@/game/rooms/costumes";
+import { PLAQUE_COLUMN, PLAQUE_HEIGHT, PLAQUE_HOVER_SCALE, PLAQUE_WIDTH, plaqueCentre } from "@/game/ghost/encounterLayout";
 import {
   CLOCK_FACE,
   MUG,
@@ -162,45 +163,107 @@ describe("sunrise bedroom framing (fov 60, game canvas aspect 1.85)", () => {
     const b = project(COMPUTER_VIEWPOINT, screenCorners["screen bottom right"]);
     expect(b.x - a.x).toBeGreaterThan(0.6); // more than 30 % of the canvas width
   });
+
+  it("looks at the monitor from in front of it, so the screen faces the camera", () => {
+    for (const vp of [BEDROOM_DIM_VIEWPOINT, BEDROOM_LIT_VIEWPOINT, COMPUTER_VIEWPOINT]) {
+      expect(vp.position[2]).toBeGreaterThan(sz + 0.5);
+    }
+  });
+
+  it("keeps the window and the [YES] plaques on screen on a narrower 16:10 canvas too", () => {
+    const camera = (vp: Viewpoint) => {
+      const c = new PerspectiveCamera(DEFAULT_FOV, 1.6, 0.1, 100);
+      c.position.set(...vp.position);
+      c.lookAt(...vp.target);
+      c.updateMatrixWorld();
+      return c;
+    };
+    const dim = camera(BEDROOM_DIM_VIEWPOINT);
+    for (const p of [
+      [wx - WINDOW.width / 2, wy + WINDOW.height / 2, wz],
+      [wx + WINDOW.width / 2, wy - WINDOW.height / 2, wz],
+      CLOCK_FACE,
+    ] as const) {
+      const ndc = new Vector3(...p).project(dim);
+      expect(Math.abs(ndc.x)).toBeLessThan(0.92);
+      expect(Math.abs(ndc.y)).toBeLessThan(0.92);
+    }
+    const desk = camera(COMPUTER_VIEWPOINT);
+    for (const [dx, dy] of YES_PLAQUES.offsets) {
+      const ndc = new Vector3(sx + dx, sy + dy, sz).project(desk);
+      expect(Math.abs(ndc.x)).toBeLessThan(0.92);
+      expect(Math.abs(ndc.y)).toBeLessThan(0.92);
+    }
+  });
 });
 
-describe("room encounter framing (fov 60, game canvas aspect 1.85)", () => {
-  const camera = new PerspectiveCamera(DEFAULT_FOV, 1.85, 0.1, 100);
-  camera.position.set(...ROOM_VIEWPOINT.position);
-  camera.lookAt(...ROOM_VIEWPOINT.target);
-  camera.updateMatrixWorld();
-  camera.updateProjectionMatrix();
-
+describe("room encounter framing (fov 60, game canvas aspects 1.42 � 1.85)", () => {
   const [gx, , gz] = ROOM_LAYOUT.ghostSpot;
   const hover = GHOST_SHAPE.hoverHeight;
   const [px, py, pz] = ROOM_LAYOUT.parchmentSpot;
-  // Encounter.tsx plaques: centre y 0.8, 1.3 m in front of the ghost, 0.8 × 0.3 m,
-  // hover scale 1.08; the widest menu (3 rewrites + Back) has centres at ±1.35.
-  const plaqueZ = gz + 1.3;
-  const plaqueHalfW = 0.4 * 1.08;
-  const points: Record<string, [number, number, number]> = {
-    "ghost mouth": [gx + GHOST_SHAPE.mouth[0], hover + GHOST_SHAPE.mouth[1], gz + GHOST_SHAPE.mouth[2]],
-    "ghost head top (with bob)": [gx, hover + GHOST_SHAPE.height + 0.05, gz],
-    "ghost hem": [gx, hover, gz],
-    "parchment top left": [px - 0.75, py + 0.475, pz],
-    "parchment bottom right": [px + 0.75, py - 0.475, pz],
-    "widest menu, left plaque": [-1.35 - plaqueHalfW, 0.8 - 0.16, plaqueZ],
-    "widest menu, right plaque": [1.35 + plaqueHalfW, 0.8 - 0.16, plaqueZ],
-    "main menu, Banish it": [-0.9 - plaqueHalfW, 0.8 + 0.16, plaqueZ],
-    "main menu, Let it be": [0.9 + plaqueHalfW, 0.8 - 0.16, plaqueZ],
-  };
+  const halfW = (PLAQUE_WIDTH / 2) * PLAQUE_HOVER_SCALE;
+  const halfH = (PLAQUE_HEIGHT / 2) * PLAQUE_HOVER_SCALE;
+  const plaqueCorners = (n: number) =>
+    Array.from({ length: n }, (_, i) => plaqueCentre(i, n)).flatMap(([x, y, z]) => [
+      [x - halfW, y + halfH, z] as const,
+      [x + halfW, y - halfH, z] as const,
+    ]);
 
-  it.each(Object.entries(points))("%s is on screen with a margin", (_name, p) => {
-    const ndc = new Vector3(...p).project(camera);
-    expect(Math.abs(ndc.x)).toBeLessThan(0.9);
-    expect(Math.abs(ndc.y)).toBeLessThan(0.9);
-    expect(ndc.z).toBeLessThan(1); // in front of the camera
+  function project(aspect: number) {
+    const camera = new PerspectiveCamera(DEFAULT_FOV, aspect, 0.05, 100);
+    camera.position.set(...ROOM_VIEWPOINT.position);
+    camera.lookAt(...ROOM_VIEWPOINT.target);
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    return (p: readonly [number, number, number]) => new Vector3(...p).project(camera);
+  }
+
+  it.each([1.42, 1.6, 1.85])("at aspect %s, the whole wraith, the whole parchment and every plaque are on screen", (aspect) => {
+    const ndc = project(aspect);
+    const onScreen = (name: string, p: readonly [number, number, number], margin = 0.95) => {
+      const v = ndc(p);
+      expect(Math.abs(v.x), `${name} x`).toBeLessThan(margin);
+      expect(Math.abs(v.y), `${name} y`).toBeLessThan(margin);
+      expect(v.z, `${name} in front`).toBeLessThan(1);
+    };
+    onScreen("crown (with bob)", [gx, hover + GHOST_SHAPE.height + 0.05, gz]);
+    onScreen("hem", [gx, hover, gz + GHOST_SHAPE.hemRadius * 0.3]);
+    onScreen("eyes", [gx, hover + GHOST_SHAPE.eyeY, gz + GHOST_SHAPE.faceZ]);
+    const pw = PARCHMENT_SIZE.width / 2;
+    const ph = PARCHMENT_SIZE.height / 2;
+    for (const [dx, dy] of [
+      [-pw, ph],
+      [pw, ph],
+      [-pw, -ph],
+      [pw, -ph],
+    ]) {
+      onScreen(`parchment corner ${dx > 0 ? "right" : "left"} ${dy > 0 ? "top" : "bottom"}`, [px + dx, py + dy, pz], 0.9);
+    }
+    for (const n of [2, 4]) plaqueCorners(n).forEach((p, i) => onScreen(`plaque ${n}-menu corner ${i}`, p, 0.9));
   });
 
-  it("stands about 3 m from the ghost's mouth, so the fangs read clearly", () => {
-    const mouth = new Vector3(...points["ghost mouth"]);
-    const d = mouth.distanceTo(new Vector3(...ROOM_VIEWPOINT.position));
-    expect(d).toBeGreaterThan(2.5);
-    expect(d).toBeLessThan(3.2);
+  it("keeps every plaque and the parchment above the bottom HUD band (screen y = -0.25)", () => {
+    for (const aspect of [1.42, 1.85]) {
+      const ndc = project(aspect);
+      for (const n of [2, 4]) {
+        for (const p of plaqueCorners(n)) expect(ndc(p).y).toBeGreaterThan(-0.25);
+      }
+      expect(ndc([px, py - PARCHMENT_SIZE.height / 2, pz]).y).toBeGreaterThan(-0.25);
+    }
+  });
+
+  it("puts the parchment right of the wraith and the plaques left of it, neither covering its face", () => {
+    const ndc = project(1.85);
+    const face = ndc([gx, hover + GHOST_SHAPE.eyeY, gz]);
+    const parchmentLeft = ndc([px - PARCHMENT_SIZE.width / 2, py, pz]);
+    expect(parchmentLeft.x).toBeGreaterThan(face.x + 0.1);
+    for (const p of plaqueCorners(4)) if (p[0] > PLAQUE_COLUMN[0]) expect(ndc(p).x).toBeLessThan(face.x - 0.1);
+  });
+
+  it("stands about 4.5 m from the wraith, so the furniture can frame it", () => {
+    const eyes = new Vector3(gx, hover + GHOST_SHAPE.eyeY, gz);
+    const d = eyes.distanceTo(new Vector3(...ROOM_VIEWPOINT.position));
+    expect(d).toBeGreaterThan(4);
+    expect(d).toBeLessThan(5);
   });
 });

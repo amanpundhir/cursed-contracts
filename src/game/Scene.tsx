@@ -137,7 +137,10 @@ import FrontDoor from "@/game/hallway/FrontDoor";
 import Hallway from "@/game/hallway/Hallway";
 import RoomShell from "@/game/rooms/RoomShell";
 import type { Quality } from "@/game/rooms/costume";
-import { buildCostumeContext, costumeFor } from "@/game/rooms/costumes";
+import { buildCostumeContext, costumeFor, roomObstacles } from "@/game/rooms/costumes";
+import type { WalkObstacle } from "@/game/camera/walk";
+import { HALLWAY_OBSTACLES } from "@/game/hallway/hallwayPlaces";
+import { BEDROOM_OBSTACLES } from "@/game/sunrise/bedroomLayout";
 import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
 import SunriseEnding from "@/game/sunrise/SunriseEnding";
 import { useReducedMotion } from "@/game/useReducedMotion";
@@ -218,6 +221,13 @@ export default function Scene(props: SceneProps) {
   // Fixed for the whole playthrough: the haunted house or the sunrise bedroom.
   const manorLook = state.path !== "sunrise";
   const viewpoint = viewpointFor(state);
+  // The large props of the current space: the player walks around them and the hand pulls back from them.
+  const obstacles = useMemo(() => {
+    if (state.beat === "hallway") return HALLWAY_OBSTACLES;
+    if (room) return roomObstacles(room.monsterType);
+    if (isSunriseBeat(state.beat)) return BEDROOM_OBSTACLES;
+    return NO_OBSTACLES;
+  }, [state.beat, room]);
 
   // Bumped whenever the Scene is hidden or torn down, so the next show gets a
   // brand-new <Canvas> (and a brand-new WebGL context) instead of the released one.
@@ -274,10 +284,26 @@ export default function Scene(props: SceneProps) {
   // Start downloading the Arrival and Hallway assets at once, so "Skip intro"
   // finds the hallway cached (the sunrise path uses none of them).
   useEffect(() => {
-    if (!manorLookRef.current) return;
+    if (!manorLookRef.current) {
+      preloadManorAssets("bedroom");
+      return;
+    }
     preloadManorAssets("arrival");
     preloadManorAssets("hallway");
   }, []);
+
+  // In the hallway, start fetching this level's rooms, so a door opens onto a
+  // room that is (nearly) ready. Only this level's rooms, never the others.
+  const roomTypesKey = level.rooms.map((r) => r.monsterType).join(",");
+  const inHallway = state.beat === "hallway";
+  useEffect(() => {
+    if (!inHallway) return;
+    for (const type of roomTypesKey.split(",")) {
+      if (type === "Vampire" || type === "Zombie" || type === "Phantom" || type === "Mummy" || type === "Werewolf") {
+        preloadManorAssets(type);
+      }
+    }
+  }, [inHallway, roomTypesKey]);
 
   const handleFirstFrame = useCallback((key: string) => {
     callbacksRef.current.onFirstFrame?.(key);
@@ -353,6 +379,7 @@ export default function Scene(props: SceneProps) {
           lookRef={lookRef}
           onLockChange={handleLockChange}
           onEngage={handleEngage}
+          obstacles={obstacles}
         />
         {/* After GuidedCamera, so both aim from this frame's camera pose. */}
         <AimProbe pointerRef={pointerRef} lookRef={lookRef} onAimChange={handleAimChange} />
@@ -366,6 +393,7 @@ export default function Scene(props: SceneProps) {
             space={viewpoint.space}
             shadows={settings.shadows}
             dust={settings.composer && !reducedMotion}
+            obstacles={obstacles}
           />
         )}
         {state.beat === "arrival" && (
@@ -436,6 +464,9 @@ export default function Scene(props: SceneProps) {
     </Canvas>
   );
 }
+
+/** No props to walk around (the Arrival and the Exit only glide). */
+const NO_OBSTACLES: readonly WalkObstacle[] = [];
 
 /** The colour beyond the fog in the haunted house (the fog fades into it). */
 const MANOR_BACKGROUND = MANOR_NIGHT;

@@ -7,12 +7,15 @@ import {
   CURTAIN_OPEN_SEC,
   SILHOUETTE_OPACITY,
   SILHOUETTE_OPACITY_REDUCED_SCARES,
+  SUNBEAM_PEAK,
   SUNRISE_FILL_REDUCED_SEC,
   SUNRISE_FILL_SEC,
   curtainOpenFraction,
   lightLevel,
+  presencesStill,
   silhouetteOpacity,
   silhouetteRise,
+  sunbeamStrength,
 } from "@/game/sunrise/sunriseLight";
 
 describe("lightLevel", () => {
@@ -73,5 +76,47 @@ describe("silhouettes", () => {
     expect(silhouetteRise(0, false)).toBe(0);
     expect(silhouetteRise(1, false)).toBeGreaterThan(0);
     expect(silhouetteRise(1, true)).toBe(0);
+  });
+
+  it("only fade (never brighten) as the light rises", () => {
+    for (const reducedScares of [false, true]) {
+      let last = silhouetteOpacity(0, reducedScares);
+      for (let level = 0; level <= 1.0001; level += 0.05) {
+        const o = silhouetteOpacity(level, reducedScares);
+        expect(o).toBeLessThanOrEqual(last + 1e-12);
+        last = o;
+      }
+    }
+  });
+
+  it("hold still under reduced motion or reduced scares, and swirl otherwise", () => {
+    expect(presencesStill(false, false)).toBe(false);
+    expect(presencesStill(true, false)).toBe(true);
+    expect(presencesStill(false, true)).toBe(true);
+    expect(presencesStill(true, true)).toBe(true);
+  });
+});
+
+describe("sunbeams", () => {
+  it("are off in the dim room and reach SUNBEAM_PEAK in full light, well below the 1.4 bloom threshold", () => {
+    expect(sunbeamStrength(0)).toBe(0);
+    expect(sunbeamStrength(lightLevel(0, false, false))).toBe(0);
+    expect(sunbeamStrength(1)).toBe(SUNBEAM_PEAK);
+    expect(SUNBEAM_PEAK).toBeGreaterThan(0);
+    expect(SUNBEAM_PEAK).toBeLessThan(0.5);
+  });
+
+  it("follow the light up and never jump (no flash, no flicker)", () => {
+    let last = 0;
+    for (const reducedMotion of [false, true]) {
+      last = 0;
+      for (let t = 0; t <= 3; t += 0.02) {
+        const s = sunbeamStrength(lightLevel(t, true, reducedMotion));
+        expect(s).toBeGreaterThanOrEqual(last);
+        expect(s).toBeLessThanOrEqual(SUNBEAM_PEAK);
+        last = s;
+      }
+      expect(last).toBe(SUNBEAM_PEAK);
+    }
   });
 });

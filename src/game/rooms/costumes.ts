@@ -8,7 +8,7 @@
 import type { RoomMonsterType, Severity } from "@/lib/types";
 import { DARK_THEME } from "@/lib/theme";
 import { isPulsing, severityGlow } from "@/game/logic/severityGlow";
-import type { Quality, RoomCostume, RoomCostumeContext, RoomLayout } from "@/game/rooms/costume";
+import type { Quality, RoomCostume, RoomCostumeContext, RoomLayout, WalkObstacle } from "@/game/rooms/costume";
 import { vampireCostume } from "@/game/rooms/VampireRoom";
 import { zombieCostume } from "@/game/rooms/ZombieRoom";
 import { phantomCostume } from "@/game/rooms/PhantomRoom";
@@ -34,16 +34,24 @@ export const ROOM_LAYOUT: Readonly<RoomLayout> = {
   depth: 10,
   height: 4,
   ghostSpot: [0, 0, -3],
-  ghostClearRadius: 1.2,
-  // To the right of the ghost, not in front of it: centred on x 0 it hid the
-  // ghost's body and face from the room viewpoint. At x 1.6 the 1.5 m sheet
-  // spans x 0.85–2.35, clear of the ghost (hem radius 0.55), and its bottom
-  // edge (y ≈ 1.03) stays above the choice plaques (top y 0.95, z -1.7).
-  parchmentSpot: [1.6, 1.5, -2.0],
+  // The wraith's robe pools 0.66 m around it and trails 1.3 m behind.
+  ghostClearRadius: 1.3,
+  // To the right of the wraith, at eye level: the 1.4 × 0.9 m sheet spans
+  // x 0.92–2.32 and y 1.17–2.07, clear of the body (half-width 0.36 m) and
+  // fully on screen from ROOM_VIEWPOINT, above the bottom HUD band. The choice
+  // plaques hang on the other side (ghost/encounterLayout.ts).
+  parchmentSpot: [1.62, 1.62, -2.15],
   wallTextMinY: 0.9,
   wallTextMaxY: 2.7,
   wallTextDepth: 0.5,
 };
+
+export { PARCHMENT_SIZE } from "@/game/rooms/roomGeometry";
+
+/** The props the player cannot walk through in a room (from its costume). */
+export function roomObstacles(monsterType: RoomMonsterType): readonly WalkObstacle[] {
+  return COSTUMES[monsterType].obstacles;
+}
 
 export interface CostumeContextInput {
   monsterType: RoomMonsterType;

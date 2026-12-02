@@ -29,6 +29,8 @@ import {
   walkStep,
   type MoveKeys,
   type WalkBounds,
+  walkStepAround,
+  insideObstacle,
 } from "@/game/camera/walk";
 import { HALLWAY_LAYOUT } from "@/game/hallway/hallwayPlaces";
 import { ROOM_LAYOUT } from "@/game/rooms/costumes";
@@ -186,5 +188,39 @@ describe("heading", () => {
     const down = turnHeading({ yawRad: 0, pitchRad: 0 }, 0, 1e6);
     expect(down.pitchRad).toBe(-MAX_LOOK_PITCH_RAD);
     expect(turnHeading({ yawRad: 0.2, pitchRad: 0.1 }, Number.NaN, Infinity)).toEqual({ yawRad: 0.2, pitchRad: 0.1 });
+  });
+});
+
+describe("walkStepAround (props in the way)", () => {
+  const room = WALK_BOUNDS.room!;
+  const table = { minX: -1, maxX: 1, minZ: -2, maxZ: -1 };
+  const forward = { ...NO_KEYS, forward: true };
+
+  it("never walks into a prop grown by the body radius", () => {
+    let p: Vec3 = [0, 1.7, 0];
+    for (let i = 0; i < 60; i++) p = walkStepAround(p, 0, forward, 0.05, room, [table]);
+    expect(insideObstacle(p[0], p[2], table)).toBe(false);
+    expect(p[2]).toBeCloseTo(table.maxZ + BODY_RADIUS_M, 1);
+  });
+
+  it("slides along a prop instead of stopping dead", () => {
+    // Walking diagonally into the table's near edge keeps moving sideways.
+    const start: Vec3 = [0, 1.7, table.maxZ + BODY_RADIUS_M + 0.01];
+    const diagonal = { ...NO_KEYS, forward: true, right: true };
+    const p = walkStepAround(start, 0, diagonal, 0.1, room, [table]);
+    expect(p[0]).toBeGreaterThan(start[0]);
+    expect(insideObstacle(p[0], p[2], table)).toBe(false);
+  });
+
+  it("always lets the player walk out of a prop they start inside", () => {
+    const inside: Vec3 = [0, 1.7, -1.5];
+    const back = { ...NO_KEYS, back: true };
+    const p = walkStepAround(inside, 0, back, 0.1, room, [table]);
+    expect(p[2]).toBeGreaterThan(inside[2]);
+  });
+
+  it("is plain walkStep with no props", () => {
+    const p: Vec3 = [0, 1.7, 0];
+    expect(walkStepAround(p, 0.3, forward, 0.05, room, [])).toEqual(walkStep(p, 0.3, forward, 0.05, room));
   });
 });

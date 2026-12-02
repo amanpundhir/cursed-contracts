@@ -1,30 +1,41 @@
 "use client";
 
 // RoomShell: the one shared room layout every Room is drawn in
-// (Requirements 10.5, 12.1–12.3, 14.3, 15.1, 15.5).
+// (Requirements 10.5, 12.1–12.3, 14.3, 15.1, 15.5), dressed in real CC0 PBR
+// materials (effects/manorAssets.ts) to match the Pass A corridor.
 //
-// The shell owns the entrance, floor, walls, ceiling, the ghost-rise spot, the
-// boss parchment and every wall-clause plane. A costume only fills its slots:
-// the shell mounts the costume's Props and Lighting here, as siblings in room
-// space. GhostFeature is NOT mounted here: the Ghost (src/game/ghost/) mounts
-// it inside its own group, so the feature rises, floats and fades with it.
+// The shell owns the entrance, floor, walls, ceiling, the boss parchment and
+// every wall-clause plane. A costume fills its slots: the shell mounts the
+// costume's Props and Lighting here, as siblings in room space, and dresses
+// the room in the costume's `surfaces` (floor, walls, optional wainscot,
+// ceiling, optional beams, trim): old_wood_floor and decrepit_wallpaper over
+// dark oak for a dining hall, damaged_plaster and brick for a cellar, stone
+// for a crypt, and so on. GhostFeature is NOT mounted here: the Ghost
+// (src/game/ghost/) mounts it inside its own group.
 //
 // The ghost / encounter goes in `children`, which the shell places in a group
 // at layout.ghostSpot. The shell never moves the ghost beyond that.
 //
-// Geometry and materials are declarative JSX only, so R3F disposes them when
-// the room unmounts. ClausePlane disposes its own canvas texture.
+// Wall clauses are weathered parchment notices (ClausePlane, style "wall"),
+// lit by the scene and kept out of the bloom; the boss parchment ignores
+// light and tone mapping (ClausePlane, style "parchment") so its ink keeps
+// 4.5:1 (tests/unit/game/toneMapping.test.ts).
 //
 // Room frame (see RoomLayout): origin at the floor centre, +y up, entrance in
 // the wall at z = +depth/2 (the player looks towards -z), back wall at
-// z = -depth/2, side walls at x = ±width/2. The shell reads its sizes from
-// ctx.layout (always ROOM_LAYOUT, via buildCostumeContext), so the shell and
-// the costume place things in the same room.
+// z = -depth/2, side walls at x = ±width/2.
+//
+// The texture sets suspend while they load (the Scene's <Suspense> holds the
+// Scene_Ready_Signal). Geometry is declarative JSX (R3F disposes it); each
+// surface material comes from usePbrMaterial, which disposes its own.
 
 import { useEffect, type ReactNode } from "react";
 import type { RoomPlan } from "@/lib/types";
+import { TEXTURE_TILE_METRES } from "@/game/effects/assetIds";
+import { usePbrMaterial } from "@/game/effects/manorAssets";
 import ClausePlane from "@/game/text/ClausePlane";
-import type { RoomCostume, RoomCostumeContext } from "@/game/rooms/costume";
+import type { RoomCostume, RoomCostumeContext, RoomSurface } from "@/game/rooms/costume";
+import { PARCHMENT_SIZE, WAINSCOT_HEIGHT } from "@/game/rooms/roomGeometry";
 import { SILENT_SOUND, type GameSound } from "@/game/sound/GameSound";
 import { assignWallPlaces, roomWallPlaces } from "@/game/rooms/wallPlaces";
 
@@ -50,27 +61,35 @@ export interface RoomShellProps {
 /** Entrance doorway opening, in metres. */
 const DOOR_WIDTH = 1.4;
 const DOOR_HEIGHT = 2.4;
-const FRAME_THICKNESS = 0.12;
-const FRAME_DEPTH = 0.22;
+const FRAME_THICKNESS = 0.16;
+const FRAME_DEPTH = 0.2;
 
-/** Boss parchment size, in metres. */
-const PARCHMENT_WIDTH = 1.5;
-const PARCHMENT_HEIGHT = 0.95;
+const WAINSCOT_PROUD = 0.022;
+const RAIL = { height: 0.06, depth: 0.05 } as const;
+const SKIRTING = { height: 0.16, depth: 0.03 } as const;
+/** Ceiling beams across the room, every this many metres. */
+const BEAM_PITCH = 2.4;
+const BEAM = { width: 0.22, depth: 0.24 } as const;
 
-/** Faint base light so the room is never pitch black; the flashlight (task 9) does the real work. */
-const BASE_AMBIENT_COLOUR = "#9a94b8";
-const BASE_AMBIENT_INTENSITY = 0.18;
-
-/** Dark, matte surfaces: costume Lighting gives them their colour. */
-const WALL_COLOUR = "#2a2530";
-const FLOOR_COLOUR = "#1c1719";
-const CEILING_COLOUR = "#141217";
-const FRAME_COLOUR = "#2b1d15";
-const DAIS_COLOUR = "#221e24";
-/** Emissive tint of the ghost-rise dais, per unit of severity glow. */
-const DAIS_EMISSIVE_PER_GLOW = 0.05;
+/** Faint base light so the room is never pitch black; the flashlight and the costume's lights do the real work. */
+const BASE_AMBIENT_COLOUR = "#7d86a8";
+const BASE_AMBIENT_INTENSITY = 0.05;
 
 const HALF_PI = Math.PI / 2;
+
+/** How often a surface's texture repeats over a w × h metre face. */
+function surfaceRepeat(surface: RoomSurface, w: number, h: number): [number, number] {
+  const tile = surface.tileMetres ?? TEXTURE_TILE_METRES[surface.texture];
+  return [Math.max(0.05, w / tile), Math.max(0.05, h / tile)];
+}
+
+/** A PBR material for one surface, tiled for a w × h metre face. Suspends while its textures load. */
+function useSurface(surface: RoomSurface, w: number, h: number) {
+  return usePbrMaterial(surface.texture, surfaceRepeat(surface, w, h), {
+    color: surface.tint,
+    roughness: surface.roughness ?? 1,
+  });
+}
 
 export default function RoomShell({
   room,
@@ -85,108 +104,34 @@ export default function RoomShell({
   const drone = costume.ambientDrone;
   useEffect(() => sound.startLoop(drone), [sound, drone]);
 
-  const { layout, quality } = ctx;
+  const { layout } = ctx;
   const { width, depth, height } = layout;
-  const halfW = width / 2;
   const halfD = depth / 2;
-  const shadows = quality === "High";
 
-  const { Props, Lighting } = costume;
+  const { Props, Lighting, surfaces } = costume;
   const wallClauses = assignWallPlaces(room.wallFindings, roomWallPlaces(layout));
   const boss = room.bossFinding;
 
-  // Entrance wall: two side panels and a lintel around the doorway.
-  const sidePanelWidth = (width - DOOR_WIDTH) / 2;
-  const sidePanelX = DOOR_WIDTH / 2 + sidePanelWidth / 2;
-  const lintelHeight = height - DOOR_HEIGHT;
-  const jambX = DOOR_WIDTH / 2 + FRAME_THICKNESS / 2;
+  const floor = useSurface(surfaces.floor, width, depth);
+  const ceiling = useSurface(surfaces.ceiling, width, depth);
 
   return (
     <group name={`room-${room.monsterType}`}>
       <ambientLight color={BASE_AMBIENT_COLOUR} intensity={BASE_AMBIENT_INTENSITY} />
 
-      {/* Floor */}
-      <mesh name="room-floor" rotation={[-HALF_PI, 0, 0]} receiveShadow={shadows}>
+      <mesh name="room-floor" rotation={[-HALF_PI, 0, 0]} material={floor} receiveShadow>
         <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color={FLOOR_COLOUR} roughness={0.95} metalness={0} />
       </mesh>
-
-      {/* Ceiling (faces down) */}
-      <mesh name="room-ceiling" position={[0, height, 0]} rotation={[HALF_PI, 0, 0]}>
+      <mesh name="room-ceiling" position={[0, height, 0]} rotation={[HALF_PI, 0, 0]} material={ceiling}>
         <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color={CEILING_COLOUR} roughness={1} metalness={0} />
       </mesh>
+      {surfaces.beams && <Beams surface={surfaces.beams} width={width} depth={depth} height={height} />}
 
-      {/* Back wall (faces +z) */}
-      <mesh name="room-wall-back" position={[0, height / 2, -halfD]} receiveShadow={shadows}>
-        <planeGeometry args={[width, height]} />
-        <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-      </mesh>
-
-      {/* Side walls (face into the room) */}
-      <mesh
-        name="room-wall-left"
-        position={[-halfW, height / 2, 0]}
-        rotation={[0, HALF_PI, 0]}
-        receiveShadow={shadows}
-      >
-        <planeGeometry args={[depth, height]} />
-        <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-      </mesh>
-      <mesh
-        name="room-wall-right"
-        position={[halfW, height / 2, 0]}
-        rotation={[0, -HALF_PI, 0]}
-        receiveShadow={shadows}
-      >
-        <planeGeometry args={[depth, height]} />
-        <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-      </mesh>
-
-      {/* Entrance wall at +z (faces -z) with the doorway, seen from inside the room */}
-      <group name="room-entrance" position={[0, 0, halfD]} rotation={[0, Math.PI, 0]}>
-        <mesh position={[-sidePanelX, height / 2, 0]}>
-          <planeGeometry args={[sidePanelWidth, height]} />
-          <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-        </mesh>
-        <mesh position={[sidePanelX, height / 2, 0]}>
-          <planeGeometry args={[sidePanelWidth, height]} />
-          <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-        </mesh>
-        <mesh position={[0, DOOR_HEIGHT + lintelHeight / 2, 0]}>
-          <planeGeometry args={[DOOR_WIDTH, lintelHeight]} />
-          <meshStandardMaterial color={WALL_COLOUR} roughness={0.9} metalness={0} />
-        </mesh>
-        {/* Door frame: two jambs and a header */}
-        <mesh position={[-jambX, DOOR_HEIGHT / 2, 0]}>
-          <boxGeometry args={[FRAME_THICKNESS, DOOR_HEIGHT, FRAME_DEPTH]} />
-          <meshStandardMaterial color={FRAME_COLOUR} roughness={0.8} metalness={0} />
-        </mesh>
-        <mesh position={[jambX, DOOR_HEIGHT / 2, 0]}>
-          <boxGeometry args={[FRAME_THICKNESS, DOOR_HEIGHT, FRAME_DEPTH]} />
-          <meshStandardMaterial color={FRAME_COLOUR} roughness={0.8} metalness={0} />
-        </mesh>
-        <mesh position={[0, DOOR_HEIGHT + FRAME_THICKNESS / 2, 0]}>
-          <boxGeometry args={[DOOR_WIDTH + FRAME_THICKNESS * 2, FRAME_THICKNESS, FRAME_DEPTH]} />
-          <meshStandardMaterial color={FRAME_COLOUR} roughness={0.8} metalness={0} />
-        </mesh>
-      </group>
-
-      {/* Ghost-rise spot: a low stone dais, faintly tinted in the monster colour */}
-      <mesh
-        name="room-ghost-dais"
-        position={[layout.ghostSpot[0], 0.03, layout.ghostSpot[2]]}
-        receiveShadow={shadows}
-      >
-        <cylinderGeometry args={[layout.ghostClearRadius * 0.75, layout.ghostClearRadius * 0.8, 0.06, 24]} />
-        <meshStandardMaterial
-          color={DAIS_COLOUR}
-          emissive={ctx.colour}
-          emissiveIntensity={DAIS_EMISSIVE_PER_GLOW * ctx.glow}
-          roughness={0.9}
-          metalness={0}
-        />
-      </mesh>
+      {/* The four walls, each facing into the room */}
+      <Wall name="room-wall-back" costume={costume} length={width} height={height} position={[0, 0, -halfD]} yaw={0} />
+      <Wall name="room-wall-left" costume={costume} length={depth} height={height} position={[-width / 2, 0, 0]} yaw={HALF_PI} />
+      <Wall name="room-wall-right" costume={costume} length={depth} height={height} position={[width / 2, 0, 0]} yaw={-HALF_PI} />
+      <EntranceWall costume={costume} width={width} height={height} z={halfD} />
 
       {/* Costume slots (Requirement 12.2, 12.3). GhostFeature is mounted by the Ghost. */}
       <Lighting {...ctx} />
@@ -218,8 +163,8 @@ export default function RoomShell({
           monsterType={boss.monsterType}
           severity={boss.severity}
           style="parchment"
-          width={PARCHMENT_WIDTH}
-          height={PARCHMENT_HEIGHT}
+          width={PARCHMENT_SIZE.width}
+          height={PARCHMENT_SIZE.height}
           position={[...layout.parchmentSpot]}
         />
       </group>
@@ -228,6 +173,109 @@ export default function RoomShell({
       <group name="room-ghost-spot" position={[...layout.ghostSpot]}>
         {children}
       </group>
+    </group>
+  );
+}
+
+interface WallProps {
+  name: string;
+  costume: RoomCostume;
+  /** Length along the wall, in metres. */
+  length: number;
+  height: number;
+  /** Foot of the wall's centre line. */
+  position: [number, number, number];
+  /** Yaw that turns the wall's +z face into the room. */
+  yaw: number;
+}
+
+/**
+ * One wall in the wall-local frame (x along the wall, +z into the room): the
+ * wall texture, and a wainscot with a rail when the costume has one, then a
+ * skirting board.
+ */
+function Wall({ name, costume, length, height, position, yaw }: WallProps) {
+  const { wall: wallSurface, wainscot, trim } = costume.surfaces;
+  const upperH = wainscot ? height - WAINSCOT_HEIGHT : height;
+  const upperY = wainscot ? WAINSCOT_HEIGHT + upperH / 2 : height / 2;
+  const wall = useSurface(wallSurface, length, upperH);
+  const trimMat = useSurface(trim, length, 0.2);
+  return (
+    <group name={name} position={position} rotation={[0, yaw, 0]}>
+      <mesh position={[0, upperY, 0]} material={wall} receiveShadow>
+        <planeGeometry args={[length, upperH]} />
+      </mesh>
+      {wainscot && <Wainscot surface={wainscot} length={length} />}
+      {wainscot && (
+        <mesh position={[0, WAINSCOT_HEIGHT, RAIL.depth / 2]} material={trimMat} receiveShadow>
+          <boxGeometry args={[length, RAIL.height, RAIL.depth]} />
+        </mesh>
+      )}
+      <mesh position={[0, SKIRTING.height / 2, SKIRTING.depth / 2]} material={trimMat} receiveShadow>
+        <boxGeometry args={[length, SKIRTING.height, SKIRTING.depth]} />
+      </mesh>
+    </group>
+  );
+}
+
+function Wainscot({ surface, length }: { surface: RoomSurface; length: number }) {
+  const mat = useSurface(surface, length, WAINSCOT_HEIGHT);
+  return (
+    <mesh position={[0, WAINSCOT_HEIGHT / 2, WAINSCOT_PROUD]} material={mat} receiveShadow>
+      <planeGeometry args={[length, WAINSCOT_HEIGHT]} />
+    </mesh>
+  );
+}
+
+/** The entrance wall at +z (facing -z) with the doorway the player came in by: a heavy frame and darkness beyond. */
+function EntranceWall({ costume, width, height, z }: { costume: RoomCostume; width: number; height: number; z: number }) {
+  const sidePanelWidth = (width - DOOR_WIDTH) / 2;
+  const sidePanelX = DOOR_WIDTH / 2 + sidePanelWidth / 2;
+  const lintelHeight = height - DOOR_HEIGHT;
+  const jambX = DOOR_WIDTH / 2 + FRAME_THICKNESS / 2;
+  const { wall: wallSurface, trim } = costume.surfaces;
+  const side = useSurface(wallSurface, sidePanelWidth, height);
+  const lintel = useSurface(wallSurface, DOOR_WIDTH, lintelHeight);
+  const frame = useSurface(trim, 0.3, DOOR_HEIGHT);
+  return (
+    <group name="room-entrance" position={[0, 0, z]} rotation={[0, Math.PI, 0]}>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * sidePanelX, height / 2, 0]} material={side} receiveShadow>
+          <planeGeometry args={[sidePanelWidth, height]} />
+        </mesh>
+      ))}
+      <mesh position={[0, DOOR_HEIGHT + lintelHeight / 2, 0]} material={lintel} receiveShadow>
+        <planeGeometry args={[DOOR_WIDTH, lintelHeight]} />
+      </mesh>
+      {/* The corridor beyond is unlit from in here: a black void in the doorway */}
+      <mesh position={[0, DOOR_HEIGHT / 2, -0.25]}>
+        <planeGeometry args={[DOOR_WIDTH, DOOR_HEIGHT]} />
+        <meshBasicMaterial color="#000000" />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * jambX, DOOR_HEIGHT / 2, FRAME_DEPTH / 2]} material={frame} castShadow receiveShadow>
+          <boxGeometry args={[FRAME_THICKNESS, DOOR_HEIGHT, FRAME_DEPTH]} />
+        </mesh>
+      ))}
+      <mesh position={[0, DOOR_HEIGHT + FRAME_THICKNESS / 2, FRAME_DEPTH / 2]} material={frame} castShadow receiveShadow>
+        <boxGeometry args={[DOOR_WIDTH + FRAME_THICKNESS * 2, FRAME_THICKNESS, FRAME_DEPTH]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Dark beams across the ceiling. */
+function Beams({ surface, width, depth, height }: { surface: RoomSurface; width: number; depth: number; height: number }) {
+  const mat = useSurface(surface, width, BEAM.depth);
+  const count = Math.floor(depth / BEAM_PITCH);
+  const zs = Array.from({ length: count }, (_, i) => -depth / 2 + BEAM_PITCH * (i + 0.5) + (depth - count * BEAM_PITCH) / 2);
+  return (
+    <group name="room-beams">
+      {zs.map((z) => (
+        <mesh key={z} position={[0, height - BEAM.depth / 2, z]} material={mat} receiveShadow>
+          <boxGeometry args={[width, BEAM.depth, BEAM.width]} />
+        </mesh>
+      ))}
     </group>
   );
 }

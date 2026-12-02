@@ -39,7 +39,13 @@ const TRIANGLE_BUDGET = 100_000;
 const SETTLE_MS = 500;
 
 /** Per-test limit for a run through the real 3D scene (SwiftShader draws on the CPU). */
-const WEBGL_TEST_TIMEOUT_MS = 120_000;
+const WEBGL_TEST_TIMEOUT_MS = 240_000;
+/**
+ * How long to wait for a fresh sample. Samples are written every 30 frames,
+ * and the Pass B rooms draw at about 3 frames a second on SwiftShader (about
+ * 10 s per sample alone, more while the other WebGL worker runs).
+ */
+const SAMPLE_TIMEOUT_MS = 60_000;
 
 /** Hollow Pines' rooms, in the order this test visits them. */
 const ROOMS = ["Vampire", "Werewolf", "Zombie"] as const;
@@ -66,7 +72,7 @@ async function freshTriangles(page: Page, frameKey: string, afterSample: number)
         const frame = await wrapper.getAttribute("data-triangles-frame");
         return sample > afterSample && frame === frameKey;
       },
-      { message: `a fresh triangle sample for ${frameKey}`, timeout: 30_000 },
+      { message: `a fresh triangle sample for ${frameKey}`, timeout: SAMPLE_TIMEOUT_MS },
     )
     .toBe(true);
   return Number(await wrapper.getAttribute("data-triangles"));

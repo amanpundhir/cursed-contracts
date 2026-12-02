@@ -63,7 +63,13 @@ export function gameRoot(page: Page) {
  * Call it after waitForSceneReady: by the first frame of a Beat its glide has
  * already started, so this cannot pass too early.
  */
-export async function waitForCameraAtRest(page: Page, timeout = 15_000): Promise<void> {
+/**
+ * Waits for the 3D scene on SwiftShader. It draws about 1.6 frames a second
+ * here (less beside the other WebGL worker), and a glide moves at most 0.1 s
+ * per frame, so a 3 s glide can take 20 s or more of wall time.
+ */
+export const SLOW_WEBGL_TIMEOUT_MS = 45_000;
+export async function waitForCameraAtRest(page: Page, timeout = SLOW_WEBGL_TIMEOUT_MS): Promise<void> {
   await expect(gameRoot(page)).toHaveAttribute("data-camera-gliding", "false", { timeout });
 }
 

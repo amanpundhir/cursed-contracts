@@ -22,6 +22,7 @@
 // so locators use getByRole (which skips hidden elements) or .filter({ visible: true }).
 import { expect, test, type Page } from "@playwright/test";
 import {
+  SLOW_WEBGL_TIMEOUT_MS,
   gameRoot,
   guardNetwork,
   hallwayPointerNdcFor,
@@ -43,18 +44,19 @@ const FIRST_DOOR_HIT_CENTRE: Vec3 = [-1.65, 1.15, -0.4];
 const CONTROLS_HINT = "Click scene to look · WASD move · E interact";
 
 /**
- * How long W is held, and the least distance that must cover at 3.2 m/s.
- * SwiftShader frames are slow, and one frame walks at most 0.1 s (0.32 m), so
- * the hold must span several frames: since the PBR rebuild (shadow-casting
- * flashlight, CC0 textures) a SwiftShader frame can take over half a second.
+ * The least distance W must cover at 3.2 m/s, and the longest it may be held
+ * to get there. SwiftShader frames are slow, and one frame walks at most
+ * 0.1 s (0.32 m), so W stays down until the player has moved: in the Pass B
+ * rooms, beside the other WebGL worker, one frame can take over a second, and
+ * a fixed 1.6 s hold sometimes covered a single frame.
  */
-const WALK_HOLD_MS = 1600;
 const MIN_WALK_M = 0.5;
+const WALK_HOLD_MAX_MS = 15_000;
 
 /** A sharp enough frame after the ghost has risen (SwiftShader draws slowly). */
 const STABLE_FRAME_MS = 500;
 
-const WEBGL_TEST_TIMEOUT_MS = 120_000;
+const WEBGL_TEST_TIMEOUT_MS = 240_000;
 
 /** The player's position from the Canvas wrapper (GuidedCamera writes it), or null before the hand-over. */
 async function playerPosition(page: Page): Promise<[number, number, number] | null> {
@@ -96,7 +98,7 @@ test("Hollow Pines in first person: full screen, overlaid HUD, crosshair prompt,
   expect(canvasBox, "canvas box").toEqual({ x: 0, y: 0, ...VIEWPORT });
 
   // The Hallway. Door choices are ignored mid-glide, so wait for the camera.
-  await page.getByRole("button", { name: "Skip intro" }).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Skip intro" }).click({ timeout: SLOW_WEBGL_TIMEOUT_MS });
   await waitForSceneReady(page, { requireWebGL: true });
   await waitForCameraAtRest(page);
   await expect(page.getByRole("button", { name: "Read the walls" })).toBeVisible();
@@ -125,14 +127,19 @@ test("Hollow Pines in first person: full screen, overlaid HUD, crosshair prompt,
   await expect.poll(() => playerPosition(page)).not.toBeNull();
   const before = (await playerPosition(page))!;
   await page.keyboard.down("KeyW");
-  await page.waitForTimeout(WALK_HOLD_MS);
-  await page.keyboard.up("KeyW");
-  await expect
-    .poll(async () => {
-      const now = await playerPosition(page);
-      return now === null ? 0 : before[2] - now[2];
-    })
-    .toBeGreaterThan(MIN_WALK_M);
+  try {
+    await expect
+      .poll(
+        async () => {
+          const now = await playerPosition(page);
+          return now === null ? 0 : before[2] - now[2];
+        },
+        { timeout: WALK_HOLD_MAX_MS },
+      )
+      .toBeGreaterThan(MIN_WALK_M);
+  } finally {
+    await page.keyboard.up("KeyW");
+  }
   const after = (await playerPosition(page))!;
   expect(after[1], "the eye height does not change").toBeCloseTo(before[1], 2);
 

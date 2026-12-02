@@ -6,8 +6,10 @@
 //   stays at the spawn viewpoint's height.
 // - Each walkable space has one axis-aligned box (WalkBounds), already shrunk
 //   by the player's body radius, so the eye never touches a wall. Every step is
-//   clamped to it. There is no physics and no prop collision, so the player can
-//   never get stuck (the props are low and the rooms are small).
+//   clamped to it.
+// - Large props (a table, barrels, the bed) are boxes the player slides
+//   around (walkStepAround). No physics, and moving out of a box is always
+//   allowed, so the player can never get stuck; layouts keep 1.1 m walkways.
 // - The entrance (Arrival and Exit) has no box: the camera there only glides.
 //
 // Heading convention (the same as a Three.js camera with Euler order "YXZ"):
@@ -18,6 +20,9 @@ import type { Beat } from "@/game/state/playthrough";
 import { HALLWAY_LAYOUT } from "@/game/hallway/hallwayPlaces";
 import { ROOM as BEDROOM } from "@/game/sunrise/bedroomLayout";
 import type { CameraSpace, Vec3 } from "@/game/camera/viewpoints";
+import type { WalkObstacle } from "@/game/rooms/costume";
+
+export type { WalkObstacle } from "@/game/rooms/costume";
 
 /** Walking speed, metres per second. */
 export const WALK_SPEED_MPS = 3.2;
@@ -150,6 +155,43 @@ export function walkStep(
   const dir = moveDirection(keys, yawRad);
   const step = speedMps * dt;
   return clampToBounds([position[0] + dir.x * step, position[1], position[2] + dir.z * step], bounds);
+}
+
+// ── Props the player cannot walk through ───────────────────────────
+
+/** True when (x, z) is inside `box` grown by the body radius. */
+export function insideObstacle(x: number, z: number, box: Readonly<WalkObstacle>, radius: number = BODY_RADIUS_M): boolean {
+  return x > box.minX - radius && x < box.maxX + radius && z > box.minZ - radius && z < box.maxZ + radius;
+}
+
+function blockedBy(obstacles: readonly WalkObstacle[], from: Vec3, x: number, z: number): boolean {
+  // A box the player is already inside (a bad spawn) never traps them: only
+  // moving INTO a box is blocked.
+  return obstacles.some((box) => insideObstacle(x, z, box) && !insideObstacle(from[0], from[2], box));
+}
+
+/**
+ * One frame of walking with props in the way: like walkStep, then the x and
+ * z parts of the step are tried one after the other, and a part that would
+ * enter a prop (grown by BODY_RADIUS_M) is dropped. So the player slides
+ * along a table instead of stopping dead, and can never get stuck.
+ */
+export function walkStepAround(
+  position: Vec3,
+  yawRad: number,
+  keys: Readonly<MoveKeys>,
+  dtSec: number,
+  bounds: Readonly<WalkBounds>,
+  obstacles: readonly WalkObstacle[],
+  speedMps: number = WALK_SPEED_MPS,
+): Vec3 {
+  const wanted = walkStep(position, yawRad, keys, dtSec, bounds, speedMps);
+  if (obstacles.length === 0) return wanted;
+  let x = position[0];
+  let z = position[2];
+  if (!blockedBy(obstacles, position, wanted[0], z)) x = wanted[0];
+  if (!blockedBy(obstacles, position, x, wanted[2])) z = wanted[2];
+  return [x, position[1], z];
 }
 
 // ── Heading ────────────────────────────────────────────────────────

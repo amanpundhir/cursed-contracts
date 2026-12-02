@@ -12,10 +12,15 @@
 //
 // Do not change this file from a costume task. If a costume seems to need more
 // than the context below, stop and ask.
+//
+// PC-horror Pass B added two pure-data fields: `surfaces` (which CC0 PBR
+// texture sets the shell dresses the room in) and `obstacles` (the props the
+// player cannot walk through, camera/walk.ts).
 
 import type { FC } from "react";
 import type { RoomMonsterType, Severity } from "@/lib/types";
 import type { HexColour } from "@/lib/theme";
+import type { ManorTextureId } from "@/game/effects/assetIds";
 
 /** Render quality chosen with the HUD toggle. Starts "High" every visit (Decision D4). */
 export type Quality = "High" | "Low";
@@ -87,17 +92,62 @@ export interface RoomCostumeContext {
   layout: RoomLayout;
 }
 
+/** One surface of the shell: a CC0 PBR texture set, a tint and its tile size. */
+export interface RoomSurface {
+  texture: ManorTextureId;
+  /** Multiplies the diffuse map (a hex colour). */
+  tint: string;
+  /** Metres per texture tile; default is the set's real-world size. */
+  tileMetres?: number;
+  /** Multiplies the roughness map. Default 1. */
+  roughness?: number;
+}
+
+/**
+ * How the shell dresses the room. `wainscot` null: the wall texture runs from
+ * the floor to the ceiling (stone or brick); otherwise a panel of that surface
+ * runs up to WAINSCOT_HEIGHT with a rail on top. `beams` null: no ceiling beams.
+ */
+export interface RoomSurfaces {
+  floor: RoomSurface;
+  wall: RoomSurface;
+  wainscot: RoomSurface | null;
+  ceiling: RoomSurface;
+  beams: RoomSurface | null;
+  /** Door frame, rails and skirting. */
+  trim: RoomSurface;
+}
+
+/**
+ * A prop the player cannot walk through: an axis-aligned box on the floor
+ * plane, in the room frame (metres). camera/walk.ts keeps the eye at least
+ * BODY_RADIUS_M outside it. Leave walkways of 1.1 m or more between boxes
+ * and walls, so the player can never be cornered.
+ */
+export interface WalkObstacle {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
 export interface RoomCostume {
   monsterType: RoomMonsterType;
+  /** The PBR texture sets the shell uses for this room's floor, walls and ceiling. */
+  surfaces: RoomSurfaces;
+  /** Props the player cannot walk through (camera/walk.ts). */
+  obstacles: readonly WalkObstacle[];
   /** Decorative prop meshes placed inside the shell (table, portraits, bandages…). */
   Props: FC<RoomCostumeContext>;
   /** Room lighting recipe (candlelight, cellar glow, moonlight…), colour-tinted. */
   Lighting: FC<RoomCostumeContext>;
   /**
-   * The ghost's symbolic feature mesh (fangs, dragging limbs, eyes, bandages,
-   * wolf silhouette). Mounted inside the ghost's group at the ghost's local
-   * origin, so the Ghost owns position, rise, float, dissolve and grin. Use
-   * `transparent` materials so the Ghost can fade the feature with its body.
+   * The ghost's symbolic feature (fangs, reaching arms and shackles, watching
+   * eyes, wraps and chains, a lupine crest). Mounted inside the wraith's group
+   * at its local origin (ghost/shape.ts: GHOST_SHAPE and GHOST_OUTLINE give
+   * the body), so the Ghost owns position, rise, float, dissolve and lunge.
+   * Use `transparent` materials so the Ghost can fade the feature with the
+   * body; keep it dark and subtle (horror-design.md, "Ghost visual rules").
    */
   GhostFeature: FC<RoomCostumeContext>;
   /** Ambient sound recipe id handed to the Sound_Engine when the room mounts. */

@@ -13,7 +13,7 @@
 //    changes mid-glide (Requirement 9.6), and it drives data-camera-gliding.
 // 2. Player. When the glide ends (or at once after a cut) the camera is the
 //    player's: a position and a heading (yaw, pitch) starting at the spawn.
-//    - Walking (walk.ts): W A S D or the arrow keys at 3.2 m/s, clamped to the
+//    - Walking (walk.ts): W A S D or the arrow keys at 3.2 m/s, around the space's large props, clamped to the
 //      space's walkable box. Off in spaces without a box (the entrance, so the
 //      Arrival and the Exit), and while the focused element owns the keys (a
 //      form field, the walls drawer, the rewrite menu).
@@ -65,9 +65,10 @@ import {
   lookTargetFrom,
   moveKeyFor,
   turnHeading,
-  walkStep,
+  walkStepAround,
   type Heading,
   type MoveKeys,
+  type WalkObstacle,
 } from "@/game/camera/walk";
 import { focusOwnsKeys, isPointerLockedTo, releasePointerLock } from "@/game/camera/pointerLock";
 import type { Beat } from "@/game/state/playthrough";
@@ -95,6 +96,8 @@ export interface GuidedCameraProps {
   onLockChange?: (locked: boolean) => void;
   /** Called once, the first time the player walks, drags or locks the pointer. */
   onEngage?: () => void;
+  /** Large props in the current space that the player walks around (walk.ts walkStepAround). */
+  obstacles?: readonly WalkObstacle[];
 }
 
 /** Longest step one frame may advance a glide, so a very slow frame never skips most of it. */
@@ -274,7 +277,7 @@ export default function GuidedCamera(props: GuidedCameraProps) {
   }, []);
 
   useFrame((state, delta) => {
-    const { viewpoint, viewKey, beat, reducedMotion, onGlideChange } = latestRef.current;
+    const { viewpoint, viewKey, beat, reducedMotion, onGlideChange, obstacles = [] } = latestRef.current;
     const motion = motionRef.current;
     const input = inputRef.current;
     const dt = Math.min(MAX_FRAME_DELTA_SEC, Math.max(0, delta));
@@ -338,7 +341,7 @@ export default function GuidedCamera(props: GuidedCameraProps) {
         // Walk where the view faces, hover turn included.
         const walkYaw = player.heading.yawRad - MathUtils.degToRad(hoverRef.current.yawDeg);
         const before = player.position;
-        player.position = walkStep(player.position, walkYaw, input.keys, delta, bounds);
+        player.position = walkStepAround(player.position, walkYaw, input.keys, delta, bounds, obstacles);
         walked = player.position[0] !== before[0] || player.position[2] !== before[2];
       }
       lookRef.current.walking = walked;

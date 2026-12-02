@@ -18,7 +18,8 @@ import {
   WALL_NOTE_INK,
   inkColour,
 } from "@/game/text/drawClause";
-import { DARK_THEME, contrastRatio } from "@/lib/theme";
+import { PLAQUE_INK, PLAQUE_SLATE_DARK, PLAQUE_SLATE_LIGHT } from "@/game/ghost/encounterLayout";
+import { contrastRatio } from "@/lib/theme";
 import { MONSTER_TYPES } from "@/lib/types";
 
 const AA = 4.5;
@@ -78,9 +79,11 @@ describe("readable surfaces keep 4.5:1 raw and after ACES", () => {
     }
   });
 
-  it("the encounter's choice plaques (theme text on theme surface)", () => {
-    const r = both(DARK_THEME.text, DARK_THEME.surface);
-    expect(r.raw).toBeGreaterThanOrEqual(AA);
-    expect(r.aces).toBeGreaterThanOrEqual(AA);
+  it("the encounter's slate choice plaques, on both slate stops", () => {
+    for (const slate of [PLAQUE_SLATE_LIGHT, PLAQUE_SLATE_DARK]) {
+      const r = both(PLAQUE_INK, slate);
+      expect(r.raw).toBeGreaterThanOrEqual(AA);
+      expect(r.aces).toBeGreaterThanOrEqual(AA);
+    }
   });
 });

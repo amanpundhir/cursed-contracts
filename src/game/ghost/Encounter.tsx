@@ -4,12 +4,18 @@
 // 14.1, 14.4–14.7, 20.5, 22.1, 22.2, 22.5). Rendered by the Scene inside the
 // RoomShell's ghost-slot group (origin = ROOM_LAYOUT.ghostSpot, floor level).
 //
-// - "rising": a local point light near the ghost runs the flickerSchedule
-//   (empty under reduced scares, so no flicker), and the Ghost rises / fades in.
-// - "choosing": clickable plaques in front of the ghost offer the same choices
-//   as the HUD (encounterMenu). Picking one calls `dispatch` with the same
-//   action the HUD sends; GameRoot plays the outro before the reducer sees it.
-// - "dissolving" / "attaching": no plaques; the light fades with the ghost.
+// - "rising": a dim local light near the wraith runs the flickerSchedule
+//   (empty under reduced scares, so no flicker), and the wraith forms.
+// - "choosing": clickable plaques offer the same choices as the HUD
+//   (encounterMenu). Picking one calls `dispatch` with the same action the
+//   HUD sends; GameRoot plays the outro before the reducer sees it.
+// - "dissolving" / "attaching": no plaques; the light fades with the wraith.
+//
+// The plaques are dark weathered slate tablets with tarnished brass edges,
+// hung in a column left of the wraith at eye level (ghost/encounterLayout.ts),
+// so the bottom HUD band never hides them. Their labels stay readable in the
+// dark (a faint self-light) and are kept out of the bloom (NoBloom,
+// toneMapped={false} on the label). The column reflows for the rewrite list.
 //
 // The "Banish it" → rewrites sub-menu state lives in ChoiceMenu, which is only
 // mounted while choosing, so it resets whenever the phase leaves "choosing".
@@ -21,9 +27,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, t
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { CanvasTexture, LinearFilter, SRGBColorSpace, type PointLight } from "three";
 import type { Finding } from "@/lib/types";
-import { DARK_THEME } from "@/lib/theme";
 import { flickerSchedule } from "@/game/logic/flicker";
-import type { RoomCostumeContext } from "@/game/rooms/costume";
+import type { RoomCostumeContext, Vec3 } from "@/game/rooms/costume";
 import type { GameAction } from "@/game/state/actions";
 import {
   encounterMenu,
@@ -35,6 +40,16 @@ import { interactionUserData } from "@/game/camera/aim";
 import NoBloom from "@/game/effects/NoBloom";
 import { resolveBodyFontStack } from "@/game/text/drawClause";
 import { Ghost } from "@/game/ghost/Ghost";
+import {
+  PLAQUE_HEIGHT,
+  PLAQUE_HOVER_SCALE,
+  PLAQUE_INK,
+  PLAQUE_SLATE_DARK,
+  PLAQUE_SLATE_LIGHT,
+  PLAQUE_WIDTH,
+  plaqueCentre,
+} from "@/game/ghost/encounterLayout";
+import { mutedColour } from "@/game/ghost/wraithMaterial";
 
 export interface EncounterProps {
   boss: Finding;
@@ -46,32 +61,23 @@ export interface EncounterProps {
   dispatch: Dispatch<GameAction>;
 }
 
-/** Ghost light, relative to the ghost slot: above and a little in front of the ghost. */
-const LIGHT_POSITION: [number, number, number] = [0, 2.7, 1];
-const LIGHT_DISTANCE = 7;
-/** Light intensity: a base plus a share per unit of severityGlow. */
-const LIGHT_BASE = 3;
-const LIGHT_PER_GLOW = 3;
+/** Wraith light, relative to the ghost slot: high and a little in front, so the veil and the chains catch it. */
+const LIGHT_POSITION: [number, number, number] = [0.4, 3.0, 1.4];
+const LIGHT_DISTANCE = 6;
+/** Light intensity: a base plus a share per unit of severityGlow (dim: the wraith lives in the dark). */
+const LIGHT_BASE = 0.8;
+const LIGHT_PER_GLOW = 0.9;
 /** Share of the light left during a flicker "off" step (a dip, not a blackout). */
 const FLICKER_DIM = 0.05;
 const MAX_DELTA_SEC = 0.1;
 
-/** Choice plaques, relative to the ghost slot: in front of the ghost, facing the entrance (+z). */
-const MENU_Y = 0.8;
-const MENU_Z = 1.3;
-const PLAQUE_WIDTH = 0.8;
-const PLAQUE_HEIGHT = 0.3;
-const PLAQUE_SPACING = 0.9;
-const PLAQUE_PX_PER_METRE = 640;
-const PLAQUE_HOVER_SCALE = 1.08;
-const PLAQUE_EMISSIVE = 0.75;
-const PLAQUE_EMISSIVE_HOVER = 1;
-
-/** x of plaque `i` of `n`: the two main choices sit at ±0.9; longer lists are centred rows. */
-function plaqueX(i: number, n: number): number {
-  if (n === 2) return i === 0 ? -0.9 : 0.9;
-  return (i - (n - 1) / 2) * PLAQUE_SPACING;
-}
+const PLAQUE_PX_PER_METRE = 760;
+const PLAQUE_DEPTH = 0.035;
+const BRASS_EDGE = 0.022;
+const BRASS = "#7a6238";
+/** The label's faint self-light, so it reads in the dark; a little more while hovered. */
+const LABEL_LIGHT = 0.8;
+const LABEL_LIGHT_HOVER = 1;
 
 function clamp01(x: number): number {
   return Math.min(1, Math.max(0, x));
@@ -80,6 +86,7 @@ function clamp01(x: number): number {
 export function Encounter({ boss, ctx, Feature, phase, phaseDurationSec, dispatch }: EncounterProps) {
   const lightRef = useRef<PointLight>(null);
   const anim = useRef({ phase, t: 0 });
+  const lightColour = useMemo(() => mutedColour(ctx.colour, 0.5), [ctx.colour]);
 
   useFrame((_, delta) => {
     const light = lightRef.current;
@@ -106,25 +113,25 @@ export function Encounter({ boss, ctx, Feature, phase, phaseDurationSec, dispatc
     <group name="encounter">
       <pointLight
         ref={lightRef}
-        color={ctx.colour}
+        color={lightColour}
         intensity={0}
         distance={LIGHT_DISTANCE}
         decay={2}
         position={LIGHT_POSITION}
       />
       <Ghost ctx={ctx} Feature={Feature} phase={phase} phaseDurationSec={phaseDurationSec} />
-      {phase === "choosing" && <ChoiceMenu boss={boss} colour={ctx.colour} dispatch={dispatch} />}
+      {phase === "choosing" && <ChoiceMenu boss={boss} ghostSpot={ctx.layout.ghostSpot} dispatch={dispatch} />}
     </group>
   );
 }
 
 function ChoiceMenu({
   boss,
-  colour,
+  ghostSpot,
   dispatch,
 }: {
   boss: Finding;
-  colour: string;
+  ghostSpot: Vec3;
   dispatch: Dispatch<GameAction>;
 }) {
   const [rewritesOpen, setRewritesOpen] = useState(false);
@@ -137,24 +144,39 @@ function ChoiceMenu({
   };
 
   return (
-    <group name="encounter-choices" position={[0, MENU_Y, MENU_Z]}>
-      {items.map((item, i) => (
-        <ChoicePlaque
-          key={`${rewritesOpen ? "rewrites" : "main"}-${item.label}`}
-          label={item.label}
-          colour={colour}
-          position={[plaqueX(i, items.length), 0, 0]}
-          onSelect={() => select(item.effect)}
-        />
-      ))}
+    <group name="encounter-choices">
+      {items.map((item, i) => {
+        // The column is in the room frame; this group sits at the ghost spot.
+        const [x, y, z] = plaqueCentre(i, items.length);
+        return (
+          <ChoicePlaque
+            key={`${rewritesOpen ? "rewrites" : "main"}-${item.label}`}
+            label={item.label}
+            position={[x - ghostSpot[0], y - ghostSpot[1], z - ghostSpot[2]]}
+            onSelect={() => select(item.effect)}
+          />
+        );
+      })}
     </group>
   );
 }
 
 interface LabelTexture {
   texture: CanvasTexture;
-  paint(label: string, colour: string): void;
+  paint(label: string): void;
   dispose(): void;
+}
+
+/** Mulberry32, so each slate's scratches are the same every visit. */
+function seeded(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 function createLabelTexture(pxW: number, pxH: number): LabelTexture {
@@ -169,23 +191,46 @@ function createLabelTexture(pxW: number, pxH: number): LabelTexture {
   texture.generateMipmaps = false;
   return {
     texture,
-    paint(label, colour) {
+    paint(label) {
       if (!g) return; // No 2D context: blank plaque; the HUD still has the button.
-      const border = Math.max(3, Math.round(pxH * 0.05));
+      const rand = seeded(label.length * 131 + label.charCodeAt(0));
       g.clearRect(0, 0, pxW, pxH);
-      g.fillStyle = DARK_THEME.surface;
+      // Weathered slate: a dark gradient, faint mottling and scratches.
+      const slate = g.createLinearGradient(0, 0, pxW, pxH);
+      slate.addColorStop(0, PLAQUE_SLATE_LIGHT);
+      slate.addColorStop(1, PLAQUE_SLATE_DARK);
+      g.fillStyle = slate;
       g.fillRect(0, 0, pxW, pxH);
-      g.strokeStyle = colour;
-      g.lineWidth = border;
-      g.strokeRect(border, border, pxW - border * 2, pxH - border * 2);
-      const size = Math.round(pxH * 0.42);
+      for (let i = 0; i < 26; i++) {
+        const r = pxH * (0.1 + rand() * 0.4);
+        const x = rand() * pxW;
+        const y = rand() * pxH;
+        const spot = g.createRadialGradient(x, y, 0, x, y, r);
+        spot.addColorStop(0, rand() < 0.5 ? "rgba(0, 0, 0, 0.16)" : "rgba(255, 255, 255, 0.035)");
+        spot.addColorStop(1, "rgba(0, 0, 0, 0)");
+        g.fillStyle = spot;
+        g.fillRect(0, 0, pxW, pxH);
+      }
+      g.lineWidth = 1;
+      for (let i = 0; i < 18; i++) {
+        g.strokeStyle = "rgba(220, 215, 205, 0.06)";
+        g.beginPath();
+        const x = rand() * pxW;
+        const y = rand() * pxH;
+        g.moveTo(x, y);
+        g.lineTo(x + (rand() - 0.5) * pxW * 0.3, y + (rand() - 0.5) * pxH * 0.4);
+        g.stroke();
+      }
+      // The label, cut into the slate: a dark lower lip, then the pale bone fill.
+      const size = Math.round(pxH * 0.44);
       g.font = `600 ${size}px ${resolveBodyFontStack()}`;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillStyle = DARK_THEME.text;
-      g.shadowColor = colour;
-      g.shadowBlur = size * 0.35;
-      g.fillText(label, pxW / 2, pxH / 2, pxW - border * 6);
+      const maxW = pxW * 0.88;
+      g.fillStyle = "rgba(0, 0, 0, 0.6)";
+      g.fillText(label, pxW / 2 + 1, pxH / 2 + 2, maxW);
+      g.fillStyle = PLAQUE_INK;
+      g.fillText(label, pxW / 2, pxH / 2, maxW);
       texture.needsUpdate = true;
     },
     dispose() {
@@ -196,12 +241,10 @@ function createLabelTexture(pxW: number, pxH: number): LabelTexture {
 
 function ChoicePlaque({
   label,
-  colour,
   position,
   onSelect,
 }: {
   label: string;
-  colour: string;
   position: [number, number, number];
   onSelect: () => void;
 }) {
@@ -221,7 +264,7 @@ function ChoicePlaque({
     let alive = true;
     const paint = () => {
       if (!alive) return;
-      label3d.paint(label, colour);
+      label3d.paint(label);
       invalidate();
     };
     paint();
@@ -229,7 +272,7 @@ function ChoicePlaque({
     return () => {
       alive = false;
     };
-  }, [label3d, label, colour, invalidate]);
+  }, [label3d, label, invalidate]);
 
   // Restore the cursor if the plaque disappears while hovered (e.g. after a click).
   useEffect(() => {
@@ -244,43 +287,54 @@ function ChoicePlaque({
     document.body.style.cursor = on ? "pointer" : "";
   };
 
-  // Kept out of the bloom, so the glowing label stays crisp (see NoBloom).
   return (
-    <NoBloom>
-      <mesh
-        name={`encounter-choice-${label}`}
-        // The crosshair prompt and the E key (Requirement 31.6), same as the click.
-        userData={interactionUserData({ prompt: label, activate: onSelect })}
-        position={position}
-        scale={hovered ? PLAQUE_HOVER_SCALE : 1}
-        onPointerOver={(e: ThreeEvent<PointerEvent>) => {
-          e.stopPropagation();
-          setHovered(true);
-          setPointer(true);
-        }}
-        onPointerOut={(e: ThreeEvent<PointerEvent>) => {
-          e.stopPropagation();
-          setHovered(false);
-          setPointer(false);
-        }}
-        onClick={(e: ThreeEvent<MouseEvent>) => {
-          e.stopPropagation();
-          onSelect();
-        }}
-      >
-        <planeGeometry args={[PLAQUE_WIDTH, PLAQUE_HEIGHT]} />
+    <group position={position} scale={hovered ? PLAQUE_HOVER_SCALE : 1}>
+      {/* Tarnished brass edge behind the slate: lit metal, it gleams under the flashlight. */}
+      <mesh position={[0, 0, -PLAQUE_DEPTH / 2 - 0.004]} raycast={() => undefined}>
+        <boxGeometry args={[PLAQUE_WIDTH + BRASS_EDGE * 2, PLAQUE_HEIGHT + BRASS_EDGE * 2, PLAQUE_DEPTH * 0.6]} />
         <meshStandardMaterial
-          color="#000000"
-          map={label3d.texture}
-          emissiveMap={label3d.texture}
-          emissive="#ffffff"
-          emissiveIntensity={hovered ? PLAQUE_EMISSIVE_HOVER : PLAQUE_EMISSIVE}
-          toneMapped={false}
-          roughness={1}
-          metalness={0}
+          color={BRASS}
+          emissive="#3a2a10"
+          emissiveIntensity={hovered ? 1.2 : 0.35}
+          roughness={0.4}
+          metalness={0.9}
         />
       </mesh>
-    </NoBloom>
+      {/* The slate with its cut label. Kept out of the bloom and the tone mapping so it stays crisp. */}
+      <NoBloom>
+        <mesh
+          name={`encounter-choice-${label}`}
+          // The crosshair prompt and the E key (Requirement 31.6), same as the click.
+          userData={interactionUserData({ prompt: label, activate: onSelect })}
+          onPointerOver={(e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            setHovered(true);
+            setPointer(true);
+          }}
+          onPointerOut={(e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            setHovered(false);
+            setPointer(false);
+          }}
+          onClick={(e: ThreeEvent<MouseEvent>) => {
+            e.stopPropagation();
+            onSelect();
+          }}
+        >
+          <boxGeometry args={[PLAQUE_WIDTH, PLAQUE_HEIGHT, PLAQUE_DEPTH]} />
+          <meshStandardMaterial
+            color="#000000"
+            map={label3d.texture}
+            emissiveMap={label3d.texture}
+            emissive="#ffffff"
+            emissiveIntensity={hovered ? LABEL_LIGHT_HOVER : LABEL_LIGHT}
+            toneMapped={false}
+            roughness={0.85}
+            metalness={0}
+          />
+        </mesh>
+      </NoBloom>
+    </group>
   );
 }
 

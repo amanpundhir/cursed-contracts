@@ -391,6 +391,9 @@ const PURE_HELPERS = [
   "game/ghost/shape.ts",
   "game/effects/toneMapping.ts",
   "game/effects/handRig.ts",
+  "game/effects/assetIds.ts",
+  "game/ghost/encounterLayout.ts",
+  "game/rooms/roomGeometry.ts",
 ];
 
 /**

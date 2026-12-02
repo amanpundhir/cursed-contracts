@@ -21,7 +21,7 @@
 
 import type { RoomMonsterType } from "@/lib/types";
 import type { BossChoice, RoomStatus } from "@/game/state/playthrough";
-import type { Vec3 } from "@/game/rooms/costume";
+import type { Vec3, WalkObstacle } from "@/game/rooms/costume";
 
 export { assignWallPlaces } from "@/game/rooms/wallPlaces";
 
@@ -72,6 +72,16 @@ export const DOOR_NAMEPLATES: Readonly<Record<RoomMonsterType, string>> = {
 
 /** The grandfather clock against the end wall, right of the end notice (the model is 0.63 m wide, 0.43 m deep). */
 export const HALLWAY_CLOCK_POSITION: Vec3 = [1.08, 0, -6.79];
+
+/** The props the player walks around in the hallway (camera/walk.ts): the grandfather clock. */
+export const HALLWAY_OBSTACLES: readonly WalkObstacle[] = [
+  {
+    minX: HALLWAY_CLOCK_POSITION[0] - 0.33,
+    maxX: HALLWAY_CLOCK_POSITION[0] + 0.33,
+    minZ: HALLWAY_LAYOUT.farZ,
+    maxZ: HALLWAY_CLOCK_POSITION[2] + 0.25,
+  },
+];
 
 /** A wall sconce: on a side wall, high above a notice, so it never covers a door or text. */
 export interface HallwaySconce {

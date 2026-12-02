@@ -14,7 +14,7 @@ Full brief §5: #[[file:docs/design-brief.md]]
 - **Full-screen first person.** While the 3D house runs, `/game` fills the whole viewport (`fixed inset-0`, `100vw × 100dvh`) and covers the site header. The HUD is overlaid on the canvas. The Text_Only_House (no WebGL) stays a normal, scrollable page.
 - **Guided arrivals, free walking inside a space.** Entering a new Beat or Room still glides the camera to that space's spawn viewpoint (at most 3 s; a cut under reduced motion), and `data-camera-gliding` reports the glide as before. After the glide the player walks:
   - **WASD or the arrow keys**, about 3.2 m/s, on the floor plane at a fixed eye height.
-  - **One walkable box (AABB) per space** (Hallway, Room, Bedroom), clamped every frame. No physics and no prop collision, so the player can never get stuck or lost.
+  - **One walkable box (AABB) per space** (Hallway, Room, Bedroom), clamped every frame, plus **prop boxes** (each costume's `obstacles`, the hallway's and the bedroom's) that the player slides along (`walkStepAround` in `camera/walk.ts`). No physics. Every layout keeps walkways of at least 1.1 m (`MIN_WALKWAY_M`, checked by the room tests), so the player can never get stuck or lost.
   - **No walking** during a glide, the Arrival and the Exit, or while focus is in the "Read the walls" drawer, the rewrite menu or a form field.
 - **Mouse look.**
   - Clicking empty scene requests **Pointer Lock** for 360° look (pitch clamped). **Esc** releases the cursor for the HUD.
