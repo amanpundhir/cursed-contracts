@@ -90,7 +90,7 @@ export default function ClauseCard({
       id={ids.card}
       aria-labelledby={ids.title}
       data-monster={finding.monsterType}
-      className="flex min-w-0 flex-col gap-3 rounded-md border border-l-4 border-white/10 border-l-[var(--monster)] bg-[var(--cc-surface)] p-5"
+      className="cc-manor-card flex min-w-0 flex-col gap-3 border-l-4 border-l-[var(--monster)] p-5"
       style={{ "--monster": colour } as CSSProperties}
     >
       <h3 id={ids.title} className="text-2xl text-[var(--cc-text)]">

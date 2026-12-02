@@ -181,6 +181,10 @@ export interface SceneProps {
   onEngage?: () => void;
   /** Called with the wall-place index when the player activates a wall clause in the current place. */
   onReadWall?: (index: number) => void;
+  /** The "Banish it" rewrites sub-menu, owned by GameRoot and shared with the HUD. */
+  rewritesOpen?: boolean;
+  /** Opens or closes the shared rewrites sub-menu (from the 3D plaques). */
+  onRewritesOpenChange?: (open: boolean) => void;
 }
 
 type PointerEventsFactory = typeof createPointerEvents;
@@ -431,6 +435,8 @@ export default function Scene(props: SceneProps) {
             dispatch={dispatch}
             sound={sound}
             onReadWall={handleReadWall}
+            rewritesOpen={props.rewritesOpen}
+            onRewritesOpenChange={props.onRewritesOpenChange}
           />
         )}
         {state.beat === "exit" && (
@@ -480,6 +486,8 @@ interface RoomStageProps {
   dispatch: Dispatch<GameAction>;
   sound: GameSound;
   onReadWall: (index: number) => void;
+  rewritesOpen?: boolean;
+  onRewritesOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -498,6 +506,8 @@ function RoomStage({
   dispatch,
   sound,
   onReadWall,
+  rewritesOpen,
+  onRewritesOpenChange,
 }: RoomStageProps) {
   const costume = costumeFor(room.monsterType);
   const severity = room.bossFinding.severity;
@@ -528,6 +538,8 @@ function RoomStage({
           phase={active.phase}
           phaseDurationSec={active.phaseDurationSec}
           dispatch={dispatch}
+          rewritesOpen={rewritesOpen}
+          onRewritesOpenChange={onRewritesOpenChange}
         />
       )}
     </RoomShell>

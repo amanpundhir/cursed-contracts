@@ -22,7 +22,7 @@ import {
 } from "@/game/camera/viewpoints";
 import { GHOST_SHAPE } from "@/game/ghost/shape";
 import { PARCHMENT_SIZE, ROOM_LAYOUT } from "@/game/rooms/costumes";
-import { PLAQUE_COLUMN, PLAQUE_HEIGHT, PLAQUE_HOVER_SCALE, PLAQUE_WIDTH, plaqueCentre } from "@/game/ghost/encounterLayout";
+import { PLAQUE_COLUMN, PLAQUE_HEIGHT, PLAQUE_HOVER_SCALE, PLAQUE_WIDTH, plaqueCentre, rewriteMenuSlots } from "@/game/ghost/encounterLayout";
 import {
   CLOCK_FACE,
   MUG,
@@ -197,7 +197,7 @@ describe("sunrise bedroom framing (fov 60, game canvas aspect 1.85)", () => {
   });
 });
 
-describe("room encounter framing (fov 60, game canvas aspects 1.42 … 1.85)", () => {
+describe("room encounter framing (fov 60, game canvas aspects 1.42 ï¿½ 1.85)", () => {
   const [gx, , gz] = ROOM_LAYOUT.ghostSpot;
   const hover = GHOST_SHAPE.hoverHeight;
   const [px, py, pz] = ROOM_LAYOUT.parchmentSpot;
@@ -249,6 +249,26 @@ describe("room encounter framing (fov 60, game canvas aspects 1.42 … 1.85)", () 
         for (const p of plaqueCorners(n)) expect(ndc(p).y).toBeGreaterThan(-0.25);
       }
       expect(ndc([px, py - PARCHMENT_SIZE.height / 2, pz]).y).toBeGreaterThan(-0.25);
+    }
+  });
+
+  it("keeps the larger rewrite plaques on screen, above the HUD band and left of the wraith's face", () => {
+    for (const aspect of [1.42, 1.6, 1.85]) {
+      const ndc = project(aspect);
+      const face = ndc([gx, hover + GHOST_SHAPE.eyeY, gz]);
+      for (const count of [2, 3]) {
+        for (const slot of rewriteMenuSlots(count)) {
+          const [x, y, z] = slot.centre;
+          const w = (slot.width / 2) * PLAQUE_HOVER_SCALE;
+          const h = (slot.height / 2) * PLAQUE_HOVER_SCALE;
+          const topLeft = ndc([x - w, y + h, z]);
+          const bottomRight = ndc([x + w, y - h, z]);
+          expect(topLeft.x, `rewrite menu ${count} left at ${aspect}`).toBeGreaterThan(-0.9);
+          expect(topLeft.y, `rewrite menu ${count} top at ${aspect}`).toBeLessThan(0.9);
+          expect(bottomRight.y, `rewrite menu ${count} bottom at ${aspect}`).toBeGreaterThan(-0.25);
+          expect(bottomRight.x, `rewrite menu ${count} right at ${aspect}`).toBeLessThan(face.x - 0.1);
+        }
+      }
     }
   });
 

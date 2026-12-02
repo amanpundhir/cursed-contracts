@@ -10,7 +10,10 @@
 //
 // Cache Components keep hidden pages in the document (<Activity mode="hidden">),
 // so every locator is getByRole/getByTestId scoped to visible elements or uses
-// .filter({ visible: true }). Several role="status" regions exist at once, so
+// .filter({ visible: true }). The Madame_Clause_Panel is a floating popup that
+// starts closed: the first test opens it with the Angel launcher, the second
+// checks that "Ask Madame Clause" on a card opens it by itself.
+// Several role="status" regions exist at once, so
 // they are matched by their text. The "Ask" button is matched with exact: true
 // because starter buttons and "Ask Madame Clause" also contain the word "Ask".
 import { readFileSync } from "node:fs";
@@ -110,6 +113,11 @@ function madamePanel(page: Page) {
   return page.getByTestId("madame-clause").filter({ visible: true });
 }
 
+/** The floating Angel launcher in the bottom-right corner (exact: cards also say "Ask Madame Clause"). */
+function madameLauncher(page: Page) {
+  return page.getByRole("button", { name: "Madame Clause", exact: true }).filter({ visible: true });
+}
+
 function questionBox(page: Page) {
   return page.getByRole("textbox", { name: "Your question for Madame Clause" });
 }
@@ -137,7 +145,13 @@ test("a starter question gets the mocked reply with the disclaimer, the real quo
   await openHollowPinesReckoning(page);
   expect(apiCalls).toEqual({ analyze: 0, madame: 0 });
 
+  // The popup starts closed; the Angel launcher opens it.
   const panel = madamePanel(page);
+  await expect(panel).toHaveCount(0);
+  const launcher = madameLauncher(page);
+  await expect(launcher).toHaveAttribute("aria-expanded", "false");
+  await launcher.click();
+  await expect(launcher).toHaveAttribute("aria-expanded", "true");
   await expect(panel).toBeVisible();
 
   // A starter only fills and focuses the box; nothing is sent yet.
@@ -200,7 +214,9 @@ test('"Ask Madame Clause" on a clause card fills and focuses the box without sen
   await card.getByRole("button", { name: "Read the curse" }).click();
   await card.getByRole("button", { name: "Ask Madame Clause" }).click();
 
-  // The box holds the card question and has focus (18.12).
+  // The popup opens by itself; the box holds the card question and has focus (18.12).
+  await expect(madamePanel(page)).toBeVisible();
+  await expect(madameLauncher(page)).toHaveAttribute("aria-expanded", "true");
   await expect(questionBox(page)).toHaveValue(
     expectedCardQuestion(finding.monsterType, finding.quote),
   );

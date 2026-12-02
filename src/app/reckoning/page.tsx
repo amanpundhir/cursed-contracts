@@ -13,7 +13,7 @@ import ReckoningView from "@/reckoning/ReckoningView";
 
 export default function ReckoningPage() {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col items-center gap-6 px-4 py-8">
+    <main className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-4 py-8">
       <PageHeading>The Reckoning</PageHeading>
       <ReckoningView loading={<ThemedLoading />} recovery={<RecoveryScreen />} />
     </main>

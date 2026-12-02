@@ -29,6 +29,16 @@
   color-scheme: dark;
 }
 
+/* Dark manor surfaces (Landing, The Reckoning): obsidian slate with
+   tarnished-gold hairlines and a warm ember for hover light. Kept apart
+   from :root, which mirrors DARK_THEME in theme.ts exactly. */
+html {
+  --cc-obsidian: #110e16;
+  --cc-slate: #18141e;
+  --cc-gold: #b8914a;
+  --cc-gold-dim: rgb(184 145 74 / 0.32);
+  --cc-ember: #ff8a3d;
+}
 /* Reading_Mode: light parchment palette for The Reckoning's document. */
 html[data-reading="true"] .cc-document {
   --cc-bg: #f6f0e1;
@@ -181,6 +191,290 @@ select {
   animation: cc-bob 3s ease-in-out infinite;
 }
 
+/* In the components layer so Tailwind utilities on the same element win. */
+@layer components {
+/* ------------------------------------------------------------------
+   Dark manor surfaces (Landing and The Reckoning). Pure CSS: obsidian
+   slate panels, tarnished-gold hairlines and a soft ember glow on hover.
+   ------------------------------------------------------------------ */
+.cc-manor-panel {
+  border: 1px solid var(--cc-gold-dim);
+  border-radius: 0.5rem;
+  background: linear-gradient(180deg, rgb(27 23 33 / 0.9), rgb(14 11 19 / 0.94));
+  box-shadow:
+    inset 0 1px 0 rgb(255 225 170 / 0.06),
+    0 18px 40px rgb(0 0 0 / 0.45);
+}
+.cc-manor-card {
+  position: relative;
+  border: 1px solid rgb(184 145 74 / 0.26);
+  border-radius: 0.5rem;
+  background: linear-gradient(160deg, #1c1822 0%, #110e16 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 225 170 / 0.05),
+    0 8px 24px rgb(0 0 0 / 0.4);
+  transition:
+    border-color 200ms,
+    box-shadow 200ms,
+    background-color 200ms,
+    opacity 200ms;
+}
+button.cc-manor-card:hover:not(:disabled),
+button.cc-manor-card:focus-visible {
+  border-color: rgb(244 185 66 / 0.7);
+  background:
+    radial-gradient(120% 90% at 50% 115%, rgb(255 138 61 / 0.14), transparent 60%),
+    linear-gradient(160deg, #201b27 0%, #120f18 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 225 170 / 0.08),
+    0 10px 32px rgb(0 0 0 / 0.5),
+    0 0 26px rgb(255 138 61 / 0.16);
+}
+.cc-manor-card--pending {
+  border-color: var(--cc-sunrise);
+}
+.cc-manor-hero {
+  position: relative;
+  border-radius: 0.75rem;
+  background:
+    radial-gradient(70% 90% at 50% 0%, rgb(244 185 66 / 0.08), transparent 70%),
+    linear-gradient(180deg, rgb(24 20 30 / 0.75), rgb(14 11 19 / 0.4));
+  border: 1px solid rgb(184 145 74 / 0.18);
+}
+.cc-manor-title {
+  text-shadow:
+    0 0 18px rgb(255 138 61 / 0.25),
+    0 2px 2px rgb(0 0 0 / 0.8);
+}
+.cc-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--cc-text);
+}
+.cc-section-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--cc-gold-dim), transparent);
+}
+.cc-hairline {
+  display: block;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cc-gold), transparent);
+  opacity: 0.7;
+}
+.cc-manor-input {
+  border: 1px solid var(--cc-gold-dim);
+  background: rgb(10 8 14 / 0.85);
+  transition: border-color 200ms;
+}
+.cc-manor-input:hover {
+  border-color: rgb(184 145 74 / 0.55);
+}
+.cc-ember-button {
+  border: 1px solid var(--cc-sunrise);
+  background: rgb(244 185 66 / 0.06);
+  transition:
+    background-color 200ms,
+    box-shadow 200ms;
+}
+.cc-ember-button:hover:not(:disabled) {
+  background: rgb(244 185 66 / 0.14);
+  box-shadow: 0 0 22px rgb(255 138 61 / 0.22);
+}
+@keyframes cc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Inline loading ring (sample cards). Under reduced motion it stands still. */
+.cc-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border-radius: 9999px;
+  border: 2px solid rgb(244 185 66 / 0.25);
+  border-top-color: var(--cc-sunrise);
+  animation: cc-spin 0.9s linear infinite;
+}
+
+/* Landing backdrop: fixed, behind the page, never takes the pointer.
+   Every layer is decorative (aria-hidden) and moves slowly; no flashes.
+   No CSS filters: blur on these large layers is costly to draw. */
+.cc-manor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -8%, rgb(244 185 66 / 0.07), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 10% 100%, rgb(76 201 240 / 0.04), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 92% 90%, rgb(229 56 59 / 0.035), transparent 70%);
+}
+.cc-manor-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgb(0 0 0 / 0.7) 100%);
+}
+@keyframes cc-mist-drift {
+  from {
+    transform: translateX(-6%);
+  }
+  to {
+    transform: translateX(6%);
+  }
+}
+@keyframes cc-wisp-float {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.1;
+  }
+  50% {
+    transform: translate(2.5vw, -4vh);
+    opacity: 0.16;
+  }
+}
+@keyframes cc-candle {
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.cc-mist {
+  position: absolute;
+  left: -25%;
+  bottom: -10vh;
+  width: 150%;
+  height: 45vh;
+  background:
+    radial-gradient(ellipse 40% 50% at 30% 55%, rgb(200 190 220 / 0.07), transparent 70%),
+    radial-gradient(ellipse 35% 45% at 72% 60%, rgb(200 190 220 / 0.05), transparent 70%);
+  will-change: transform;
+  /* Big layer: it moves in small steps (about 3 a second), not every frame,
+     so the page stays cheap to draw. */
+  animation: cc-mist-drift 38s steps(110) infinite alternate;
+}
+.cc-mist--high {
+  top: 14vh;
+  bottom: auto;
+  opacity: 0.6;
+  animation-duration: 54s;
+  animation-direction: alternate-reverse;
+}
+.cc-candle-glow {
+  position: absolute;
+  width: 34vmax;
+  height: 34vmax;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 150 70 / 0.09), transparent 65%);
+  /* A few slow steps read as a candle's flicker and cost almost nothing. */
+  animation: cc-candle 5s steps(8) infinite;
+}
+.cc-candle-glow--left {
+  left: -12vmax;
+  top: 8vh;
+}
+.cc-candle-glow--right {
+  right: -14vmax;
+  top: 40vh;
+  animation-delay: -2.5s;
+}
+.cc-wisp {
+  position: absolute;
+  height: auto;
+  color: #d8d2e6;
+  opacity: 0.1;
+  will-change: transform, opacity;
+  /* Stepped like the mist (about 5 updates a second), so the page never
+     redraws its full-screen layers on every frame. */
+  animation: cc-wisp-float 26s steps(130) infinite;
+}
+}
+
+/* ------------------------------------------------------------------
+   The Reckoning workspace: manor slate surfaces, a document that scrolls
+   on its own beside the curse list (lg and up), and the floating Madame
+   Clause popup with its Angel launcher. Reading_Mode's parchment palette
+   (html[data-reading="true"] .cc-document) still wins inside the document.
+   ------------------------------------------------------------------ */
+.cc-reckoning {
+  --cc-surface: var(--cc-slate);
+}
+.cc-reckoning .cc-document {
+  border-color: var(--cc-gold-dim);
+  box-shadow: inset 0 1px 0 rgb(255 225 170 / 0.04);
+}
+@media (min-width: 1024px) {
+  .cc-reckoning-doc > section {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .cc-reckoning-doc .cc-document {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.cc-madame-popup {
+  border: 1px solid var(--cc-gold-dim);
+  border-radius: 0.75rem;
+  background: rgb(14 11 19 / 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 225 170 / 0.07),
+    0 24px 60px rgb(0 0 0 / 0.6),
+    0 0 40px rgb(244 185 66 / 0.06);
+}
+.cc-madame-popup[hidden] {
+  display: none;
+}
+@keyframes cc-angel-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.cc-angel-launcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid rgb(244 185 66 / 0.55);
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 40%, rgb(60 46 28 / 0.95), rgb(14 11 19 / 0.95) 70%);
+  box-shadow:
+    0 0 0 4px rgb(244 185 66 / 0.06),
+    0 10px 28px rgb(0 0 0 / 0.55),
+    0 0 24px rgb(244 185 66 / 0.28);
+  transition:
+    box-shadow 200ms,
+    border-color 200ms;
+}
+.cc-angel-launcher:hover,
+.cc-angel-launcher[aria-expanded="true"] {
+  border-color: var(--cc-sunrise);
+  box-shadow:
+    0 0 0 4px rgb(244 185 66 / 0.1),
+    0 10px 28px rgb(0 0 0 / 0.55),
+    0 0 34px rgb(244 185 66 / 0.42);
+}
+.cc-angel-icon {
+  filter: drop-shadow(0 0 4px rgb(255 210 120 / 0.55));
+  animation: cc-angel-float 4.5s ease-in-out infinite;
+}
 /* ------------------------------------------------------------------
    Glowing_Document (design §7 and §10, Requirements 15, 17, 19.4).
    ------------------------------------------------------------------ */

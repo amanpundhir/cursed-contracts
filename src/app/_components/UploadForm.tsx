@@ -106,7 +106,7 @@ export default function UploadForm() {
           type="file"
           accept=".pdf,.txt"
           onChange={handleFileChange}
-          className="cc-body text-sm file:mr-3 file:rounded-md file:border file:border-white/20 file:bg-white/5 file:px-3 file:py-1 file:text-[var(--cc-text)]"
+          className="cc-body text-sm text-[var(--cc-muted)] file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-[var(--cc-gold-dim)] file:bg-[var(--cc-obsidian)] file:px-3 file:py-1.5 file:text-[var(--cc-text)] file:transition-colors hover:file:border-[var(--cc-sunrise)]"
         />
       </label>
 
@@ -119,14 +119,14 @@ export default function UploadForm() {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="…or paste the contract text here."
-        className="cc-body rounded-md border border-white/20 bg-[var(--cc-surface)] p-3 text-[var(--cc-text)]"
+        className="cc-body cc-manor-input rounded-md p-3 text-[var(--cc-text)]"
       />
 
       <div>
         <button
           type="submit"
           disabled={reading}
-          className="rounded-md border border-[var(--cc-sunrise)] px-5 py-2 text-lg text-[var(--cc-sunrise)] hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+          className="cc-ember-button rounded-md px-5 py-2 text-lg text-[var(--cc-sunrise)] disabled:cursor-wait disabled:opacity-60"
         >
           Summon the spirits
         </button>

@@ -17,9 +17,9 @@
 //
 // UI state owned here (design §10): openCards, filter and madameDraft.
 // Curse_List reads openCards and filter. A Clause_Card's "Ask Madame Clause"
-// sets madameDraft with a fresh nonce; the Madame_Clause_Panel, rendered
-// last (Requirement 13.1), reacts to the nonce by filling and focusing its
-// question box (18.12). "Try another contract" resets all of
+// sets madameDraft with a fresh nonce; the Madame_Clause_Panel, a floating
+// bottom-right widget rendered last, reacts to the nonce by opening, then
+// filling and focusing its question box (18.12). "Try another contract" resets all of
 // them, because under cacheComponents this view stays mounted (hidden) and
 // would otherwise carry old card state into the next contract.
 //
@@ -126,53 +126,59 @@ export default function ReckoningView({ loading, recovery }: ReckoningViewProps)
   }
 
   return (
-    <div className="flex w-full flex-col gap-10">
+    <div className="cc-reckoning flex w-full flex-col gap-8 pb-24">
+      {/* Full-width verdict banner on top. */}
       <Verdict
         level={level}
         playedGame={session.playedGame}
         banishedChoices={session.banishedChoices}
         ignoredIndices={session.ignoredIndices}
       />
-
-      <GlowingDocument
-        text={session.contractText}
-        findings={findings}
-        banishedChoices={session.banishedChoices}
-        reading={reading}
-        onActivate={activateClause}
-        onToggleReading={() => updatePreferences({ highContrastReading: !reading })}
-      />
-
-      <CurseList
-        findings={findings}
-        textLength={session.contractText.length}
-        filter={filter}
-        openCards={openCards}
-        banishedChoices={session.banishedChoices}
-        onFilter={setFilter}
-        onToggle={toggleCard}
-        onPick={recordBanish}
-        onKeep={clearChoice}
-        onAsk={askAbout}
-      />
-
-      {/* Fresh props from the store on every change, so the kit updates as
-          soon as a rewrite is picked or cleared (Requirement 20.2). */}
-      <ExorcismKit level={level} banishedChoices={session.banishedChoices} />
-
-      {/* Last section (Requirement 13.1). Its conversation stays in its own
-          useState only, never in the session (Requirement 21.8). */}
-      <MadameClause level={level} contractText={session.contractText} draft={madameDraft} />
-
+      {/* Desktop workspace: the document on the left (sticky, scrolls on its
+          own), the curse list and the kit beside it on the right. Below lg
+          the sections stack in Requirement 13.1 order. */}
+      <div className="flex min-w-0 flex-col gap-10 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8">
+        <div className="cc-reckoning-doc min-w-0 lg:sticky lg:top-4 lg:col-span-7 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:flex-col">
+          <GlowingDocument
+            text={session.contractText}
+            findings={findings}
+            banishedChoices={session.banishedChoices}
+            reading={reading}
+            onActivate={activateClause}
+            onToggleReading={() => updatePreferences({ highContrastReading: !reading })}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-10 lg:col-span-5">
+          <CurseList
+            findings={findings}
+            textLength={session.contractText.length}
+            filter={filter}
+            openCards={openCards}
+            banishedChoices={session.banishedChoices}
+            onFilter={setFilter}
+            onToggle={toggleCard}
+            onPick={recordBanish}
+            onKeep={clearChoice}
+            onAsk={askAbout}
+          />
+          {/* Fresh props from the store on every change, so the kit updates as
+              soon as a rewrite is picked or cleared (Requirement 20.2). */}
+          <ExorcismKit level={level} banishedChoices={session.banishedChoices} />
+        </div>
+      </div>
       <div className="flex justify-center">
         <button
           type="button"
           onClick={tryAnother}
-          className="cc-display flex min-h-14 w-full items-center justify-center rounded-md border border-[var(--cc-sunrise)] bg-[var(--cc-sunrise)]/10 px-6 py-3 text-xl text-[var(--cc-sunrise)] hover:bg-[var(--cc-sunrise)]/20 sm:w-72"
+          className="cc-display cc-ember-button flex min-h-14 w-full items-center justify-center rounded-md px-6 py-3 text-xl text-[var(--cc-sunrise)] sm:w-72"
         >
           Try another contract
         </button>
       </div>
+      {/* Floating bottom-right widget, last in the DOM so Tab reaches it after
+          the page. Its conversation stays in its own useState only, never in
+          the session (Requirement 21.8). */}
+      <MadameClause level={level} contractText={session.contractText} draft={madameDraft} />
     </div>
   );
 }

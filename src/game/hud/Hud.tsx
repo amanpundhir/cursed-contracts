@@ -176,6 +176,14 @@ export interface HudProps {
   engaged?: boolean;
   /** Open "Read the walls" at this clause (sent when a wall clause is activated in 3D). */
   wallFocus?: WallFocusRequest | null;
+  /**
+   * The "Banish it" rewrites sub-menu, owned by GameRoot and shared with the
+   * 3D plaques, so either one opens or closes both. Omitted: the HUD keeps
+   * its own state (tied to the room and phase).
+   */
+  rewritesOpen?: boolean;
+  /** Opens (true) or closes (false) the shared rewrites sub-menu. */
+  onRewritesOpenChange?: (open: boolean) => void;
 }
 
 /** True in the overlay: buttons are drawn smaller and on dark glass. */
@@ -275,6 +283,8 @@ export default function Hud({
   pointerLocked = false,
   engaged = false,
   wallFocus = null,
+  rewritesOpen: sharedRewritesOpen,
+  onRewritesOpenChange,
 }: HudProps) {
   const nudgeId = useId();
   const approveQuestionId = useId();
@@ -299,7 +309,19 @@ export default function Hud({
     key: "",
     rewritesOpen: false,
   });
-  const rewritesOpen = submenu.key === menuKey && submenu.rewritesOpen;
+  const rewritesOpen =
+    sharedRewritesOpen !== undefined
+      ? sharedRewritesOpen && phase === "choosing"
+      : submenu.key === menuKey && submenu.rewritesOpen;
+  // True while the HUD itself opened or closed the rewrites; a change that
+  // came from the 3D plaques leaves focus where it is (in the scene), so E
+  // and the movement keys keep working there.
+  const hudToggledRef = useRef(false);
+  const setRewritesOpen = (open: boolean) => {
+    hudToggledRef.current = true;
+    if (sharedRewritesOpen === undefined) setSubmenu({ key: menuKey, rewritesOpen: open });
+    onRewritesOpenChange?.(open);
+  };
 
   // Focus moves to the first new choice button whenever a new choice set
   // appears: a new beat or room, the encounter choice, the rewrite list, or
@@ -317,7 +339,11 @@ export default function Hud({
   useEffect(() => {
     const previous = lastChoiceKey.current;
     lastChoiceKey.current = choiceKey;
+    const toggledHere = hudToggledRef.current;
+    hudToggledRef.current = false;
     if (previous === null || previous === choiceKey) return;
+    const base = (key: string) => key.replace(/:(rewrites|main):/, ":");
+    if (!toggledHere && base(previous) === base(choiceKey)) return;
     if (outro) {
       panelRef.current?.focus();
       return;
@@ -356,8 +382,8 @@ export default function Hud({
   const textShadow = "0 1px 3px rgb(0 0 0 / 0.9)";
 
   const selectMenuItem = (effect: EncounterMenuEffect) => {
-    if (effect.kind === "open-rewrites") setSubmenu({ key: menuKey, rewritesOpen: true });
-    else if (effect.kind === "back") setSubmenu({ key: menuKey, rewritesOpen: false });
+    if (effect.kind === "open-rewrites") setRewritesOpen(true);
+    else if (effect.kind === "back") setRewritesOpen(false);
     else dispatch(effect.action);
   };
 

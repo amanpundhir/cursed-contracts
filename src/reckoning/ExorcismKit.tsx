@@ -66,7 +66,7 @@ function KitSection({ id, heading, text, onCopy }: KitSectionProps) {
     <section
       aria-labelledby={headingId}
       data-testid={id}
-      className="flex min-w-0 flex-col gap-2 rounded-md border border-white/10 bg-[var(--cc-surface)] p-5"
+      className="cc-manor-panel flex min-w-0 flex-col gap-2 p-5"
     >
       <h3 id={headingId} className="text-2xl text-[var(--cc-text)]">
         {heading}

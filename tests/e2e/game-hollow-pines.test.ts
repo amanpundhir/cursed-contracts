@@ -113,8 +113,14 @@ test("Hollow Pines: the Vampire room renders in 3D, the ghost rises, and banishi
   await page.screenshot({ path: "screenshots/game-ghost-encounter-vampire.png", fullPage: true });
 
   // Banish it → Rewrite 1. The 2 s dissolve plays, then the run returns to the Hallway.
+  // The HUD's "Banish it" also opens the larger rewrite plaques in 3D (one
+  // shared state in GameRoot), each with a preview of its rewrite.
   await banish.click();
-  await page.getByRole("button", { name: /^Rewrite 1\b/ }).click();
+  const rewriteOne = page.getByRole("button", { name: /^Rewrite 1\b/ });
+  await expect(rewriteOne).toBeVisible();
+  await page.waitForTimeout(STABLE_FRAME_MS);
+  await page.screenshot({ path: "screenshots/game-rewrite-plaques-vampire.png", fullPage: true });
+  await rewriteOne.click();
   await expect(page.getByRole("button", { name: "Enter the Werewolf room" })).toBeVisible({
     timeout: 15_000,
   });

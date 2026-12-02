@@ -49,7 +49,7 @@ export default function Verdict({ level, playedGame, banishedChoices, ignoredInd
   return (
     <section
       aria-labelledby="verdict-heading"
-      className="flex w-full flex-col gap-4 rounded-md border border-white/10 bg-[var(--cc-surface)] p-6"
+      className="cc-manor-panel flex w-full flex-col gap-3 px-6 py-5"
     >
       <h2 id="verdict-heading" className="sr-only">
         Verdict

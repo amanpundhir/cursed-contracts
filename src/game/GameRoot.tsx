@@ -524,6 +524,24 @@ function GameRun({ level, onFinished, sound, comfortControls }: GameRunProps) {
     ? { roomIndex: encounter.roomIndex, phase: encounter.phase, phaseDurationSec }
     : null;
 
+  // ── "Banish it" rewrites sub-menu, shared by the HUD and the 3D plaques ──
+  // One state for both, so opening (or "Back") in either place shows in the
+  // other at once. It belongs to one room and phase: the stored key no longer
+  // matches as soon as the room changes or the phase leaves "choosing", so the
+  // menu is closed again without an effect.
+  const rewritesKey =
+    encounter && encounter.phase === "choosing" ? `${encounter.roomIndex}:${encounter.phase}` : null;
+  const [rewritesMenu, setRewritesMenu] = useState<{ key: string | null; open: boolean }>({
+    key: null,
+    open: false,
+  });
+  const rewritesOpen = rewritesKey !== null && rewritesMenu.key === rewritesKey && rewritesMenu.open;
+  const handleRewritesOpenChange = useCallback((open: boolean) => {
+    const current = latestRef.current.encounter;
+    if (!current || current.phase !== "choosing") return;
+    setRewritesMenu({ key: `${current.roomIndex}:${current.phase}`, open });
+  }, []);
+
   // ── Session writes for boss choices (Requirements 4.7, 5.1–5.4) ──
   // Driven by the reducer's output, not by the dispatched action: a room's
   // entry in state.choices appears only when the reducer ACCEPTED a banish or
@@ -660,6 +678,8 @@ function GameRun({ level, onFinished, sound, comfortControls }: GameRunProps) {
                 onLockChange={setPointerLocked}
                 onEngage={handleEngage}
                 onReadWall={handleReadWall}
+                rewritesOpen={rewritesOpen}
+                onRewritesOpenChange={handleRewritesOpenChange}
               />
             </Suspense>
           </SceneBoundary>
@@ -679,6 +699,8 @@ function GameRun({ level, onFinished, sound, comfortControls }: GameRunProps) {
         pointerLocked={immersive && pointerLocked}
         engaged={engaged}
         wallFocus={hudWallFocus}
+        rewritesOpen={rewritesOpen}
+        onRewritesOpenChange={handleRewritesOpenChange}
       />
     </div>
   );
