@@ -2,8 +2,8 @@
 
 > **Every bad clause is a ghost. Fix it, or it haunts you forever.**
 
-- **Live demo:** [TODO: Live Demo URL]
-- **Demo video:** [TODO: YouTube Demo Video URL]
+- **Live demo:** https://cursed-contracts.vercel.app/
+- **Demo video:** https://youtu.be/-ylzn3rjOrI
 
 Cursed Contracts turns any contract into **Fine Print Manor**, a short 3D haunted house you play in your browser. Every bad clause is a ghost. You read the fine print by flashlight, face each ghost, and choose to banish it or let it follow you out. The session always ends on **The Reckoning**: the full document with every cursed clause glowing, a plain-English guide, and an Exorcism Kit of rewrites and a negotiation email.
 
@@ -79,7 +79,6 @@ Every asset, its source URL and its licence is listed in [`ASSETS-LICENSES.md`](
 | Import-boundary checks (`tests/unit/import-boundaries.test.ts`) | **81 checks** that keep analysis, game and The Reckoning connected only through `LevelDescription` |
 | Sample answer keys (`tests/unit/answer-key.test.ts`) | **5/5 sample contracts** have every planted clause caught |
 | Triangle budget (`tests/e2e/game-performance.test.ts`) | Every place stays under **100,000 triangles per frame** on High (last run: Hallway 50,385, Vampire 69,953, Werewolf 90,330, Zombie 94,764) |
-| Frame rate, Chrome on a laptop, Low quality | [TODO: my laptop Chrome Low-quality FPS check] |
 
 ---
 
